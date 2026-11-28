@@ -5,7 +5,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DatePickerState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,7 +21,6 @@ import com.axiel7.moelist.R
  * @param onClear when set (the date already has a value), a "Clear" button is shown next to
  * Cancel. It replaces the small ✕ that used to sit inside the date chip.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditMediaDatePicker(
     datePickerState: DatePickerState,

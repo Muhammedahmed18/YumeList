@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
@@ -23,7 +22,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
  *   Notifications). About uses SettingsScaffold with a small bar, because its own header already
  *   shows the app name large. Details uses its own large flexible bar over the backdrop.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DefaultScaffoldWithTopAppBar(
     title: String,

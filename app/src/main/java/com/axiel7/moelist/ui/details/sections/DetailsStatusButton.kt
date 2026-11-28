@@ -59,7 +59,6 @@ private val StatusButtonHeight: Dp = 48.dp
  *   [pendingStatus] with a loading indicator and can't be used until it's done
  * @param pendingStatus the status being saved (null = being removed from the list)
  */
-// Opt-in kept for safety: some Expressive menu APIs were experimental in earlier 1.5 builds
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DetailsStatusButton(

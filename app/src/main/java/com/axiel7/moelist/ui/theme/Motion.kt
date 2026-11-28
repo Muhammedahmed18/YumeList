@@ -1,7 +1,6 @@
 package com.axiel7.moelist.ui.theme
 
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 
@@ -20,7 +19,6 @@ import androidx.compose.runtime.Composable
  * These read the theme, so call them from a @Composable. For non-composable lambdas
  * (NavHost transitions, AnimatedContent transitionSpec) read the spec into a val first.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 object Motion {
 
     @Composable

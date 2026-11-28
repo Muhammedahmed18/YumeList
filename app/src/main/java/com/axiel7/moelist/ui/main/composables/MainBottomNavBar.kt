@@ -2,7 +2,6 @@ package com.axiel7.moelist.ui.main.composables
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
@@ -40,7 +39,6 @@ private val NavBarShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
  * The bar keeps its size and only slides down out of view when hidden, so the screen's bottom
  * padding never changes and content doesn't jump.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MainBottomNavBar(
     navController: NavController,

@@ -12,7 +12,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -81,10 +80,7 @@ private val ExpandedHeightWithoutSubtitle = 144.dp
  * (up to two lines, auto-shrinking) and the alternative title over the blurred backdrop;
  * scrolling collapses it into a solid one-line bar, and an Edit shortcut appears.
  */
-@OptIn(
-    ExperimentalMaterial3Api::class,
-    ExperimentalFoundationApi::class
-)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MediaDetailsTopAppBar(
     uiState: MediaDetailsUiState,

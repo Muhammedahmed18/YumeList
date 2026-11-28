@@ -97,7 +97,7 @@ android {
 dependencies {
 
     // Phase 7B: every version below is the latest stable as of 24 Oct 2026 (material3 stays on
-    // the 1.5 beta line: Expressive is only public there)
+    // the 1.5 line, now 1.5.0 stable released 18 Nov 2026: Expressive is only public there)
 
     //AndroidX
     implementation("androidx.core:core-ktx:1.19.1")
@@ -109,7 +109,8 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.2.0")
 
     //Compose
-    // Newest BOM (Compose 1.12.1), the line material3 1.5.0-beta02 is built on
+    // BOM 2026.09.00 (Compose 1.12.1). material3 is pinned to 1.5.0 stable below. A newer BOM
+    // (2026.11.01, Compose 1.13) exists but needs compileSdk 37.1, so it is not adopted yet.
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
@@ -119,7 +120,7 @@ dependencies {
     // Material 3 Expressive (MaterialExpressiveTheme, MotionScheme, ButtonGroup, LoadingIndicator,
     // flexible top app bars, floating toolbars...) is only public from 1.5.0. The BOM maps
     // material3 to 1.4.x, so pin it explicitly. Other material3 artifacts align to this version.
-    implementation("androidx.compose.material3:material3:1.5.0-beta02")
+    implementation("androidx.compose.material3:material3:1.5.0")
     implementation("androidx.compose.material3:material3-window-size-class")
 
     implementation("androidx.activity:activity-compose:1.13.0")
