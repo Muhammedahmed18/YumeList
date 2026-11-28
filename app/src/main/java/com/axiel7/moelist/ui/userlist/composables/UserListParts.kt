@@ -23,7 +23,8 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -143,12 +144,13 @@ fun ListSegment(
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Episode / chapter progress as a flat M3 Expressive bar: a 6dp rounded track, a small gap
- * between the filled and empty parts, and a stop dot at the end. Replaces the wavy bar.
+ * Episode / chapter progress as an M3 Expressive wavy bar: a static wave on the filled part,
+ * a small gap before the track and a stop dot at the end.
  * The fill still grows smoothly when progress changes (e.g. after +1).
  *
  * @param progress 0..1
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ListProgressBar(
     progress: Float,
@@ -160,15 +162,14 @@ fun ListProgressBar(
         animationSpec = Motion.spatial(),
         label = "listProgress"
     )
-    LinearProgressIndicator(
+    LinearWavyProgressIndicator(
         // The spring can overshoot slightly, keep it inside the track
         progress = { animatedProgress.coerceIn(0f, 1f) },
-        modifier = modifier
-            .fillMaxWidth()
-            .height(6.dp),
+        modifier = modifier.fillMaxWidth(),
         color = color,
         trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        gapSize = 3.dp,
+        // Static wave: no constant motion, the fill still animates on progress change
+        waveSpeed = 0.dp,
     )
 }
 

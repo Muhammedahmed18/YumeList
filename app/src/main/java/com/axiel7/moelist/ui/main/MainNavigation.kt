@@ -325,7 +325,6 @@ fun MainNavigation(
                     ProvideNavAnimatedScope {
                         AboutView(
                             navActionManager = navActionManager,
-                            isLoggedIn = isLoggedIn,
                         )
                     }
                 }

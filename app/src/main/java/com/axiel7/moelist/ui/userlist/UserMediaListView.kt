@@ -20,7 +20,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,7 +72,7 @@ private const val LOAD_MORE_PLACEHOLDERS = 5
 /** Placeholder rows shown while the list loads for the first time. */
 private const val LOADING_PLACEHOLDERS = 8
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun UserMediaListView(
     uiState: UserMediaListUiState,
@@ -162,11 +164,19 @@ fun UserMediaListView(
     val listSize = uiState.filteredMediaList.size
     val segmentCount = listSize + if (uiState.isLoadingMore) LOAD_MORE_PLACEHOLDERS else 0
 
+    val isRefreshing = uiState.isLoading && uiState.filteredMediaList.isNotEmpty()
     PullToRefreshBox(
-        isRefreshing = uiState.isLoading && uiState.filteredMediaList.isNotEmpty(),
+        isRefreshing = isRefreshing,
         onRefresh = { event?.refreshList() },
         modifier = modifier.fillMaxSize(),
         state = pullRefreshState,
+        indicator = {
+            PullToRefreshDefaults.LoadingIndicator(
+                state = pullRefreshState,
+                isRefreshing = isRefreshing,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+        },
     ) {
         AnimatedContent(
             targetState = when {

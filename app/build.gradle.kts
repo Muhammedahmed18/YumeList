@@ -121,7 +121,7 @@ dependencies {
     // flexible top app bars, floating toolbars...) is only public from 1.5.0. The BOM maps
     // material3 to 1.4.x, so pin it explicitly. Other material3 artifacts align to this version.
     implementation("androidx.compose.material3:material3:1.5.0")
-    implementation("androidx.compose.material3:material3-window-size-class")
+    implementation("androidx.compose.material3:material3-window-size-class:1.5.0")
 
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.navigation:navigation-compose:2.10.2")
