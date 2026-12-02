@@ -68,14 +68,6 @@ object ApiErrorMapper {
     fun mapApiError(error: String?, message: String?): String {
         return mapApiError(error ?: message)
     }
-
-    /** Returns `true` if the raw input represents an auth failure. */
-    fun isSessionExpired(raw: String?): Boolean {
-        if (raw.isNullOrBlank()) return false
-        return raw.equals(CODE_SESSION_EXPIRED, ignoreCase = true) ||
-            raw.contains("invalid_token", ignoreCase = true) ||
-            raw.equals("invalid_grant", ignoreCase = true)
-    }
 }
 
 /** Convenience extension for exception → user-friendly message. */

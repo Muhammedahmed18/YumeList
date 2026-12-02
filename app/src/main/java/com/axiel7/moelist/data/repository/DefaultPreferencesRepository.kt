@@ -1,6 +1,8 @@
 package com.axiel7.moelist.data.repository
 
+import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -21,55 +23,180 @@ import com.axiel7.moelist.ui.base.TabletMode
 import com.axiel7.moelist.ui.base.ThemeStyle
 import com.axiel7.moelist.utils.NumExtensions.toInt
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import java.util.UUID
 
-class DefaultPreferencesRepository(
-    private val dataStore: DataStore<Preferences>
+/**
+ * The stored sign-in, read in one go. [id] changes with every login and survives token refreshes;
+ * it's null when logged out, or for a login saved by an older version.
+ */
+class MalSession(
+    val id: String?,
+    val accessToken: String?,
+    val refreshToken: String?,
 ) {
-    val accessToken = dataStore.getValue(ACCESS_TOKEN_KEY)
-    val refreshToken = dataStore.getValue(REFRESH_TOKEN_KEY)
+    val isLoggedIn get() = !accessToken.isNullOrEmpty()
+}
 
+/**
+ * App preferences, kept in two files:
+ * - [accountStore]: the sign-in and what was fetched for that account. It's left out of Android
+ *   backup and device transfer (see res/xml/backup_rules.xml and data_extraction_rules.xml).
+ * - [dataStore]: everything else, which is backed up.
+ */
+class DefaultPreferencesRepository(
+    private val dataStore: DataStore<Preferences>,
+    private val accountStore: DataStore<Preferences>,
+) {
+    val accessToken = accountStore.getValue(ACCESS_TOKEN_KEY)
+
+    val session = accountStore.data.map {
+        MalSession(it[SESSION_ID_KEY], it[ACCESS_TOKEN_KEY], it[REFRESH_TOKEN_KEY])
+    }
+
+    /** The current session, then a new value on each login or logout (not on token refreshes). */
+    val loginChanges = session.distinctUntilChanged { old, new ->
+        old.id == new.id && old.isLoggedIn == new.isLoggedIn
+    }
+
+    /** Take this before requesting account data, and pass it back when saving the result. */
+    suspend fun currentSessionId(): String? = session.first().id
+
+    /**
+     * Runs [block] only while the login identified by [sessionId] is still the current one, so a
+     * late answer can't save one account's data after a logout or under another account.
+     *
+     * @return whether [block] ran
+     */
+    private suspend fun editInSession(
+        sessionId: String?,
+        block: (MutablePreferences) -> Unit,
+    ): Boolean {
+        var applied = false
+        accountStore.edit {
+            if (it[ACCESS_TOKEN_KEY] != null && it[SESSION_ID_KEY] == sessionId) {
+                block(it)
+                applied = true
+            }
+        }
+        return applied
+    }
+
+    /** Saves the tokens of a new login. */
     suspend fun saveTokens(value: AccessToken) {
-        dataStore.edit {
-            if (value.accessToken != null) it[ACCESS_TOKEN_KEY] = value.accessToken
-            if (value.refreshToken != null) it[REFRESH_TOKEN_KEY] = value.refreshToken
+        accountStore.edit {
+            it[SESSION_ID_KEY] = UUID.randomUUID().toString()
+            it.putTokens(value)
+            it.remove(SESSION_EXPIRED_KEY)
         }
     }
 
-    suspend fun removeTokens() {
-        dataStore.edit {
-            it.remove(ACCESS_TOKEN_KEY)
-            it.remove(REFRESH_TOKEN_KEY)
+    /**
+     * Saves the result of refreshing [usedRefreshToken]. Does nothing if that token is no longer
+     * the stored one (logged out, or logged in again, while the refresh was running).
+     *
+     * @return whether the tokens were saved
+     */
+    suspend fun saveRefreshedTokens(usedRefreshToken: String, value: AccessToken): Boolean {
+        var saved = false
+        accountStore.edit {
+            if (it[REFRESH_TOKEN_KEY] == usedRefreshToken) {
+                it.putTokens(value)
+                saved = true
+            }
         }
+        return saved
+    }
+
+    private fun MutablePreferences.putTokens(value: AccessToken) {
+        value.accessToken?.let { this[ACCESS_TOKEN_KEY] = it }
+        value.refreshToken?.let { this[REFRESH_TOKEN_KEY] = it }
     }
 
     suspend fun clearUserData() {
+        accountStore.edit {
+            it.removeUserData()
+            it.remove(SESSION_EXPIRED_KEY)
+        }
+        removeHiddenRecommendations()
+    }
+
+    /** True after MAL ended the session, until the user signs in again or dismisses the prompt. */
+    val sessionExpired = accountStore.data.map { it[SESSION_EXPIRED_KEY] ?: false }
+
+    /**
+     * Signs out because MAL rejected [rejectedRefreshToken]. Does nothing if another refresh or
+     * login has replaced that token meanwhile.
+     */
+    suspend fun expireSession(rejectedRefreshToken: String) {
+        var expired = false
+        accountStore.edit {
+            if (it[REFRESH_TOKEN_KEY] == rejectedRefreshToken) {
+                it.removeUserData()
+                it[SESSION_EXPIRED_KEY] = true
+                expired = true
+            }
+        }
+        if (expired) removeHiddenRecommendations()
+    }
+
+    suspend fun dismissSessionExpired() {
+        accountStore.edit { it.remove(SESSION_EXPIRED_KEY) }
+    }
+
+    /** "Not interested" choices belong to the account too, but are worth backing up. */
+    private suspend fun removeHiddenRecommendations() {
         dataStore.edit {
-            it.remove(ACCESS_TOKEN_KEY)
-            it.remove(REFRESH_TOKEN_KEY)
-            it.remove(PROFILE_PICTURE_KEY)
-            it.remove(USERNAME_KEY)
-            // Recommendations belong to the account that was logged in
-            it.remove(FOR_YOU_ANIME_CACHE_KEY)
-            it.remove(FOR_YOU_MANGA_CACHE_KEY)
             it.remove(HIDDEN_ANIME_RECOMMENDATIONS_KEY)
             it.remove(HIDDEN_MANGA_RECOMMENDATIONS_KEY)
         }
     }
 
-    suspend fun saveCodeVerifier(value: String) {
-        dataStore.setValue(CODE_VERIFIER_KEY, value)
+    private fun MutablePreferences.removeUserData() {
+        remove(ACCESS_TOKEN_KEY)
+        remove(REFRESH_TOKEN_KEY)
+        remove(SESSION_ID_KEY)
+        remove(CODE_VERIFIER_KEY)
+        remove(OAUTH_STATE_KEY)
+        remove(PROFILE_PICTURE_KEY)
+        remove(USERNAME_KEY)
+        // Recommendations belong to the account that was logged in
+        remove(FOR_YOU_ANIME_CACHE_KEY)
+        remove(FOR_YOU_MANGA_CACHE_KEY)
     }
 
-    suspend fun getCodeVerifier(): String? {
-        return dataStore.getValue(CODE_VERIFIER_KEY).first()
-    }
-
-    suspend fun removeCodeVerifier() {
-        dataStore.edit {
-            it.remove(CODE_VERIFIER_KEY)
+    /** Remembers the login that's about to open in the browser, replacing any earlier one. */
+    suspend fun saveLoginAttempt(attempt: LoginAttempt) {
+        accountStore.edit {
+            it[CODE_VERIFIER_KEY] = attempt.codeVerifier
+            it[OAUTH_STATE_KEY] = attempt.state
         }
+    }
+
+    suspend fun getLoginAttempt(): LoginAttempt? {
+        val prefs = accountStore.data.first()
+        val codeVerifier = prefs[CODE_VERIFIER_KEY] ?: return null
+        val state = prefs[OAUTH_STATE_KEY] ?: return null
+        return LoginAttempt(codeVerifier, state)
+    }
+
+    /**
+     * Removes [attempt] if it's still the pending one.
+     *
+     * @return false when someone else already used it, or a new login attempt replaced it
+     */
+    suspend fun consumeLoginAttempt(attempt: LoginAttempt): Boolean {
+        var consumed = false
+        accountStore.edit {
+            if (it[CODE_VERIFIER_KEY] == attempt.codeVerifier) {
+                it.remove(CODE_VERIFIER_KEY)
+                it.remove(OAUTH_STATE_KEY)
+                consumed = true
+            }
+        }
+        return consumed
     }
 
     val nsfw = dataStore.getValue(NSFW_KEY, false)
@@ -164,14 +291,15 @@ class DefaultPreferencesRepository(
         dataStore.setValue(PINNED_NAV_BAR_KEY, value)
     }
 
-    val profilePicture = dataStore.getValue(PROFILE_PICTURE_KEY)
-    suspend fun setProfilePicture(value: String) {
-        dataStore.setValue(PROFILE_PICTURE_KEY, value)
-    }
+    val profilePicture = accountStore.getValue(PROFILE_PICTURE_KEY)
+    val username = accountStore.getValue(USERNAME_KEY)
 
-    val username = dataStore.getValue(USERNAME_KEY)
-    suspend fun setUsername(value: String) {
-        dataStore.setValue(USERNAME_KEY, value)
+    /** Saves the profile fetched during [sessionId]; null values are left as they were. */
+    suspend fun saveProfile(sessionId: String?, picture: String?, name: String?) {
+        editInSession(sessionId) { prefs ->
+            picture?.let { prefs[PROFILE_PICTURE_KEY] = it }
+            name?.let { prefs[USERNAME_KEY] = it }
+        }
     }
 
     val animeListStatus = dataStore.getValue(ANIME_LIST_STATUS_KEY, ListStatus.WATCHING.name)
@@ -315,14 +443,11 @@ class DefaultPreferencesRepository(
 
     /** Last "For You" result as JSON (see RecommendationRepository), null if none yet. */
     suspend fun getForYouCache(mediaType: MediaType): String? =
-        dataStore.getValue(forYouCacheKey(mediaType)).first()
+        accountStore.getValue(forYouCacheKey(mediaType)).first()
 
-    suspend fun setForYouCache(mediaType: MediaType, json: String?) {
-        dataStore.edit {
-            if (json == null) it.remove(forYouCacheKey(mediaType))
-            else it[forYouCacheKey(mediaType)] = json
-        }
-    }
+    /** @return false when [sessionId] is no longer the current login, so nothing was saved */
+    suspend fun setForYouCache(sessionId: String?, mediaType: MediaType, json: String): Boolean =
+        editInSession(sessionId) { it[forYouCacheKey(mediaType)] = json }
 
     /** Titles the user marked "Not interested": never recommended again. */
     fun hiddenRecommendationIds(mediaType: MediaType) =
@@ -363,6 +488,9 @@ class DefaultPreferencesRepository(
         private val ACCESS_TOKEN_KEY = stringPreferencesKey("access_token")
         private val REFRESH_TOKEN_KEY = stringPreferencesKey("refresh_token")
         private val CODE_VERIFIER_KEY = stringPreferencesKey("code_verifier")
+        private val OAUTH_STATE_KEY = stringPreferencesKey("oauth_state")
+        private val SESSION_EXPIRED_KEY = booleanPreferencesKey("session_expired")
+        private val SESSION_ID_KEY = stringPreferencesKey("session_id")
 
         private val NSFW_KEY = booleanPreferencesKey("nsfw")
         private val HIDE_SCORES_KEY = booleanPreferencesKey("hide_scores")
@@ -402,5 +530,47 @@ class DefaultPreferencesRepository(
         private val USE_LIST_TABS_KEY = booleanPreferencesKey("use_list_tabs")
         private val LOAD_CHARACTERS_KEY = booleanPreferencesKey("load_characters")
         private val RANDOM_LIST_ENTRY_KEY = booleanPreferencesKey("random_list_entry_enabled")
+
+        /** What lives in the account file. Declared last: the keys above must exist first. */
+        private val ACCOUNT_KEYS: List<Preferences.Key<*>> = listOf(
+            ACCESS_TOKEN_KEY,
+            REFRESH_TOKEN_KEY,
+            CODE_VERIFIER_KEY,
+            SESSION_ID_KEY,
+            SESSION_EXPIRED_KEY,
+            PROFILE_PICTURE_KEY,
+            USERNAME_KEY,
+            FOR_YOU_ANIME_CACHE_KEY,
+            FOR_YOU_MANGA_CACHE_KEY,
+        )
+
+        /**
+         * Moves the account data that older versions saved among the [settings] into the account
+         * file. The old copy is only removed once the new one is on disk.
+         */
+        fun accountDataMigration(settings: DataStore<Preferences>) =
+            object : DataMigration<Preferences> {
+                override suspend fun shouldMigrate(currentData: Preferences): Boolean {
+                    val old = settings.data.first()
+                    return ACCOUNT_KEYS.any { old.contains(it) }
+                }
+
+                override suspend fun migrate(currentData: Preferences): Preferences {
+                    // Copied on an earlier start that stopped before cleanUp: keep what's here
+                    if (currentData[ACCESS_TOKEN_KEY] != null) return currentData
+                    val old = settings.data.first()
+                    val new = currentData.toMutablePreferences()
+                    ACCOUNT_KEYS.forEach { new.copyFrom(old, it) }
+                    return new.toPreferences()
+                }
+
+                override suspend fun cleanUp() {
+                    settings.edit { prefs -> ACCOUNT_KEYS.forEach { prefs.remove(it) } }
+                }
+            }
+
+        private fun <T> MutablePreferences.copyFrom(source: Preferences, key: Preferences.Key<T>) {
+            source[key]?.let { this[key] = it }
+        }
     }
 }

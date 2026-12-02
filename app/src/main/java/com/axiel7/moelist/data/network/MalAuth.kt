@@ -1,9 +1,9 @@
 package com.axiel7.moelist.data.network
 
-import com.axiel7.moelist.App
 import com.axiel7.moelist.BuildConfig
 import com.axiel7.moelist.data.model.AccessToken
 import com.axiel7.moelist.data.repository.DefaultPreferencesRepository
+import com.axiel7.moelist.data.repository.MalSession
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import okhttp3.Authenticator
@@ -12,8 +12,8 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.Route
 
-private const val HEADER_AUTHORIZATION = "Authorization"
-private const val HEADER_CLIENT_ID = "X-MAL-CLIENT-ID"
+internal const val HEADER_AUTHORIZATION = "Authorization"
+internal const val HEADER_CLIENT_ID = "X-MAL-CLIENT-ID"
 
 /**
  * Reads and saves the MAL tokens.
@@ -25,17 +25,21 @@ private const val HEADER_CLIENT_ID = "X-MAL-CLIENT-ID"
  */
 class TokenStore(private val preferences: DefaultPreferencesRepository) {
 
-    val accessToken: String?
-        get() = runBlocking { preferences.accessToken.first() }
+    val session: MalSession
+        get() = runBlocking { preferences.session.first() }
 
-    val refreshToken: String?
-        get() = runBlocking { preferences.refreshToken.first() }
+    /** Saves a refresh result, unless [usedRefreshToken] is no longer the stored one. */
+    fun saveRefreshed(usedRefreshToken: String, token: AccessToken): Boolean =
+        runBlocking { preferences.saveRefreshedTokens(usedRefreshToken, token) }
 
-    fun save(token: AccessToken) {
-        runBlocking { preferences.saveTokens(token) }
-        token.accessToken?.let { App.accessToken = it }
+    /** Ends the session, unless [rejectedRefreshToken] has already been replaced. */
+    fun expireSession(rejectedRefreshToken: String) {
+        runBlocking { preferences.expireSession(rejectedRefreshToken) }
     }
 }
+
+/** Marks a request with the login ([MalSession.id]) whose token it carries. */
+private class SessionTag(val sessionId: String?)
 
 /** Adds the client id to every MAL call, and the bearer token when the user is logged in. */
 class MalHeaderInterceptor(private val tokenStore: TokenStore) : Interceptor {
@@ -44,7 +48,11 @@ class MalHeaderInterceptor(private val tokenStore: TokenStore) : Interceptor {
         val builder = chain.request().newBuilder()
             .header(HEADER_CLIENT_ID, BuildConfig.CLIENT_ID)
         if (chain.request().header(HEADER_AUTHORIZATION) == null) {
-            tokenStore.accessToken?.let { builder.header(HEADER_AUTHORIZATION, "Bearer $it") }
+            val session = tokenStore.session
+            session.accessToken?.let {
+                builder.header(HEADER_AUTHORIZATION, "Bearer $it")
+                builder.tag(SessionTag::class.java, SessionTag(session.id))
+            }
         }
         return chain.proceed(builder.build())
     }
@@ -55,8 +63,12 @@ class MalHeaderInterceptor(private val tokenStore: TokenStore) : Interceptor {
  *
  * - Several calls can fail at the same time; the lock makes the first one refresh and the others
  *   just retry with the token it saved.
- * - If the refresh fails, the 401 goes through untouched, so the screens show "session expired"
- *   as before (the tokens are kept: a network blip shouldn't log anyone out).
+ * - If MAL rejects the refresh token itself, the session is over: the user is signed out and
+ *   asked to sign in again.
+ * - Any other refresh failure (no connection, server error, unexpected answer) keeps the tokens:
+ *   a network blip shouldn't log anyone out. Either way the 401 goes through untouched.
+ * - A request is only retried within the login that sent it. After a logout or a new login it
+ *   fails instead, and a refresh result that arrives too late is thrown away.
  *
  * This replaces the Ktor refresh, which used a client without JSON support and so never
  * actually refreshed.
@@ -74,30 +86,53 @@ class TokenAuthenticator(
         val failedToken = response.request.header(HEADER_AUTHORIZATION)
             ?.removePrefix("Bearer ")
             ?: return null
+        val sentIn = response.request.tag(SessionTag::class.java) ?: return null
 
         synchronized(lock) {
-            val current = tokenStore.accessToken
+            val session = tokenStore.session
+            // Logged out or logged in again since: another account's token must not be used
+            if (session.id != sentIn.sessionId) return null
+
+            val current = session.accessToken
             if (current != null && current != failedToken) {
                 // Another call already refreshed while this one waited
                 return response.request.withToken(current)
             }
 
-            val refreshToken = tokenStore.refreshToken ?: return null
-            val newToken = runBlocking {
+            val refreshToken = session.refreshToken ?: return null
+            val refreshResponse = runBlocking {
                 runCatching {
                     authService.refreshAccessToken(
                         clientId = BuildConfig.CLIENT_ID,
                         refreshToken = refreshToken,
                         grantType = "refresh_token",
-                    ).body()
+                    )
                 }.getOrNull()
-            }
-            val newAccessToken = newToken?.accessToken ?: return null
+            } ?: return null
 
-            tokenStore.save(newToken)
+            if (!refreshResponse.isSuccessful) {
+                if (refreshResponse.toApiException().isRefreshTokenRejected()) {
+                    tokenStore.expireSession(refreshToken)
+                }
+                return null
+            }
+            val newToken = refreshResponse.body() ?: return null
+            val newAccessToken = newToken.accessToken ?: return null
+
+            if (!tokenStore.saveRefreshed(refreshToken, newToken)) return null
             return response.request.withToken(newAccessToken)
         }
     }
+
+    /**
+     * Only answers that are clearly about the refresh token: `invalid_grant` (the OAuth standard),
+     * or `invalid_request` naming the refresh token (used by some OAuth servers). Others, like a
+     * bad client id, must not sign the user out.
+     */
+    private fun ApiException.isRefreshTokenRejected() =
+        (code == 400 || code == 401) &&
+            (error == "invalid_grant" ||
+                (error == "invalid_request" && message.contains("refresh token", ignoreCase = true)))
 
     private fun Request.withToken(token: String) =
         newBuilder().header(HEADER_AUTHORIZATION, "Bearer $token").build()

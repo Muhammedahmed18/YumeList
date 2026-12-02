@@ -33,6 +33,23 @@ class AnimeRepository(
     private val _userAnimeList = MutableStateFlow<List<UserAnimeList>>(emptyList())
     val userAnimeList = _userAnimeList.asStateFlow()
 
+    /** Goes up each time the list is cleared; answers to older requests are then ignored. */
+    @Volatile
+    private var listGeneration = 0
+
+    /** Forgets the account's list (on logout). */
+    fun clearUserList() {
+        listGeneration++
+        _userAnimeList.value = emptyList()
+    }
+
+    private fun updateUserList(
+        generation: Int,
+        transform: (List<UserAnimeList>) -> List<UserAnimeList>,
+    ) {
+        _userAnimeList.update { if (generation == listGeneration) transform(it) else it }
+    }
+
     companion object {
         const val TODAY_FIELDS =
             "alternative_titles{en,ja},broadcast,mean,start_season,status,my_list_status{status}"
@@ -126,9 +143,10 @@ class AnimeRepository(
         sort: MediaSort,
         page: String? = null,
     ): Response<List<UserAnimeList>> {
+        val generation = listGeneration
         if (page == null) {
             // Clear existing items for this status immediately to force UI into loading state
-            _userAnimeList.update { current -> current.filter { it.listStatus?.status != status } }
+            updateUserList(generation) { current -> current.filter { it.listStatus?.status != status } }
         }
         return try {
             val result = if (page == null) api.getUserAnimeList(
@@ -141,7 +159,7 @@ class AnimeRepository(
             else api.getUserAnimeList(page)
             
             if (result.data != null) {
-                _userAnimeList.update { currentList ->
+                updateUserList(generation) { currentList ->
                     val newList = currentList.toMutableList()
                     result.data.forEach { newItem ->
                         val existingIndex = newList.indexOfFirst { it.node.id == newItem.node.id }
@@ -177,9 +195,10 @@ class AnimeRepository(
         onError: (Throwable) -> Unit = {},
     ): MyAnimeListStatus? {
         // Optimistic update
+        val generation = listGeneration
         val previousList = _userAnimeList.value
         val now = Instant.now().toString()
-        _userAnimeList.update { currentList ->
+        updateUserList(generation) { currentList ->
             currentList.map { 
                 if (it.node.id == animeId) {
                     it.copy(
@@ -221,7 +240,7 @@ class AnimeRepository(
             // Fetch updated entry info to ensure we have full node data
             val fullDetails = try { api.getAnimeDetails(animeId, USER_ANIME_LIST_FIELDS) } catch (_: Exception) { null }
             
-            _userAnimeList.update { currentList ->
+            updateUserList(generation) { currentList ->
                 val newList = currentList.toMutableList()
                 val existingIndex = newList.indexOfFirst { it.node.id == animeId }
                 if (fullDetails != null) {
@@ -249,7 +268,7 @@ class AnimeRepository(
             }
             result
         } catch (e: Exception) {
-            _userAnimeList.value = previousList
+            updateUserList(generation) { previousList }
             onError(e)
             null
         }
@@ -258,9 +277,10 @@ class AnimeRepository(
     suspend fun deleteAnimeEntry(
         animeId: Int
     ): Boolean {
+        val generation = listGeneration
         return try {
             if (api.deleteAnimeEntry(animeId)) {
-                _userAnimeList.update { currentList ->
+                updateUserList(generation) { currentList ->
                     currentList.filter { it.node.id != animeId }
                 }
                 return true

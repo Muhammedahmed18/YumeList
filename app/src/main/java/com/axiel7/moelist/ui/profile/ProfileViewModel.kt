@@ -9,6 +9,8 @@ import com.axiel7.moelist.ui.base.viewmodel.BaseViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -29,6 +31,17 @@ class ProfileViewModel(
         }
 
         refreshUserProfile()
+
+        // This screen can outlive a logout: after the next login, start over for that account
+        viewModelScope.launch {
+            defaultPreferencesRepository.loginChanges
+                .drop(1)
+                .filter { it.isLoggedIn }
+                .collect {
+                    mutableUiState.update { ProfileUiState(profilePictureUrl = it.profilePictureUrl) }
+                    refreshUserProfile()
+                }
+        }
     }
 
     /**
@@ -42,6 +55,7 @@ class ProfileViewModel(
             } else {
                 setLoading(true)
             }
+            val sessionId = defaultPreferencesRepository.currentSessionId()
             val user = withContext(Dispatchers.IO) { userRepository.getMyUser() }
 
             if (user == null || user.message != null) {
@@ -92,7 +106,7 @@ class ProfileViewModel(
 
                     // Sync picture if it changed on the server
                     if (user.picture != null && user.picture != mutableUiState.value.profilePictureUrl) {
-                        defaultPreferencesRepository.setProfilePicture(user.picture)
+                        defaultPreferencesRepository.saveProfile(sessionId, user.picture, user.name)
                     }
                 }
 

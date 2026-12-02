@@ -406,7 +406,10 @@
 
     <!-- Error / empty state messaging -->
     <string name="network_error">Can\'t reach MyAnimeList</string>
+    <string name="login_cancelled">Sign-in cancelled</string>
+    <string name="login_failed">Couldn\'t sign in. Please try again.</string>
     <string name="session_expired">Session expired</string>
+    <string name="session_expired_desc">Sign in again to get back to your lists.</string>
     <string name="sign_in_again">Sign in again</string>
     <string name="not_found">Not found</string>
 

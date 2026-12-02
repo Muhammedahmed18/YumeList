@@ -10,6 +10,7 @@ import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import com.axiel7.moelist.data.model.media.TitleLanguage
+import com.axiel7.moelist.data.repository.SessionCleaner
 import com.axiel7.moelist.di.IMAGE_CLIENT
 import com.axiel7.moelist.di.dataStoreModule
 import com.axiel7.moelist.di.databaseModule
@@ -34,6 +35,7 @@ class App : Application(), KoinComponent, KoinStartup, SingletonImageLoader.Fact
     override fun onCreate() {
         super.onCreate()
         instance = this
+        get<SessionCleaner>().start()
     }
 
     override fun onKoinStartup() = koinConfiguration {
@@ -76,7 +78,6 @@ class App : Application(), KoinComponent, KoinStartup, SingletonImageLoader.Fact
     companion object {
         lateinit var instance: App
             private set
-        var accessToken: String? = null
         var titleLanguage = TitleLanguage.ROMAJI
     }
 }

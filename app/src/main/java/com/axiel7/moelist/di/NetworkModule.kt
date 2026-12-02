@@ -21,7 +21,7 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
-private const val BASE_CLIENT = "base_client"
+internal const val BASE_CLIENT = "base_client"
 private const val AUTH_CLIENT = "auth_client"
 private const val MAL_CLIENT = "mal_client"
 private const val JIKAN_CLIENT = "jikan_client"

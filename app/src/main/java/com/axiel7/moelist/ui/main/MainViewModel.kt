@@ -4,8 +4,10 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.axiel7.moelist.App
+import com.axiel7.moelist.R
 import com.axiel7.moelist.data.repository.DefaultPreferencesRepository
 import com.axiel7.moelist.data.repository.LoginRepository
+import com.axiel7.moelist.data.repository.LoginResult
 import com.axiel7.moelist.data.repository.UserRepository
 import com.axiel7.moelist.ui.base.ColorPalette
 import com.axiel7.moelist.ui.base.StartTab
@@ -14,9 +16,11 @@ import com.axiel7.moelist.ui.base.ThemeStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -39,6 +43,7 @@ data class StartupState(
     val welcomePending: Boolean,
     val startTab: StartTab?,
     val lastTab: Int,
+    val isLoggedIn: Boolean,
 )
 
 class MainViewModel(
@@ -77,6 +82,11 @@ class MainViewModel(
     val accessToken = defaultPreferencesRepository.accessToken
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /** Null until the saved sign-in has been read (see [StartupState.isLoggedIn] for until then). */
+    val isLoggedIn = defaultPreferencesRepository.accessToken
+        .map<String?, Boolean?> { !it.isNullOrEmpty() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     /** A guest who has just logged in: show their stats once. */
     val welcomePending = defaultPreferencesRepository.welcomePending
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -93,7 +103,6 @@ class MainViewModel(
     suspend fun loadStartupState(): StartupState {
         cachedStartupState?.let { return it }
         val prefs = defaultPreferencesRepository
-        App.accessToken = prefs.accessToken.first()
         App.titleLanguage = prefs.titleLang.first()
         return StartupState(
             theme = prefs.theme.first(),
@@ -104,6 +113,7 @@ class MainViewModel(
             welcomePending = prefs.welcomePending.first(),
             startTab = prefs.startTab.first(),
             lastTab = prefs.lastTab.first(),
+            isLoggedIn = !prefs.accessToken.first().isNullOrEmpty(),
         ).also { cachedStartupState = it }
     }
 
@@ -137,6 +147,14 @@ class MainViewModel(
         }
     }
 
+    /** MAL ended the session: ask the user to sign in again. */
+    val sessionExpired = defaultPreferencesRepository.sessionExpired
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun dismissSessionExpired() = viewModelScope.launch {
+        defaultPreferencesRepository.dismissSessionExpired()
+    }
+
     /** Logs out of YumeList only (the MAL session in the browser is untouched). */
     fun logOut() = viewModelScope.launch {
         loginRepository.logOut()
@@ -149,27 +167,36 @@ class MainViewModel(
     fun parseIntentData(uri: Uri) = viewModelScope.launch {
         isParsingIntent.value = true
         try {
-            val code = uri.getQueryParameter("code")
-            val receivedState = uri.getQueryParameter("state")
-            if (code != null && receivedState == LoginRepository.STATE) {
-                val response = loginRepository.getAccessToken(code)
-                if (response.data != null) {
-                    fetchUserData()
-                }
+            val result = loginRepository.completeLogin(
+                code = uri.getQueryParameter("code"),
+                state = uri.getQueryParameter("state"),
+                error = uri.getQueryParameter("error"),
+            )
+            when (result) {
+                LoginResult.SUCCESS -> fetchUserData()
+                LoginResult.CANCELLED -> _loginError.value = R.string.login_cancelled
+                LoginResult.NETWORK_ERROR -> _loginError.value = R.string.network_error
+                LoginResult.FAILED -> _loginError.value = R.string.login_failed
+                LoginResult.IGNORED -> Unit
             }
         } finally {
             isParsingIntent.value = false
         }
     }
 
+    private val _loginError = MutableStateFlow<Int?>(null)
+
+    /** Why the last login didn't work (a string resource), until it has been shown. */
+    val loginError = _loginError.asStateFlow()
+
+    fun onLoginErrorShown() {
+        _loginError.value = null
+    }
+
     private fun fetchUserData() = viewModelScope.launch {
+        val sessionId = defaultPreferencesRepository.currentSessionId()
         val user = withContext(Dispatchers.IO) { userRepository.getMyUser() }
-        user?.picture?.let {
-            defaultPreferencesRepository.setProfilePicture(it)
-        }
-        user?.name?.let {
-            defaultPreferencesRepository.setUsername(it)
-        }
+        defaultPreferencesRepository.saveProfile(sessionId, user?.picture, user?.name)
     }
 
     fun setTheme(value: ThemeStyle) = viewModelScope.launch {

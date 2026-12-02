@@ -31,6 +31,23 @@ class MangaRepository(
     private val _userMangaList = MutableStateFlow<List<UserMangaList>>(emptyList())
     val userMangaList = _userMangaList.asStateFlow()
 
+    /** Goes up each time the list is cleared; answers to older requests are then ignored. */
+    @Volatile
+    private var listGeneration = 0
+
+    /** Forgets the account's list (on logout). */
+    fun clearUserList() {
+        listGeneration++
+        _userMangaList.value = emptyList()
+    }
+
+    private fun updateUserList(
+        generation: Int,
+        transform: (List<UserMangaList>) -> List<UserMangaList>,
+    ) {
+        _userMangaList.update { if (generation == listGeneration) transform(it) else it }
+    }
+
     companion object {
         private const val LIST_STATUS_FIELDS =
             "start_date,finish_date,num_times_reread,is_rereading,reread_value,priority,tags,comments"
@@ -82,9 +99,10 @@ class MangaRepository(
         sort: MediaSort,
         page: String? = null
     ): Response<List<UserMangaList>> {
+        val generation = listGeneration
         if (page == null) {
             // Clear existing items for this status immediately to force UI into loading state
-            _userMangaList.update { current -> current.filter { it.listStatus?.status != status } }
+            updateUserList(generation) { current -> current.filter { it.listStatus?.status != status } }
         }
         return try {
             val result = if (page == null) api.getUserMangaList(
@@ -97,7 +115,7 @@ class MangaRepository(
             else api.getUserMangaList(page)
 
             if (result.data != null) {
-                _userMangaList.update { currentList ->
+                updateUserList(generation) { currentList ->
                     val newList = currentList.toMutableList()
                     result.data.forEach { newItem ->
                         val existingIndex = newList.indexOfFirst { it.node.id == newItem.node.id }
@@ -134,9 +152,10 @@ class MangaRepository(
         onError: (Throwable) -> Unit = {},
     ): MyMangaListStatus? {
         // Optimistic update
+        val generation = listGeneration
         val previousList = _userMangaList.value
         val now = Instant.now().toString()
-        _userMangaList.update { currentList ->
+        updateUserList(generation) { currentList ->
             currentList.map {
                 if (it.node.id == mangaId) {
                     it.copy(
@@ -180,7 +199,7 @@ class MangaRepository(
             // Fetch updated info to ensure full node data is available
             val fullDetails = try { api.getMangaDetails(mangaId, USER_MANGA_LIST_FIELDS) } catch (_: Exception) { null }
 
-            _userMangaList.update { currentList ->
+            updateUserList(generation) { currentList ->
                 val newList = currentList.toMutableList()
                 val existingIndex = newList.indexOfFirst { it.node.id == mangaId }
                 if (fullDetails != null) {
@@ -208,7 +227,7 @@ class MangaRepository(
             }
             result
         } catch (e: Exception) {
-            _userMangaList.value = previousList
+            updateUserList(generation) { previousList }
             onError(e)
             null
         }
@@ -217,9 +236,10 @@ class MangaRepository(
     suspend fun deleteMangaEntry(
         mangaId: Int
     ): Boolean {
+        val generation = listGeneration
         return try {
             if (api.deleteMangaEntry(mangaId)) {
-                _userMangaList.update { currentList ->
+                updateUserList(generation) { currentList ->
                     currentList.filter { it.node.id != mangaId }
                 }
                 return true

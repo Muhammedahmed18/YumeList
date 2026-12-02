@@ -54,12 +54,13 @@ fun createMalOkHttpClient(
     base.newBuilder()
         .addInterceptor(MalHeaderInterceptor(tokenStore))
         .authenticator(TokenAuthenticator(tokenStore, authService))
-        .addDebugLogging()
+        // No headers or bodies: they carry the account's data
+        .addDebugLogging(HttpLoggingInterceptor.Level.BASIC)
         .build()
 
 fun createJikanOkHttpClient(base: OkHttpClient): OkHttpClient =
     base.newBuilder()
-        .addDebugLogging()
+        .addDebugLogging(HttpLoggingInterceptor.Level.BODY)
         .build()
 
 fun createImageOkHttpClient(base: OkHttpClient): OkHttpClient =
@@ -67,13 +68,19 @@ fun createImageOkHttpClient(base: OkHttpClient): OkHttpClient =
         .cache(null)
         .build()
 
-/** Full request/response logging in debug builds only, with the bearer token hidden. */
-private fun OkHttpClient.Builder.addDebugLogging(): OkHttpClient.Builder = apply {
+/**
+ * Request logging in debug builds only. Credentials are hidden, so keep them redacted if [level]
+ * is ever raised to include headers.
+ */
+private fun OkHttpClient.Builder.addDebugLogging(
+    level: HttpLoggingInterceptor.Level,
+): OkHttpClient.Builder = apply {
     if (BuildConfig.DEBUG) {
         addInterceptor(
             HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.BODY
-                redactHeader("Authorization")
+                this.level = level
+                redactHeader(HEADER_AUTHORIZATION)
+                redactHeader(HEADER_CLIENT_ID)
             }
         )
     }

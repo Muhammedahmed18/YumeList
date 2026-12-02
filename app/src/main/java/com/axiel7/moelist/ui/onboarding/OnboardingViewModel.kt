@@ -105,6 +105,7 @@ class OnboardingViewModel(
         if (importStarted) return
         importStarted = true
         viewModelScope.launch {
+            val sessionId = defaultPreferencesRepository.currentSessionId()
             val user = async(Dispatchers.IO) { userRepository.getMyUser() }
             val manga = async(Dispatchers.IO) { userRepository.getMyMangaStats() }
             val airing = async(Dispatchers.IO) { animeRepository.getAiringAnimeOnList() }
@@ -121,8 +122,7 @@ class OnboardingViewModel(
             // Anime list + watching come from the profile's anime statistics
             val profile = runCatchingNonCancel { user.await() }
             val animeStats = profile?.animeStatistics
-            profile?.picture?.let { defaultPreferencesRepository.setProfilePicture(it) }
-            profile?.name?.let { defaultPreferencesRepository.setUsername(it) }
+            defaultPreferencesRepository.saveProfile(sessionId, profile?.picture, profile?.name)
             _importState.update {
                 it.copy(
                     animeList = rowOf(animeStats?.numItems),

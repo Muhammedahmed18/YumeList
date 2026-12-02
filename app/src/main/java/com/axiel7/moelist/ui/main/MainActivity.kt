@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,7 +50,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.axiel7.moelist.App
+import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.ui.account.AccountSheet
 import com.axiel7.moelist.ui.base.BottomDestination.Companion.isBottomDestination
@@ -63,11 +64,13 @@ import com.axiel7.moelist.ui.composables.LocalSnackbarHostState
 import com.axiel7.moelist.ui.composables.AppSnackbarHost
 import com.axiel7.moelist.ui.composables.LocalSnackbarOffset
 import com.axiel7.moelist.ui.composables.SnackbarOffsetState
+import com.axiel7.moelist.ui.login.SignInSheet
 import com.axiel7.moelist.ui.main.composables.MainBottomNavBar
 import com.axiel7.moelist.ui.main.composables.MainNavigationRail
 import com.axiel7.moelist.ui.onboarding.OnboardingView
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.utils.ContextExtensions.openLink
+import com.axiel7.moelist.utils.ContextExtensions.showToast
 import com.axiel7.moelist.utils.MOELIST_PAGELINK
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -87,7 +90,11 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         splashScreen.setKeepOnScreenCondition { startupState == null }
 
-        checkLoginIntent(intent)
+        // A recreated activity, or one reopened from Recents, still holds the intent it started
+        // with: its login callback has been dealt with
+        val isReplayedIntent = savedInstanceState != null ||
+            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (!isReplayedIntent) checkLoginIntent(intent)
 
         val mediaIdAndType = findMediaIdAndTypeFromIntent()
         val mediaId = mediaIdAndType?.first
@@ -154,9 +161,18 @@ class MainActivity : AppCompatActivity() {
             TabletMode.NEVER -> true
         }
 
-        val accessToken by viewModel.accessToken.collectAsStateWithLifecycle(App.accessToken)
-        val isLoggedIn = !accessToken.isNullOrEmpty()
+        val savedLogin by viewModel.isLoggedIn.collectAsStateWithLifecycle()
+        val isLoggedIn = savedLogin ?: startup.isLoggedIn
         val useListTabs by viewModel.useListTabs.collectAsStateWithLifecycle()
+        val sessionExpired by viewModel.sessionExpired.collectAsStateWithLifecycle()
+        val loginError by viewModel.loginError.collectAsStateWithLifecycle()
+        // A toast, since login can fail on onboarding too, which has no snackbar host
+        LaunchedEffect(loginError) {
+            loginError?.let {
+                showToast(it)
+                viewModel.onLoginErrorShown()
+            }
+        }
         val profilePicture by viewModel.profilePicture.collectAsStateWithLifecycle()
         val pinnedNavBar by viewModel.pinnedNavBar.collectAsStateWithLifecycle(false)
 
@@ -190,6 +206,13 @@ class MainActivity : AppCompatActivity() {
                         pinnedNavBar = pinnedNavBar,
                         profilePicture = profilePicture,
                     )
+                    if (sessionExpired && !isLoggedIn) {
+                        SignInSheet(
+                            onDismiss = { viewModel.dismissSessionExpired() },
+                            title = stringResource(R.string.session_expired),
+                            subtitle = stringResource(R.string.session_expired_desc),
+                        )
+                    }
                 }
 
                 DisposableEffect(isDark) {

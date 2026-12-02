@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -387,6 +388,16 @@ class UserMediaListViewModel(
         defaultPreferencesRepository.randomListEntryEnabled
             .onEach { value ->
                 mutableUiState.update { state -> state.copy(showRandomButton = value) }
+            }
+            .launchIn(viewModelScope)
+
+        // Tabs outlive a logout, and the list was cleared then: load it again after a new login
+        defaultPreferencesRepository.loginChanges
+            .drop(1)
+            .filter { it.isLoggedIn }
+            .onEach {
+                mutableUiState.update { state -> state.copy(loadedStatuses = emptySet()) }
+                refreshList()
             }
             .launchIn(viewModelScope)
 

@@ -81,6 +81,7 @@ class RecommendationRepository(
             val hidden = hiddenIds(mediaType)
             if (!isLoggedIn) return@withLock popular(mediaType, hidden, forceRefresh)
 
+            val sessionId = defaultPreferencesRepository.currentSessionId()
             val now = System.currentTimeMillis()
             val saved = cached(mediaType)
             if (!forceRefresh && saved != null) {
@@ -113,7 +114,7 @@ class RecommendationRepository(
                 else Response(message = "Couldn't load recommendations")
             }
             val result = built.copy(computedAt = now, fingerprint = fingerprint)
-            save(mediaType, result)
+            save(sessionId, mediaType, result)
             Response(data = result.without(hidden))
         } catch (e: CancellationException) {
             throw e
@@ -378,14 +379,17 @@ class RecommendationRepository(
         return result
     }
 
-    private suspend fun save(mediaType: MediaType, result: ForYouResult) {
-        memory[mediaType] = result
-        runCatching {
+    /** Keeps [result] unless the login it was built for ([sessionId]) has ended meanwhile. */
+    private suspend fun save(sessionId: String?, mediaType: MediaType, result: ForYouResult) {
+        val sameSession = runCatching {
             defaultPreferencesRepository.setForYouCache(
+                sessionId,
                 mediaType,
                 NetworkJson.encodeToString(ForYouResult.serializer(), result)
             )
-        }
+            // If saving itself failed, still keep it in memory
+        }.getOrDefault(true)
+        if (sameSession) memory[mediaType] = result
     }
 
     /** Forget the cached results (e.g. after logging out or switching account). */

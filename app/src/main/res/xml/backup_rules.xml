@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backup rules up to Android 11. The sign-in (see ACCOUNT_DATA_STORE) never leaves the device. -->
+<full-backup-content>
+    <exclude
+        domain="file"
+        path="datastore/account.preferences_pb" />
+</full-backup-content>

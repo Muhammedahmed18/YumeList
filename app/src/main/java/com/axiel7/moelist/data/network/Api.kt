@@ -48,15 +48,6 @@ class Api(
         redirectUri = redirectUri,
     ).accessTokenOrError()
 
-    suspend fun getAccessToken(
-        clientId: String,
-        refreshToken: String,
-    ): AccessToken = authService.refreshAccessToken(
-        clientId = clientId,
-        refreshToken = refreshToken,
-        grantType = "refresh_token",
-    ).accessTokenOrError()
-
     private fun retrofit2.Response<AccessToken>.accessTokenOrError(): AccessToken =
         if (isSuccessful) {
             body() ?: AccessToken(message = "Empty response (HTTP ${code()})")
