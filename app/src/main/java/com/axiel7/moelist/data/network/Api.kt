@@ -26,7 +26,7 @@ import com.axiel7.moelist.data.model.media.MediaSort
  *   for those, only for no connection),
  * - single objects return the body or throw [ApiException],
  * - [getUser] and [getAccessToken] put the error into the object's own fields, as before,
- * - delete calls return whether MAL removed the entry.
+ * - delete calls throw [ApiException] when MAL didn't remove the entry.
  */
 class Api(
     private val service: MalService,
@@ -135,9 +135,11 @@ class Api(
         comments = comments,
     ).bodyOrThrow()
 
-    /** `true` if MAL removed the entry. */
-    suspend fun deleteAnimeEntry(animeId: Int): Boolean =
-        service.deleteAnimeEntry(animeId).isSuccessful
+    /** Returns once MAL removed the entry, otherwise throws [ApiException]. */
+    suspend fun deleteAnimeEntry(animeId: Int) {
+        val response = service.deleteAnimeEntry(animeId)
+        if (!response.isSuccessful) throw response.toApiException()
+    }
 
     suspend fun getAnimeSuggestions(
         limit: Int,
@@ -231,9 +233,11 @@ class Api(
         comments = comments,
     ).bodyOrThrow()
 
-    /** `true` if MAL removed the entry. */
-    suspend fun deleteMangaEntry(mangaId: Int): Boolean =
-        service.deleteMangaEntry(mangaId).isSuccessful
+    /** Returns once MAL removed the entry, otherwise throws [ApiException]. */
+    suspend fun deleteMangaEntry(mangaId: Int) {
+        val response = service.deleteMangaEntry(mangaId)
+        if (!response.isSuccessful) throw response.toApiException()
+    }
 
     suspend fun getMangaDetails(
         mangaId: Int,

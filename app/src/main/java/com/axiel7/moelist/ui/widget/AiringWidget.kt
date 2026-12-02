@@ -3,7 +3,11 @@ package com.axiel7.moelist.ui.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
@@ -28,6 +32,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import com.axiel7.moelist.R
+import com.axiel7.moelist.data.model.anime.AnimeNode
 import com.axiel7.moelist.data.repository.AnimeRepository
 import com.axiel7.moelist.data.repository.DefaultPreferencesRepository
 import com.axiel7.moelist.ui.main.MainActivity
@@ -45,32 +50,39 @@ class AiringWidget : GlanceAppWidget(), KoinComponent {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val titleLanguage = defaultPreferencesRepository.titleLang.first()
-        val animeList = animeRepository.getAiringAnimeOnList()
+        val initialList = loadAiringList()
 
         provideContent {
             val scope = rememberCoroutineScope()
+            // Held by the content: updating a widget that's still running doesn't run
+            // provideGlance again
+            var animeList by remember { mutableStateOf(initialList) }
+            val refresh: () -> Unit = { scope.launch { animeList = loadAiringList() } }
             GlanceTheme {
-                if (animeList.isNullOrEmpty()) {
+                val list = animeList
+                if (list.isNullOrEmpty()) {
                     AppWidgetColumn(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = glanceStringResource(R.string.nothing_today),
+                            // No list at all means it couldn't be loaded
+                            text = glanceStringResource(
+                                if (list == null) R.string.network_error
+                                else R.string.nothing_today
+                            ),
                             modifier = GlanceModifier.padding(bottom = 8.dp),
                             style = TextStyle(
                                 color = GlanceTheme.colors.onSurface,
                                 textAlign = TextAlign.Center
                             )
                         )
-                        RefreshButton(
-                            onClick = { scope.launch { update(context, id) } }
-                        )
+                        RefreshButton(onClick = refresh)
                     }//: Column
                 } else {
                     AppWidgetColumn {
                         LazyColumn {
-                            items(animeList) { item ->
+                            items(list) { item ->
                                 Column(
                                     modifier = GlanceModifier
                                         .padding(bottom = 8.dp)
@@ -107,9 +119,7 @@ class AiringWidget : GlanceAppWidget(), KoinComponent {
                                 }
                             }
                             item {
-                                RefreshButton(
-                                    onClick = { scope.launch { update(context, id) } }
-                                )
+                                RefreshButton(onClick = refresh)
                             }
                         }//: LazyColumn
                     }//: Column
@@ -117,6 +127,11 @@ class AiringWidget : GlanceAppWidget(), KoinComponent {
             }
         }
     }
+
+    /** The airing titles the user is watching (empty when signed out), or null on failure. */
+    private suspend fun loadAiringList(): List<AnimeNode>? =
+        if (defaultPreferencesRepository.accessToken.first().isNullOrEmpty()) emptyList()
+        else animeRepository.getAiringAnimeOnList()
 
     @Composable
     private fun RefreshButton(onClick: () -> Unit) {

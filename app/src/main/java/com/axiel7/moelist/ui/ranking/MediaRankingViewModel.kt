@@ -10,6 +10,7 @@ import com.axiel7.moelist.data.repository.DefaultPreferencesRepository
 import com.axiel7.moelist.data.repository.MangaRepository
 import com.axiel7.moelist.ui.base.navigation.Route
 import com.axiel7.moelist.ui.base.viewmodel.BaseViewModel
+import com.axiel7.moelist.utils.ApiErrorMapper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -43,9 +44,9 @@ class MediaRankingViewModel(
     }
 
     override fun retry() {
-        // loadMore() needs a next page, which doesn't exist after a failed first load,
-        // so restart from page one
-        mutableUiState.update { it.copy(nextPage = null, loadMore = true, message = null) }
+        // Asks again for the page that failed. loadMore() can't: after a failed first load
+        // there's no next page
+        mutableUiState.update { it.copy(loadMore = true, message = null) }
     }
 
     init {
@@ -88,10 +89,13 @@ class MediaRankingViewModel(
                     } else {
                         mutableUiState.update {
                             it.copy(
-                                nextPage = null,
+                                // Kept after a failed page, so it can be asked for again
+                                nextPage = uiState.nextPage,
                                 loadMore = false,
                                 isLoading = false,
-                                message = result.message,
+                                message = ApiErrorMapper.mapApiError(
+                                    result.message ?: result.error
+                                ),
                             )
                         }
                     }

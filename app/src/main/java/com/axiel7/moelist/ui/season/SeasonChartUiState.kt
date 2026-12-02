@@ -55,4 +55,8 @@ data class SeasonChartUiState(
 enum class QuickAddState { ADDING, ADDED }
 
 /** Outcome of a quick-add, for the snackbar. */
-data class QuickAddResult(val animeId: Int, val success: Boolean)
+data class QuickAddResult(
+    val animeId: Int,
+    val success: Boolean,
+    val errorMessage: String? = null,
+)

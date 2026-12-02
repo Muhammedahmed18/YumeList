@@ -122,7 +122,7 @@ class ProfileViewModel(
                 }
 
                 // MAL's API has no manga statistics: count them from the user's manga list
-                getMangaStats()
+                getMangaStats(forceRefresh = isRefresh)
             }
         }
     }
@@ -131,10 +131,10 @@ class ProfileViewModel(
      * Manga status counts, counted from the user's own MAL manga list (MAL's API has no manga
      * statistics). If it fails, the cards show a retry button and the reason in a snackbar.
      */
-    private fun getMangaStats() {
+    private fun getMangaStats(forceRefresh: Boolean) {
         viewModelScope.launch {
             mutableUiState.update { it.copy(isLoadingManga = true, isMangaError = false) }
-            val result = withContext(Dispatchers.IO) { userRepository.getMyMangaStats() }
+            val result = withContext(Dispatchers.IO) { userRepository.getMyMangaStats(forceRefresh) }
             val stats = result.data
 
             if (stats == null) {
@@ -161,7 +161,7 @@ class ProfileViewModel(
     }
 
     override fun refreshMangaStats() {
-        if (uiState.value.user != null) getMangaStats()
+        if (uiState.value.user != null) getMangaStats(forceRefresh = true)
     }
 
     override fun refresh() {

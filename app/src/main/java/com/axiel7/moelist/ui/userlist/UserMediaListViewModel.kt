@@ -15,6 +15,7 @@ import com.axiel7.moelist.data.repository.AnimeRepository
 import com.axiel7.moelist.data.repository.DefaultPreferencesRepository
 import com.axiel7.moelist.data.repository.MangaRepository
 import com.axiel7.moelist.ui.base.viewmodel.BaseViewModel
+import com.axiel7.moelist.utils.ApiErrorMapper
 import com.axiel7.moelist.utils.NumExtensions.isGreaterThanZero
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -75,6 +77,7 @@ class UserMediaListViewModel(
                     loadMore = true,
                     isLoading = true,
                     isError = false,
+                    message = null,
                     scrollToTopTrigger = state.scrollToTopTrigger + 1
                 )
             }
@@ -101,6 +104,7 @@ class UserMediaListViewModel(
                     loadMore = true,
                     isLoading = true,
                     isError = false,
+                    message = null,
                     // Clear the status from loaded set to force a full re-render and trigger scroll to top
                     loadedStatuses = state.loadedStatuses - (state.listStatus ?: return@update state),
                     scrollToTopTrigger = state.scrollToTopTrigger + 1
@@ -135,6 +139,7 @@ class UserMediaListViewModel(
                 nextPage = null, 
                 loadMore = true, 
                 isError = false,
+                message = null,
                 // Force fresh fetch and scroll reset
                 loadedStatuses = state.loadedStatuses - (state.listStatus ?: return@update state),
                 scrollToTopTrigger = state.scrollToTopTrigger + 1
@@ -175,7 +180,8 @@ class UserMediaListViewModel(
                         startDate = nowDate.takeIf {
                             isPlanning || !item.listStatus?.progress.isGreaterThanZero()
                         },
-                        endDate = nowDate.takeIf { isCompleted }
+                        endDate = nowDate.takeIf { isCompleted },
+                        onError = { showMessage(it.message) },
                     )
                     if (result != null) {
                         success = true
@@ -212,7 +218,8 @@ class UserMediaListViewModel(
                         startDate = nowDate.takeIf {
                             isPlanning || !item.listStatus?.progress.isGreaterThanZero()
                         },
-                        endDate = nowDate.takeIf { isCompleted }
+                        endDate = nowDate.takeIf { isCompleted },
+                        onError = { showMessage(it.message) },
                     )
                     if (result != null) success = true
                 }
@@ -233,12 +240,14 @@ class UserMediaListViewModel(
             if (mediaType == MediaType.ANIME) {
                 animeRepository.updateAnimeEntry(
                     animeId = item.node.id,
-                    status = status
+                    status = status,
+                    onError = { showMessage(it.message) },
                 )
             } else {
                 mangaRepository.updateMangaEntry(
                     mangaId = item.node.id,
-                    status = status
+                    status = status,
+                    onError = { showMessage(it.message) },
                 )
             }
         }
@@ -260,12 +269,14 @@ class UserMediaListViewModel(
             if (mediaType == MediaType.ANIME) {
                 animeRepository.updateAnimeEntry(
                     animeId = item.node.id,
-                    score = score
+                    score = score,
+                    onError = { showMessage(it.message) },
                 )
             } else {
                 mangaRepository.updateMangaEntry(
                     mangaId = item.node.id,
-                    score = score
+                    score = score,
+                    onError = { showMessage(it.message) },
                 )
             }
             mutableUiState.update { state ->
@@ -337,7 +348,7 @@ class UserMediaListViewModel(
 
     override fun showMessage(message: String?) {
         mutableUiState.update { state ->
-            state.copy(message = com.axiel7.moelist.utils.ApiErrorMapper.mapApiError(message))
+            state.copy(message = ApiErrorMapper.mapApiError(message))
         }
     }
 
@@ -412,7 +423,16 @@ class UserMediaListViewModel(
         // re-runs the local sort step (sortMediaList reads App.titleLanguage via
         // userPreferredTitle()). titleLang itself isn't used in the body — it only
         // acts as a re-emit trigger.
-        combine(userListFlow, defaultPreferencesRepository.titleLang) { fullList, _ ->
+        // Status and sort re-run it too: the entries already loaded show right away, even when
+        // the request that follows fails or changes nothing
+        val statusAndSort = mutableUiState
+            .map { it.listStatus to it.listSort }
+            .distinctUntilChanged()
+        combine(
+            userListFlow,
+            defaultPreferencesRepository.titleLang,
+            statusAndSort,
+        ) { fullList, _, _ ->
             fullList
         }
             .onEach { fullList ->
@@ -466,12 +486,20 @@ class UserMediaListViewModel(
                 .collectLatest { uiState ->
                     mutableUiState.update { state ->
                         state.copy(
-                            isLoadingMore = true,
+                            // Placeholders only once a further page is on its way
+                            isLoadingMore = false,
                             isLoading = uiState.nextPage == null,
                             isError = false
                         )
                     }
                     
+                    val finishRefresh = if (uiState.mediaType == MediaType.ANIME) {
+                        animeRepository.startListRefresh(uiState.listStatus!!)
+                    } else {
+                        mangaRepository.startListRefresh(uiState.listStatus!!)
+                    }
+                    val loadedIds = mutableSetOf<Int>()
+                    var isComplete = false
                     var nextPage: String? = null
                     do {
                         val result = if (uiState.mediaType == MediaType.ANIME) {
@@ -488,18 +516,27 @@ class UserMediaListViewModel(
                             )
                         }
 
-                        if (result.data != null) {
+                        val data = result.data
+                        if (data != null) {
+                            data.forEach { loadedIds += it.node.id }
                             nextPage = result.paging?.next
+                            isComplete = nextPage == null
+                            if (!isComplete) {
+                                mutableUiState.update { it.copy(isLoadingMore = true) }
+                            }
                         } else {
+                            // The status isn't marked as loaded: what's there may be incomplete.
+                            // The screen shows the error only when it has no entries to show
                             withContext(Dispatchers.Main) {
                                 mutableUiState.update { state ->
                                     state.copy(
                                         loadMore = false,
                                         isLoadingMore = false,
                                         isLoading = false,
-                                        isError = state.mediaList.isEmpty(),
-                                        message = result.message ?: result.error,
-                                        loadedStatuses = state.loadedStatuses + uiState.listStatus!!
+                                        isError = true,
+                                        message = ApiErrorMapper.mapApiError(
+                                            result.message ?: result.error
+                                        )
                                     )
                                 }
                             }
@@ -507,16 +544,20 @@ class UserMediaListViewModel(
                         }
                     } while (nextPage != null)
 
-                    withContext(Dispatchers.Main) {
-                        mutableUiState.update { state ->
-                            state.copy(
-                                loadMore = false,
-                                nextPage = null,
-                                isLoadingMore = false,
-                                isLoading = false,
-                                isError = false,
-                                loadedStatuses = state.loadedStatuses + uiState.listStatus!!
-                            )
+                    // After a failed page the missing entries may still be on the list
+                    if (isComplete) {
+                        finishRefresh(loadedIds)
+                        withContext(Dispatchers.Main) {
+                            mutableUiState.update { state ->
+                                state.copy(
+                                    loadMore = false,
+                                    nextPage = null,
+                                    isLoadingMore = false,
+                                    isLoading = false,
+                                    isError = false,
+                                    loadedStatuses = state.loadedStatuses + uiState.listStatus!!
+                                )
+                            }
                         }
                     }
                 }

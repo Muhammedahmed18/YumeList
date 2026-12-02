@@ -412,6 +412,7 @@
     <string name="session_expired_desc">Sign in again to get back to your lists.</string>
     <string name="sign_in_again">Sign in again</string>
     <string name="not_found">Not found</string>
+    <string name="error_rate_limit">Too many requests. Wait a moment, then try again</string>
 
     <!-- Home empty -->
     <string name="nothing_airing_today">Nothing airing today</string>

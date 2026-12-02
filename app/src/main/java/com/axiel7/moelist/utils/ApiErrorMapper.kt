@@ -44,6 +44,11 @@ object ApiErrorMapper {
                 raw.contains("Connection refused", ignoreCase = true) ->
                 context.getString(R.string.network_error)
 
+            // The status as ApiException writes it, so another number can't match
+            raw.contains("HTTP 429") ||
+                raw.contains("too_many_requests", ignoreCase = true) ->
+                context.getString(R.string.error_rate_limit)
+
             raw.contains("404") ||
                 raw.contains("Not Found", ignoreCase = true) ||
                 raw.contains("not_found", ignoreCase = true) ->

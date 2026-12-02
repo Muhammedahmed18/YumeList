@@ -6,7 +6,6 @@ import com.axiel7.moelist.data.model.media.BasicMyListStatus
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.model.media.MediaSort
 import com.axiel7.moelist.data.model.media.MediaStatus
-import com.axiel7.moelist.data.model.media.RankingType
 import com.axiel7.moelist.data.repository.AnimeRepository
 import com.axiel7.moelist.data.repository.DefaultPreferencesRepository
 import com.axiel7.moelist.data.repository.RecommendationRepository
@@ -45,7 +44,10 @@ class HomeViewModel(
     /** The current (or last) load of the For You section. */
     private var forYouJob: Job? = null
 
-    override fun initRequestChain(isLoggedIn: Boolean) {
+    /** Pull to refresh and Retry: asks MAL again. */
+    override fun initRequestChain(isLoggedIn: Boolean) = load(isLoggedIn, forceRefresh = true)
+
+    private fun load(isLoggedIn: Boolean, forceRefresh: Boolean) {
         loadJob?.cancel()
         val loginChanged = loadedForLoggedIn != isLoggedIn
         // Another account (or none) now: the remembered recommendations aren't theirs
@@ -71,7 +73,7 @@ class HomeViewModel(
         }
         // Both sections load at the same time, each finishing on its own
         loadJob = viewModelScope.launch(Dispatchers.IO) {
-            launch { getTodayAiringAnimes() }
+            launch { getTodayAiringAnimes(forceRefresh) }
             launch { getSeasonalAnimes() }
         }
     }
@@ -80,7 +82,7 @@ class HomeViewModel(
         val state = mutableUiState.value
         val upToDate = loadedForLoggedIn == isLoggedIn &&
             (loadJob?.isActive == true || (state.todayLoaded && state.seasonLoaded))
-        if (!upToDate) initRequestChain(isLoggedIn)
+        if (!upToDate) load(isLoggedIn, forceRefresh = false)
         else if (!state.forYouLoaded && forYouJob?.isActive != true) {
             loadForYou(isLoggedIn, forceRefresh = false)
         }
@@ -186,12 +188,8 @@ class HomeViewModel(
         }
     }
 
-    private suspend fun getTodayAiringAnimes() {
-        val result = animeRepository.getAnimeRanking(
-            rankingType = RankingType.AIRING,
-            limit = 100,
-            fields = AnimeRepository.TODAY_FIELDS
-        )
+    private suspend fun getTodayAiringAnimes(forceRefresh: Boolean = false) {
+        val result = animeRepository.getAiringRanking(forceRefresh)
         if (result.data != null) {
             // "Today" is the user's day in their own time zone, not Japan's: a Thursday 01:30
             // JST episode airs on Wednesday evening in Pakistan, Wednesday morning in New York.
@@ -263,12 +261,13 @@ class HomeViewModel(
             .launchIn(viewModelScope)
 
         // Sync home lists with local list status
-        animeRepository.userAnimeList
-            .onEach { userAnimes ->
+        animeRepository.knownStatuses
+            .onEach { statuses ->
                 mutableUiState.update { state ->
                     state.copy(
                         todayAnimes = state.todayAnimes.map { item ->
-                            val localStatus = userAnimes.find { it.node.id == item.node.id }?.listStatus?.status
+                            if (item.node.id !in statuses) return@map item
+                            val localStatus = statuses[item.node.id]?.status
                             if (localStatus != item.node.myListStatus?.status) {
                                 item.copy(
                                     node = item.node.copy(
@@ -278,7 +277,8 @@ class HomeViewModel(
                             } else item
                         },
                         seasonalAnimes = state.seasonalAnimes.map { item ->
-                            val localStatus = userAnimes.find { it.node.id == item.node.id }?.listStatus?.status
+                            if (item.node.id !in statuses) return@map item
+                            val localStatus = statuses[item.node.id]?.status
                             if (localStatus != item.node.myListStatus?.status) {
                                 item.copy(
                                     node = item.node.copy(

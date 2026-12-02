@@ -10,8 +10,12 @@ import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.data.repository.AnimeRepository
 import com.axiel7.moelist.data.repository.MangaRepository
 import com.axiel7.moelist.ui.base.viewmodel.BaseViewModel
+import com.axiel7.moelist.utils.ApiErrorMapper
 import com.axiel7.moelist.utils.DateUtils
+import com.axiel7.moelist.utils.toUiMessage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -26,17 +30,45 @@ class EditMediaViewModel(
 
     override val mutableUiState = MutableStateFlow(EditMediaUiState(mediaType = mediaType))
 
+    /** Fetches an entry that [startEditing] wasn't given. */
+    private var entryJob: Job? = null
+
     /**
      * Starts editing [mediaInfo] from a clean state, then loads [myListStatus] if the entry is
-     * already in the list. Everything else (status, score, dates, pickers, dialogs, result flags)
-     * goes back to its default, so nothing carries over from the previously opened entry.
+     * already in the list. When MAL's data says it is but [myListStatus] is null (that status
+     * hasn't been loaded), the entry is fetched first. Everything else (status, score, dates,
+     * pickers, dialogs, result flags) goes back to its default, so nothing carries over from the
+     * previously opened entry.
      */
     fun startEditing(mediaInfo: BaseMediaNode, myListStatus: BaseMyListStatus?) {
+        entryJob?.cancel()
+        // Only anime screens (the season chart) can lack the entry of a listed title
+        val isEntryMissing = myListStatus == null && mediaInfo.myListStatus != null &&
+                mediaInfo.mediaType == MediaType.ANIME
         mutableUiState.value = EditMediaUiState(
             mediaType = mediaInfo.mediaType,
             mediaInfo = mediaInfo,
+            isEntryUnknown = isEntryMissing,
+            isLoading = isEntryMissing,
         )
         if (myListStatus != null) setEditVariables(myListStatus)
+        else if (isEntryMissing) loadEntry(mediaInfo.id)
+    }
+
+    private fun loadEntry(animeId: Int) {
+        entryJob = viewModelScope.launch {
+            try {
+                val entry = animeRepository.fetchMyListStatus(animeId)
+                // Null: it has been removed meanwhile, so it really is a new entry
+                if (entry != null) setEditVariables(entry)
+                mutableUiState.update { it.copy(isEntryUnknown = false, isLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Stays unknown, so it can't be saved over
+                mutableUiState.update { it.copy(isLoading = false, message = e.toUiMessage()) }
+            }
+        }
     }
 
     override fun setMediaInfo(value: BaseMediaNode) {
@@ -204,6 +236,7 @@ class EditMediaViewModel(
     }
 
     override fun updateListItem() {
+        if (mutableUiState.value.isEntryUnknown) return
         viewModelScope.launch(Dispatchers.IO) {
             mutableUiState.value.run {
                 if (mediaInfo == null) return@launch
@@ -211,6 +244,8 @@ class EditMediaViewModel(
                 // setLoading() resolves to EditMediaUiState.setLoading(), which only
                 // returns a copy and never updates the screen
                 this@EditMediaViewModel.setLoading(true)
+                onMessageDisplayed() // drop the previous attempt's error
+                var error: Throwable? = null
 
                 val statusValue = if (status != myListStatus?.status)
                     status else null
@@ -250,7 +285,8 @@ class EditMediaViewModel(
                         rewatchValue = repeatValueValue,
                         priority = priorityValue,
                         tags = tagsValue,
-                        comments = commentsValue
+                        comments = commentsValue,
+                        onError = { error = it },
                     )
                 } else {
                     mangaRepository.updateMangaEntry(
@@ -266,7 +302,8 @@ class EditMediaViewModel(
                         rereadValue = repeatValueValue,
                         priority = priorityValue,
                         tags = tagsValue,
-                        comments = commentsValue
+                        comments = commentsValue,
+                        onError = { error = it },
                     )
                 }
 
@@ -282,7 +319,8 @@ class EditMediaViewModel(
                     mutableUiState.update {
                         it.copy(
                             updateSuccess = false,
-                            message = result?.message,
+                            message = error?.toUiMessage()
+                                ?: ApiErrorMapper.mapApiError(result?.message),
                             isLoading = false,
                         )
                     }
@@ -299,10 +337,12 @@ class EditMediaViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             val mediaId = mutableUiState.value.mediaInfo?.id ?: return@launch
             setLoading(true)
+            onMessageDisplayed()
+            var error: Throwable? = null
             val result = if (mutableUiState.value.mediaType == MediaType.ANIME) {
-                animeRepository.deleteAnimeEntry(mediaId)
+                animeRepository.deleteAnimeEntry(mediaId, onError = { error = it })
             } else {
-                mangaRepository.deleteMangaEntry(mediaId)
+                mangaRepository.deleteMangaEntry(mediaId, onError = { error = it })
             }
 
             mutableUiState.update {
@@ -311,7 +351,9 @@ class EditMediaViewModel(
                     updateSuccess = result,
                     removed = result,
                     isLoading = false,
-                    openDeleteDialog = false
+                    openDeleteDialog = false,
+                    message = if (result) null else error?.toUiMessage()
+                        ?: ApiErrorMapper.mapApiError(null),
                 )
             }
         }

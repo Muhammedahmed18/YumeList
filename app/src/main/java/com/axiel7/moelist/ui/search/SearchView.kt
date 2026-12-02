@@ -132,6 +132,10 @@ fun SearchViewContent(
         message = uiState.message,
         hasContent = uiState.mediaList.isNotEmpty(),
         onMessageConsumed = { event?.onMessageDisplayed() },
+        onRetry = {
+            if (uiState.nextPage != null) event?.loadMore()
+            else event?.search(query)
+        },
     )
 
     @Composable

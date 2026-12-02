@@ -56,6 +56,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -244,7 +245,7 @@ private fun SeasonChartViewContent(
                 }
             } else {
                 snackbarHostState.showAppSnackbar(
-                    message = "Failed to add to list",
+                    message = result.errorMessage ?: "Failed to add to list",
                     type = SnackbarType.ERROR,
                 )
             }
@@ -352,64 +353,67 @@ private fun SeasonChartViewContent(
                         )
                     }
                     SeasonChartContentKind.GRID -> {
-                        LazyVerticalStaggeredGrid(
-                            columns = StaggeredGridCells.Adaptive(minSize = MEDIA_POSTER_SMALL_WIDTH.dp),
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                start = 12.dp,
-                                top = 8.dp,
-                                end = 12.dp,
-                                bottom = bottomBarPadding + ToolbarClearance
-                            ),
-                            verticalItemSpacing = 16.dp,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            items(
-                                items = uiState.filteredAnimes,
-                                key = { it.node.id },
-                                contentType = { "media" }
-                            ) { item ->
-                                val score = item.node.mean
-                                val listStatus = item.node.myListStatus?.status
-                                val quickAddState = uiState.quickAdd[item.node.id]
-                                val posterKey = posterSharedKey(PosterSection.SEASON_CHART, MediaType.ANIME, item.node.id)
-                                MediaItemVertical(
-                                    imageUrl = item.node.mainPicture?.large,
-                                    posterKey = posterKey,
-                                    title = item.node.userPreferredTitle(),
-                                    // Hidden while the quick-add check is still showing
-                                    status = listStatus?.takeIf { quickAddState == null },
-                                    // Respects the "hide scores" setting like every other screen
-                                    score = score.takeUnless { uiState.hideScore },
-                                    minLines = 2,
-                                    posterOverlay = {
-                                        // Stays while adding / just added, even though the entry is
-                                        // already in the list by then
-                                        if (listStatus == null || quickAddState != null) {
-                                            QuickAddButton(
-                                                state = quickAddState,
-                                                onClick = {
-                                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                                    event?.onQuickAddPlanToWatch(item.node.id)
-                                                },
-                                                // The button keeps its own 8dp inset inside its 48dp tap area
-                                                modifier = Modifier.align(Alignment.TopEnd)
+                        // New and continuing are different titles: each starts at the top
+                        key(uiState.isNew) {
+                            LazyVerticalStaggeredGrid(
+                                columns = StaggeredGridCells.Adaptive(minSize = MEDIA_POSTER_SMALL_WIDTH.dp),
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(
+                                    start = 12.dp,
+                                    top = 8.dp,
+                                    end = 12.dp,
+                                    bottom = bottomBarPadding + ToolbarClearance
+                                ),
+                                verticalItemSpacing = 16.dp,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                items(
+                                    items = uiState.filteredAnimes,
+                                    key = { it.node.id },
+                                    contentType = { "media" }
+                                ) { item ->
+                                    val score = item.node.mean
+                                    val listStatus = item.node.myListStatus?.status
+                                    val quickAddState = uiState.quickAdd[item.node.id]
+                                    val posterKey = posterSharedKey(PosterSection.SEASON_CHART, MediaType.ANIME, item.node.id)
+                                    MediaItemVertical(
+                                        imageUrl = item.node.mainPicture?.large,
+                                        posterKey = posterKey,
+                                        title = item.node.userPreferredTitle(),
+                                        // Hidden while the quick-add check is still showing
+                                        status = listStatus?.takeIf { quickAddState == null },
+                                        // Respects the "hide scores" setting like every other screen
+                                        score = score.takeUnless { uiState.hideScore },
+                                        minLines = 2,
+                                        posterOverlay = {
+                                            // Stays while adding / just added, even though the entry is
+                                            // already in the list by then
+                                            if (listStatus == null || quickAddState != null) {
+                                                QuickAddButton(
+                                                    state = quickAddState,
+                                                    onClick = {
+                                                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                                        event?.onQuickAddPlanToWatch(item.node.id)
+                                                    },
+                                                    // The button keeps its own 8dp inset inside its 48dp tap area
+                                                    modifier = Modifier.align(Alignment.TopEnd)
+                                                )
+                                            }
+                                        },
+                                        onClick = dropUnlessResumed {
+                                            navActionManager?.toMediaDetails(
+                                                MediaType.ANIME,
+                                                item.node.id,
+                                                posterUrl = item.node.mainPicture?.large,
+                                                posterKey = posterKey,
                                             )
+                                        },
+                                        onLongClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            selectedAnimeForEdit = item
                                         }
-                                    },
-                                    onClick = dropUnlessResumed {
-                                        navActionManager?.toMediaDetails(
-                                            MediaType.ANIME,
-                                            item.node.id,
-                                            posterUrl = item.node.mainPicture?.large,
-                                            posterKey = posterKey,
-                                        )
-                                    },
-                                    onLongClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        selectedAnimeForEdit = item
-                                    }
-                                )
+                                    )
+                                }
                             }
                         }
                     }

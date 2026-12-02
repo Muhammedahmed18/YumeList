@@ -28,6 +28,8 @@ data class EditMediaUiState(
     val removed: Boolean = false,
     val mediaInfo: BaseMediaNode? = null,
     val myListStatus: BaseMyListStatus? = null,
+    /** The title is on the list, but its entry isn't here (yet): saving would overwrite it. */
+    val isEntryUnknown: Boolean = false,
     override val isLoading: Boolean = false,
     override val message: String? = null
 ) : UiState() {

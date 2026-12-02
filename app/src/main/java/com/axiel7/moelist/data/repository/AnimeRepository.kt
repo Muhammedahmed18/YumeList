@@ -20,10 +20,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 
 class AnimeRepository(
     private val api: Api,
@@ -33,6 +35,29 @@ class AnimeRepository(
     private val _userAnimeList = MutableStateFlow<List<UserAnimeList>>(emptyList())
     val userAnimeList = _userAnimeList.asStateFlow()
 
+    /** Entries deleted since the login, so screens can drop the status their data still has. */
+    private val _removedIds = MutableStateFlow<Set<Int>>(emptySet())
+
+    /**
+     * What the app knows about list entries: the status of each loaded one, and null for each
+     * deleted one. A title that's missing isn't necessarily off the list, as only some statuses
+     * may be loaded: keep what MAL said about it.
+     */
+    val knownStatuses: Flow<Map<Int, MyAnimeListStatus?>> =
+        combine(_userAnimeList, _removedIds) { list, removedIds ->
+            removedIds.associateWith<Int, MyAnimeListStatus?> { null } +
+                    list.associate { it.node.id to it.listStatus }
+        }
+
+    /** Statuses whose every page has loaded, with the NSFW setting they were loaded under. */
+    private val completeStatuses = ConcurrentHashMap<ListStatus, Int>()
+
+    /** The whole list, for recommendations. */
+    private val fullList = SharedRequest<Response<List<UserAnimeList>>>()
+
+    /** The airing ranking, for Home and the calendar. */
+    private val airingRanking = SharedRequest<Response<List<AnimeRanking>>>()
+
     /** Goes up each time the list is cleared; answers to older requests are then ignored. */
     @Volatile
     private var listGeneration = 0
@@ -41,6 +66,15 @@ class AnimeRepository(
     fun clearUserList() {
         listGeneration++
         _userAnimeList.value = emptyList()
+        _removedIds.value = emptySet()
+        completeStatuses.clear()
+        clearSharedRequests()
+    }
+
+    /** What was downloaded before a change to the list no longer matches it. */
+    private fun clearSharedRequests() {
+        fullList.clear()
+        airingRanking.clear()
     }
 
     private fun updateUserList(
@@ -51,9 +85,13 @@ class AnimeRepository(
     }
 
     companion object {
-        const val TODAY_FIELDS =
-            "alternative_titles{en,ja},broadcast,mean,start_season,status,my_list_status{status}"
-        const val CALENDAR_FIELDS =
+        private const val FULL_LIST_PAGE_SIZE = 1000
+        // Safety stop: 20,000 entries
+        private const val FULL_LIST_MAX_PAGES = 20
+        private const val FULL_LIST_FIELDS =
+            "alternative_titles{en,ja},media_type,mean,list_status{status,score,updated_at}"
+        private const val AIRING_LIMIT = 300
+        private const val AIRING_FIELDS =
             "alternative_titles{en,ja},broadcast,mean,start_season,status,media_type,num_episodes," +
                     "my_list_status{status}"
         const val SEASONAL_FIELDS =
@@ -94,13 +132,12 @@ class AnimeRepository(
     suspend fun getSeasonalAnimes(
         sort: MediaSort,
         startSeason: StartSeason,
-        isNew: Boolean? = null,
         limit: Int,
         fields: String?,
         page: String? = null,
     ): Response<List<AnimeSeasonal>> {
         return try {
-            val result = if (page == null) api.getSeasonalAnime(
+            if (page == null) api.getSeasonalAnime(
                 sort = sort,
                 year = startSeason.year,
                 season = startSeason.season.value,
@@ -109,17 +146,6 @@ class AnimeRepository(
                 fields = fields,
             )
             else api.getSeasonalAnime(page)
-            if (isNew != null) {
-                result.copy(
-                    // filter for new or continuing anime
-                    data = result.data?.filter {
-                        if (isNew) it.node.startSeason == startSeason
-                        else it.node.startSeason != startSeason
-                    }
-                )
-            } else {
-                result
-            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -133,8 +159,80 @@ class AnimeRepository(
     ): AnimeDetails? {
         return try {
             api.getAnimeDetails(animeId, ANIME_DETAILS_FIELDS)
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             null
+        }
+    }
+
+    /**
+     * Call before requesting the first page of [status]. The entries already held stay in the
+     * list while the pages come in.
+     *
+     * @return run it with the ids of every page once they all loaded, to drop the entries that
+     * are no longer in [status] on MAL
+     */
+    suspend fun startListRefresh(status: ListStatus): (loadedIds: Set<Int>) -> Unit {
+        val generation = listGeneration
+        val nsfw = defaultPreferencesRepository.nsfwInt()
+        // Only what was there before the request: entries added while it runs must stay
+        val previousIds = _userAnimeList.value
+            .filter { it.listStatus?.status == status }
+            .map { it.node.id }
+            .toSet()
+        return { loadedIds ->
+            val removedIds = previousIds - loadedIds
+            updateUserList(generation) { current ->
+                current.filterNot { it.node.id in removedIds && it.listStatus?.status == status }
+            }
+            if (generation == listGeneration) completeStatuses[status] = nsfw
+        }
+    }
+
+    /**
+     * The user's entry for [animeId] with every field, or null when it isn't on their list.
+     * Throws when MAL can't be asked, which must not be taken for "not on the list".
+     */
+    suspend fun fetchMyListStatus(animeId: Int): MyAnimeListStatus? =
+        api.getAnimeDetails(animeId, "my_list_status{$LIST_STATUS_FIELDS}").myListStatus
+
+    /** The user's whole list (every status, NSFW included), or the error. */
+    suspend fun getFullUserList(forceRefresh: Boolean = false): Response<List<UserAnimeList>> =
+        fullList.get(
+            key = defaultPreferencesRepository.currentSessionId(),
+            forceRefresh = forceRefresh,
+            isSuccess = { it.data != null },
+            request = ::requestFullUserList,
+        )
+
+    private suspend fun requestFullUserList(): Response<List<UserAnimeList>> {
+        return try {
+            val entries = mutableListOf<UserAnimeList>()
+            var result = api.getUserAnimeList(
+                status = null,
+                sort = null,
+                limit = FULL_LIST_PAGE_SIZE,
+                nsfw = 1,
+                fields = FULL_LIST_FIELDS,
+            )
+            var pages = 1
+            while (true) {
+                val data = result.data
+                if (result.error != null || data == null) {
+                    return Response(error = result.error, message = result.message)
+                }
+                entries += data
+                val next = result.paging?.next
+                if (next == null || pages >= FULL_LIST_MAX_PAGES) break
+                result = api.getUserAnimeList(next)
+                pages++
+            }
+            Response(data = entries)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Response(message = e.message ?: e.javaClass.simpleName)
         }
     }
 
@@ -144,10 +242,6 @@ class AnimeRepository(
         page: String? = null,
     ): Response<List<UserAnimeList>> {
         val generation = listGeneration
-        if (page == null) {
-            // Clear existing items for this status immediately to force UI into loading state
-            updateUserList(generation) { current -> current.filter { it.listStatus?.status != status } }
-        }
         return try {
             val result = if (page == null) api.getUserAnimeList(
                 status = status,
@@ -159,22 +253,27 @@ class AnimeRepository(
             else api.getUserAnimeList(page)
             
             if (result.data != null) {
+                val pageItems = result.data.distinctBy { it.node.id }
+                val pageIds = pageItems.map { it.node.id }.toSet()
+                // Loaded entries move to the end, so a full load leaves them in MAL's order
                 updateUserList(generation) { currentList ->
-                    val newList = currentList.toMutableList()
-                    result.data.forEach { newItem ->
-                        val existingIndex = newList.indexOfFirst { it.node.id == newItem.node.id }
-                        if (existingIndex != -1) {
-                            newList[existingIndex] = newItem
-                        } else {
-                            newList.add(newItem)
-                        }
-                    }
-                    newList
+                    currentList.filterNot { it.node.id in pageIds } + pageItems
                 }
+                _removedIds.update { it - pageIds }
             }
             result
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Response(message = e.message)
+        }
+    }
+
+    /** Puts [previous] back, unless the entry changed again after [optimistic] replaced it. */
+    private fun rollBack(generation: Int, optimistic: UserAnimeList?, previous: UserAnimeList?) {
+        if (optimistic == null || previous == null) return
+        updateUserList(generation) { list ->
+            list.map { if (it === optimistic) previous else it }
         }
     }
 
@@ -196,11 +295,13 @@ class AnimeRepository(
     ): MyAnimeListStatus? {
         // Optimistic update
         val generation = listGeneration
-        val previousList = _userAnimeList.value
+        var previous: UserAnimeList? = null
+        var optimistic: UserAnimeList? = null
         val now = Instant.now().toString()
         updateUserList(generation) { currentList ->
             currentList.map { 
                 if (it.node.id == animeId) {
+                    previous = it
                     it.copy(
                         listStatus = it.listStatus?.copy(
                             status = status ?: it.listStatus.status,
@@ -216,7 +317,7 @@ class AnimeRepository(
                             comments = comments ?: it.listStatus.comments,
                             updatedAt = now
                         )
-                    )
+                    ).also { updated -> optimistic = updated }
                 } else it
             }
         }
@@ -237,8 +338,14 @@ class AnimeRepository(
                 comments
             )
             
-            // Fetch updated entry info to ensure we have full node data
-            val fullDetails = try { api.getAnimeDetails(animeId, USER_ANIME_LIST_FIELDS) } catch (_: Exception) { null }
+            clearSharedRequests()
+            if (generation == listGeneration) _removedIds.update { it - animeId }
+
+            // An entry already held only needs the saved status. A new one also needs the
+            // title's data, which takes another request
+            val isHeld = _userAnimeList.value.any { it.node.id == animeId }
+            val fullDetails = if (isHeld) null
+            else try { api.getAnimeDetails(animeId, USER_ANIME_LIST_FIELDS) } catch (_: Exception) { null }
             
             updateUserList(generation) { currentList ->
                 val newList = currentList.toMutableList()
@@ -263,30 +370,41 @@ class AnimeRepository(
                     } else {
                         newList.add(updatedItem)
                     }
+                } else if (existingIndex != -1) {
+                    newList[existingIndex] = newList[existingIndex].copy(listStatus = result)
                 }
                 newList
             }
             result
+        } catch (e: CancellationException) {
+            // Unconfirmed, so undone, but it isn't a failure to report
+            rollBack(generation, optimistic, previous)
+            throw e
         } catch (e: Exception) {
-            updateUserList(generation) { previousList }
+            rollBack(generation, optimistic, previous)
             onError(e)
             null
         }
     }
 
     suspend fun deleteAnimeEntry(
-        animeId: Int
+        animeId: Int,
+        // Receives the failure, so callers can explain it
+        onError: (Throwable) -> Unit = {},
     ): Boolean {
         val generation = listGeneration
         return try {
-            if (api.deleteAnimeEntry(animeId)) {
-                updateUserList(generation) { currentList ->
-                    currentList.filter { it.node.id != animeId }
-                }
-                return true
+            api.deleteAnimeEntry(animeId)
+            clearSharedRequests()
+            if (generation == listGeneration) _removedIds.update { it + animeId }
+            updateUserList(generation) { currentList ->
+                currentList.filter { it.node.id != animeId }
             }
-            false
-        } catch (_: Exception) {
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            onError(e)
             false
         }
     }
@@ -306,6 +424,8 @@ class AnimeRepository(
                 fields = SEARCH_FIELDS,
             )
             else api.getAnimeList(page)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Response(message = e.message)
         }
@@ -326,19 +446,31 @@ class AnimeRepository(
                 fields = fields,
             )
             else api.getAnimeRanking(page)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Response(message = e.message)
         }
     }
 
-    suspend fun getWeeklyAnime(
-        fields: String? = CALENDAR_FIELDS
-    ): Response<Array<MutableList<AnimeRanking>>> {
-        val rankResponse = getAnimeRanking(
-            rankingType = RankingType.AIRING,
-            limit = 300,
-            fields = fields
+    /** The airing ranking with the user's status of each title. */
+    suspend fun getAiringRanking(forceRefresh: Boolean = false): Response<List<AnimeRanking>> =
+        airingRanking.get(
+            key = defaultPreferencesRepository.currentSessionId() to
+                    defaultPreferencesRepository.nsfwInt(),
+            forceRefresh = forceRefresh,
+            isSuccess = { it.data != null },
+            request = {
+                getAnimeRanking(
+                    rankingType = RankingType.AIRING,
+                    limit = AIRING_LIMIT,
+                    fields = AIRING_FIELDS,
+                )
+            },
         )
+
+    suspend fun getWeeklyAnime(): Response<Array<MutableList<AnimeRanking>>> {
+        val rankResponse = getAiringRanking()
         return if (rankResponse.isSuccess) {
             val tempWeekArray = arrayOf<MutableList<AnimeRanking>>(
                 mutableListOf(),//0: MONDAY
@@ -373,6 +505,8 @@ class AnimeRepository(
     ): AnimeDetails? {
         return try {
             api.getAnimeDetails(animeId, fields = "id,status")
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             null
         }
@@ -392,6 +526,8 @@ class AnimeRepository(
                 fields = CHARACTERS_FIELDS,
             )
             else api.getAnimeCharacters(page)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Response(message = e.message)
         }
@@ -411,6 +547,8 @@ class AnimeRepository(
             result.data?.map { it.node }
                 ?.filter { it.broadcast != null && it.status == MediaStatus.AIRING }
                 ?.sortedBy { it.broadcast!!.secondsUntilNextBroadcast() }
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             null
         }
@@ -422,6 +560,14 @@ class AnimeRepository(
         page: String? = null
     ): Response<List<Int>> {
         return try {
+            // A fully loaded status is already here
+            if (page == null && completeStatuses[status] == defaultPreferencesRepository.nsfwInt()) {
+                return Response(
+                    data = _userAnimeList.value
+                        .filter { it.listStatus?.status == status }
+                        .map { it.node.id }
+                )
+            }
             val result = if (page == null) api.getUserAnimeList(
                 status = status,
                 sort = MediaSort.UPDATED,
@@ -441,6 +587,8 @@ class AnimeRepository(
             } else return Response(
                 data = prefetchedList.plus(result.data.orEmpty()).map { it.node.id }
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Response(message = e.message)
         }

@@ -1,6 +1,7 @@
 package com.axiel7.moelist.ui.season
 
 import androidx.lifecycle.viewModelScope
+import com.axiel7.moelist.data.model.anime.AnimeSeasonal
 import com.axiel7.moelist.data.model.anime.MyAnimeListStatus
 import com.axiel7.moelist.data.model.anime.Season
 import com.axiel7.moelist.data.model.anime.StartSeason
@@ -11,10 +12,12 @@ import com.axiel7.moelist.data.model.media.MediaSort
 import com.axiel7.moelist.data.repository.AnimeRepository
 import com.axiel7.moelist.data.repository.DefaultPreferencesRepository
 import com.axiel7.moelist.ui.base.viewmodel.BaseViewModel
+import com.axiel7.moelist.utils.toUiMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -30,6 +33,12 @@ class SeasonChartViewModel(
 
     override val mutableUiState = MutableStateFlow(SeasonChartUiState())
     private var fetchJob: Job? = null
+
+    /** The whole fetched season: [SeasonChartUiState.animes] is its new or continuing part. */
+    private var seasonAnimes: List<AnimeSeasonal> = emptyList()
+
+    /** Season and sort that [seasonAnimes] holds or is loading. Null after a failed load. */
+    private var fetched: Pair<StartSeason, MediaSort>? = null
 
     override fun loadMore() {} // No longer used as we fetch all at once
 
@@ -58,7 +67,10 @@ class SeasonChartViewModel(
     }
 
     override fun onApplyFilters() {
-        fetchFullSeason()
+        val state = mutableUiState.value
+        // Only new / continuing changed: that part is already here
+        if (fetched == state.season to state.sort) showSeasonPart(state.season)
+        else fetchFullSeason()
     }
 
     override fun onQuickAddPlanToWatch(animeId: Int) {
@@ -67,9 +79,11 @@ class SeasonChartViewModel(
         setQuickAdd(animeId, QuickAddState.ADDING)
 
         viewModelScope.launch(Dispatchers.IO) {
+            var error: Throwable? = null
             val result = animeRepository.updateAnimeEntry(
                 animeId = animeId,
-                status = ListStatus.PLAN_TO_WATCH
+                status = ListStatus.PLAN_TO_WATCH,
+                onError = { error = it },
             )
             if (result != null) {
                 setQuickAdd(animeId, QuickAddState.ADDED)
@@ -82,7 +96,13 @@ class SeasonChartViewModel(
             } else {
                 setQuickAdd(animeId, null)
                 mutableUiState.update {
-                    it.copy(quickAddResult = QuickAddResult(animeId, success = false))
+                    it.copy(
+                        quickAddResult = QuickAddResult(
+                            animeId = animeId,
+                            success = false,
+                            errorMessage = error?.toUiMessage(),
+                        )
+                    )
                 }
             }
         }
@@ -91,10 +111,12 @@ class SeasonChartViewModel(
     override fun onUndoQuickAdd(animeId: Int) {
         viewModelScope.launch(Dispatchers.IO) {
             // The repository drops it from the user list, which brings the "+" back on the poster
-            val removed = animeRepository.deleteAnimeEntry(animeId)
-            if (!removed) {
-                mutableUiState.update { it.copy(message = "Failed to remove from list") }
-            }
+            animeRepository.deleteAnimeEntry(
+                animeId = animeId,
+                onError = { error ->
+                    mutableUiState.update { it.copy(message = error.toUiMessage()) }
+                },
+            )
         }
     }
 
@@ -116,39 +138,43 @@ class SeasonChartViewModel(
             ?.listStatus
     }
 
+    // Runs on the main thread, so the season lists are only ever changed from there
     private fun fetchFullSeason() {
         fetchJob?.cancel()
-        fetchJob = viewModelScope.launch(Dispatchers.IO) {
-            val currentState = mutableUiState.value
-            mutableUiState.update { it.copy(isLoading = true, loadMore = false) }
-            
-            // Clear current list for new fetch
-            uiState.value.animes.clear()
+        val state = mutableUiState.value
+        val season = state.season
+        val sort = state.sort
+        fetched = season to sort
 
+        // Clear current list for new fetch
+        seasonAnimes = emptyList()
+        state.animes.clear()
+        mutableUiState.update { it.copy(isLoading = true, loadMore = false) }
+
+        fetchJob = viewModelScope.launch {
             var nextPage: String? = null
-            var hasMore = true
-
-            while (hasMore) {
+            do {
                 val result = animeRepository.getSeasonalAnimes(
-                    sort = currentState.sort,
-                    startSeason = currentState.season,
-                    isNew = currentState.isNew,
+                    sort = sort,
+                    startSeason = season,
                     limit = 500, // Fetch as many as possible in one go
                     fields = AnimeRepository.SEASONAL_FIELDS,
                     page = nextPage,
                 )
-
-                if (result.data != null) {
-                    uiState.value.animes.addAll(result.data)
+                val data = result.data
+                if (data != null) {
+                    seasonAnimes = seasonAnimes + data
+                    mutableUiState.value.animes.addAll(data.partToShow(season))
                     nextPage = result.paging?.next
-                    hasMore = nextPage != null
                 } else {
-                    hasMore = false
+                    // Incomplete: applying the filters again must ask MAL
+                    fetched = null
                     if (result.message != null) {
-                        mutableUiState.update { it.copy(message = result.message) }
+                        showMessage(result.message)
                     }
+                    break
                 }
-            }
+            } while (nextPage != null)
 
             mutableUiState.update {
                 it.copy(
@@ -160,6 +186,27 @@ class SeasonChartViewModel(
         }
     }
 
+    private fun showSeasonPart(season: StartSeason) {
+        val visible = mutableUiState.value.animes
+        visible.clear()
+        visible.addAll(seasonAnimes.partToShow(season))
+    }
+
+    /** The new or the continuing titles of [season], as chosen in the filters. */
+    private fun List<AnimeSeasonal>.partToShow(season: StartSeason): List<AnimeSeasonal> {
+        val isNew = mutableUiState.value.isNew
+        return filter { (it.node.startSeason == season) == isNew }
+    }
+
+    private fun AnimeSeasonal.withStatusFrom(statuses: Map<Int, MyAnimeListStatus?>): AnimeSeasonal {
+        if (node.id !in statuses) return this
+        val newStatus = statuses[node.id]?.let {
+            BasicMyListStatus(it.status, it.score)
+        }
+        return if (node.myListStatus == newStatus) this
+        else copy(node = node.copy(myListStatus = newStatus))
+    }
+
     init {
         fetchFullSeason()
 
@@ -169,19 +216,20 @@ class SeasonChartViewModel(
             }
             .launchIn(viewModelScope)
 
-        animeRepository.userAnimeList
-            .onEach { userList ->
-                val seasonalList = mutableUiState.value.animes
-                seasonalList.forEachIndexed { index, seasonalAnime ->
-                    val userEntry = userList.find { it.node.id == seasonalAnime.node.id }
-                    val newStatus = userEntry?.listStatus?.let {
-                        BasicMyListStatus(it.status, it.score)
-                    }
-                    if (seasonalAnime.node.myListStatus != newStatus) {
-                        seasonalList[index] = seasonalAnime.copy(
-                            node = seasonalAnime.node.copy(myListStatus = newStatus)
-                        )
-                    }
+        // Another account (or none): the statuses shown aren't theirs
+        defaultPreferencesRepository.loginChanges
+            .drop(1)
+            .onEach { fetchFullSeason() }
+            .launchIn(viewModelScope)
+
+        animeRepository.knownStatuses
+            .onEach { statuses ->
+                // The hidden part too, so it's up to date when the filter brings it back
+                seasonAnimes = seasonAnimes.map { it.withStatusFrom(statuses) }
+                val visible = mutableUiState.value.animes
+                visible.forEachIndexed { index, anime ->
+                    val updated = anime.withStatusFrom(statuses)
+                    if (updated !== anime) visible[index] = updated
                 }
             }
             .launchIn(viewModelScope)

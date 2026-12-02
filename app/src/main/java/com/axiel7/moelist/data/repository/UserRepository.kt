@@ -8,26 +8,50 @@ import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.network.Api
 import com.axiel7.moelist.data.network.JikanApi
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.math.roundToInt
 
 class UserRepository(
     private val api: Api,
-    private val jikanApi: JikanApi
+    private val jikanApi: JikanApi,
+    private val mangaRepository: MangaRepository,
+    private val defaultPreferencesRepository: DefaultPreferencesRepository,
 ) {
+
+    private val userLock = Mutex()
+
+    /** The latest profile answer and the login it was for. Guarded by [userLock]. */
+    private var lastUser: Pair<String?, User?>? = null
+
+    /** How many profile requests have been answered. */
+    @Volatile
+    private var userAnswers = 0
 
     companion object {
         private const val USER_FIELDS = "id,name,gender,location,joined_at,anime_statistics,manga_statistics"
-
-        // Only what the stats need, so even big lists stay small
-        private const val MANGA_STATS_FIELDS =
-            "list_status{status,score,num_chapters_read,num_volumes_read,num_times_reread}"
-        private const val MANGA_STATS_PAGE_SIZE = 1000
-
-        // Safety stop: 20 pages = 20,000 entries
-        private const val MANGA_STATS_MAX_PAGES = 20
     }
 
+    /**
+     * The logged-in user's profile. Callers that ask while a request is running get its answer
+     * instead of sending another one: right after a login several of them ask at once.
+     */
     suspend fun getMyUser(): User? {
+        val sessionId = defaultPreferencesRepository.currentSessionId()
+        val answersBefore = userAnswers
+        return userLock.withLock {
+            val answer = lastUser
+            if (answer != null && userAnswers != answersBefore && answer.first == sessionId) {
+                return@withLock answer.second
+            }
+            requestMyUser().also {
+                lastUser = sessionId to it
+                userAnswers++
+            }
+        }
+    }
+
+    private suspend fun requestMyUser(): User? {
         return try {
             api.getUser(USER_FIELDS)
         } catch (e: CancellationException) {
@@ -57,34 +81,11 @@ class UserRepository(
      * `days` is left `null`: MAL doesn't return it per entry. The caller fills it from Jikan.
      * On failure the [Response] carries the real error (HTTP code / network message).
      */
-    suspend fun getMyMangaStats(): Response<UserStats.MangaStats> {
-        return try {
-            val entries = mutableListOf<UserMangaList>()
-            var result = api.getUserMangaList(
-                status = null,
-                sort = null,
-                limit = MANGA_STATS_PAGE_SIZE,
-                nsfw = 1,
-                fields = MANGA_STATS_FIELDS,
-            )
-            var pages = 1
-            while (true) {
-                val data = result.data
-                if (result.error != null || data == null) {
-                    return Response(error = result.error, message = result.message)
-                }
-                entries += data
-                val next = result.paging?.next
-                if (next == null || pages >= MANGA_STATS_MAX_PAGES) break
-                result = api.getUserMangaList(next)
-                pages++
-            }
-            Response(data = entries.toMangaStats())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Response(message = e.message ?: e.javaClass.simpleName)
-        }
+    suspend fun getMyMangaStats(forceRefresh: Boolean = false): Response<UserStats.MangaStats> {
+        val response = mangaRepository.getFullUserList(forceRefresh)
+        val entries = response.data
+            ?: return Response(error = response.error, message = response.message)
+        return Response(data = entries.toMangaStats())
     }
 
     private fun List<UserMangaList>.toMangaStats(): UserStats.MangaStats {

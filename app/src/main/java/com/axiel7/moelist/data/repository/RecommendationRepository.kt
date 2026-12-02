@@ -5,6 +5,7 @@ import com.axiel7.moelist.data.model.anime.AnimeNode
 import com.axiel7.moelist.data.model.manga.MangaNode
 import com.axiel7.moelist.data.model.media.BaseMediaNode
 import com.axiel7.moelist.data.model.media.BaseRecommendation
+import com.axiel7.moelist.data.model.media.BaseUserMediaList
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.data.model.media.RankingType
@@ -92,7 +93,7 @@ class RecommendationRepository(
                 }
             }
 
-            val listResponse = loadUserList(mediaType)
+            val listResponse = loadUserList(mediaType, forceRefresh)
             val list = listResponse.data
             if (list == null) {
                 return@withLock if (saved != null) Response(data = saved.without(hidden))
@@ -270,51 +271,23 @@ class RecommendationRepository(
 
     // ── Network ──────────────────────────────────────────────────────────────
 
-    /** The user's whole list (every status), or the error. */
-    private suspend fun loadUserList(mediaType: MediaType): Response<List<ListEntry>> {
-        val entries = mutableListOf<ListEntry>()
-        var pages = 0
-        if (mediaType == MediaType.ANIME) {
-            var response = api.getUserAnimeList(
-                status = null,
-                sort = null,
-                limit = LIST_PAGE_SIZE,
-                // Everything on the list, so nothing already on it is recommended
-                nsfw = 1,
-                fields = LIST_FIELDS,
-            )
-            while (true) {
-                val data = response.data
-                    ?: return Response(error = response.error, message = response.message)
-                data.forEach { item ->
-                    val status = item.listStatus ?: return@forEach
-                    entries += ListEntry(item.node, status.status, status.score, status.updatedAt)
-                }
-                val next = response.paging?.next
-                if (next == null || ++pages >= MAX_LIST_PAGES) break
-                response = api.getUserAnimeList(next)
-            }
-        } else {
-            var response = api.getUserMangaList(
-                status = null,
-                sort = null,
-                limit = LIST_PAGE_SIZE,
-                nsfw = 1,
-                fields = LIST_FIELDS,
-            )
-            while (true) {
-                val data = response.data
-                    ?: return Response(error = response.error, message = response.message)
-                data.forEach { item ->
-                    val status = item.listStatus ?: return@forEach
-                    entries += ListEntry(item.node, status.status, status.score, status.updatedAt)
-                }
-                val next = response.paging?.next
-                if (next == null || ++pages >= MAX_LIST_PAGES) break
-                response = api.getUserMangaList(next)
-            }
-        }
-        return Response(data = entries)
+    /**
+     * The user's whole list, or the error. Every status, NSFW included, so nothing already on
+     * it is recommended.
+     */
+    private suspend fun loadUserList(
+        mediaType: MediaType,
+        forceRefresh: Boolean,
+    ): Response<List<ListEntry>> = if (mediaType == MediaType.ANIME) {
+        val response = animeRepository.getFullUserList(forceRefresh)
+        Response(response.data?.toEntries(), error = response.error, message = response.message)
+    } else {
+        val response = mangaRepository.getFullUserList(forceRefresh)
+        Response(response.data?.toEntries(), error = response.error, message = response.message)
+    }
+
+    private fun List<BaseUserMediaList<out BaseMediaNode>>.toEntries() = mapNotNull { item ->
+        item.listStatus?.let { ListEntry(item.node, it.status, it.score, it.updatedAt) }
     }
 
     /** A seed's MAL recommendations; null when the request failed. */
@@ -388,7 +361,8 @@ class RecommendationRepository(
                 NetworkJson.encodeToString(ForYouResult.serializer(), result)
             )
             // If saving itself failed, still keep it in memory
-        }.getOrDefault(true)
+        }.onFailure { if (it is CancellationException) throw it }
+            .getOrDefault(true)
         if (sameSession) memory[mediaType] = result
     }
 
@@ -409,8 +383,6 @@ class RecommendationRepository(
 
     companion object {
         private const val MAX_PARALLEL_REQUESTS = 4
-        private const val LIST_PAGE_SIZE = 1000
-        private const val MAX_LIST_PAGES = 10
         private const val SUGGESTIONS_LIMIT = 30
         private const val POPULAR_LIMIT = 40
         private const val STARTER_SIZE = 30
@@ -420,8 +392,6 @@ class RecommendationRepository(
         private const val POPULAR_MAX_AGE_MS = 6 * 60 * 60 * 1000L // 6 hours
 
         private const val NODE_FIELDS = "alternative_titles{en,ja},media_type,mean,nsfw"
-        private const val LIST_FIELDS =
-            "alternative_titles{en,ja},media_type,mean,list_status{status,score,updated_at}"
         private const val SEED_FIELDS =
             "recommendations{${AnimeRepository.RECOMMENDATION_NODE_FIELDS}}"
     }

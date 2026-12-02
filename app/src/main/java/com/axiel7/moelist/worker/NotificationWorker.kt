@@ -17,10 +17,12 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -54,14 +56,18 @@ class NotificationWorker(
         val animeTitle = inputData.getString("anime_title")
         val animeId = inputData.getInt("anime_id", 1)
 
+        // No answer (offline, server error...) says nothing about the show: keep the reminder
+        // and try again later
+        val status = animeRepository.getAnimeAiringStatus(animeId)?.status
+            ?: return Result.retry()
+
         inputData.getString("type")?.let { type ->
             if (type == "start")
                 notificationWorkerManager.removeStartAiringAnimeNotification(animeId)
         }
 
         // remove periodic worker if anime ended
-        val animeDetails = animeRepository.getAnimeAiringStatus(animeId)
-        if (animeDetails?.status != MediaStatus.AIRING) {
+        if (status != MediaStatus.AIRING) {
             notificationWorkerManager.removeAiringAnimeNotification(animeId)
             return Result.success()
         }
@@ -111,6 +117,12 @@ class NotificationWorkerManager(
 ) {
     private val workManager get() = WorkManager.getInstance(context)
 
+    /** The worker asks MAL whether the show is still airing, so it waits for a connection. */
+    private val networkConstraints
+        get() = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+
     suspend fun scheduleAiringAnimeNotification(
         title: String,
         animeId: Int,
@@ -145,6 +157,7 @@ class NotificationWorkerManager(
             PeriodicWorkRequestBuilder<NotificationWorker>(7, TimeUnit.DAYS)
                 .setInitialDelay(delay, TimeUnit.SECONDS)
                 .setInputData(inputData)
+                .setConstraints(networkConstraints)
                 .build()
 
         workManager.enqueueUniquePeriodicWork(
@@ -193,6 +206,7 @@ class NotificationWorkerManager(
         val notificationWorkRequest = OneTimeWorkRequestBuilder<NotificationWorker>()
             .setInitialDelay(delay, TimeUnit.SECONDS)
             .setInputData(inputData)
+            .setConstraints(networkConstraints)
             .build()
 
         workManager.enqueueUniqueWork(

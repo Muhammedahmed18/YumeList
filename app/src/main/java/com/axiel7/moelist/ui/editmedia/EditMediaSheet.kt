@@ -73,7 +73,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -91,12 +94,9 @@ import com.axiel7.moelist.data.model.media.BaseMyListStatus
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.model.media.ListStatus.Companion.listStatusValues
 import com.axiel7.moelist.data.model.media.MediaType
-import com.axiel7.moelist.ui.composables.LocalSnackbarHostState
 import com.axiel7.moelist.ui.composables.RollingNumberText
-import com.axiel7.moelist.ui.composables.SnackbarType
 import com.axiel7.moelist.ui.composables.media.MediaPoster
 import com.axiel7.moelist.ui.composables.score.ScoreSlider
-import com.axiel7.moelist.ui.composables.showAppSnackbar
 import com.axiel7.moelist.ui.editmedia.composables.DeleteMediaEntryDialog
 import com.axiel7.moelist.ui.editmedia.composables.EditMediaDatePicker
 import com.axiel7.moelist.ui.icons.Icons
@@ -109,6 +109,7 @@ import com.axiel7.moelist.ui.icons.rounded.Remove
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.theme.ShapeExtraLarge
+import com.axiel7.moelist.ui.theme.ShapeMedium
 import com.axiel7.moelist.utils.DateUtils
 import com.axiel7.moelist.utils.DateUtils.toEpochMillis
 import com.axiel7.moelist.utils.DateUtils.toLocalized
@@ -176,7 +177,6 @@ private fun EditMediaSheetContent(
     onEdited: (BaseMyListStatus?, removed: Boolean) -> Unit,
     onDismissed: () -> Unit
 ) {
-    val snackbarHostState = LocalSnackbarHostState.current
     val datePickerState = rememberDatePickerState()
     val isKeyboardVisible = WindowInsets.isImeVisible
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -212,13 +212,6 @@ private fun EditMediaSheetContent(
             onConfirm = { event?.deleteEntry() },
             onDismiss = { event?.toggleDeleteDialog(false) }
         )
-    }
-
-    LaunchedEffect(uiState.message) {
-        if (uiState.message != null) {
-            snackbarHostState.showAppSnackbar(uiState.message, type = SnackbarType.ERROR)
-            event?.onMessageDisplayed()
-        }
     }
 
     LaunchedEffect(uiState.updateSuccess) {
@@ -280,8 +273,36 @@ private fun EditMediaSheetContent(
             )
         }
 
+        // Inside the sheet: a snackbar would be hidden behind it
+        uiState.message?.let { SheetError(message = it) }
+
         // Pinned action row
         ActionRow(uiState = uiState, event = event)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Error
+// ---------------------------------------------------------------------------------------------
+
+/** Why the last save or delete didn't work. Stays until the next attempt. */
+@Composable
+private fun SheetError(message: String) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = SheetPadding, top = 12.dp, end = SheetPadding)
+            // Read out by screen readers when it appears
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        shape = ShapeMedium,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        )
     }
 }
 
@@ -728,6 +749,8 @@ private fun ActionRow(
 
         Button(
             onClick = { if (!uiState.isLoading) event?.updateListItem() },
+            // Off when the entry couldn't be fetched. While it loads, the indicator stays visible
+            enabled = uiState.isLoading || !uiState.isEntryUnknown,
             shapes = ButtonDefaults.shapes(),
             modifier = Modifier
                 .weight(1f)
@@ -747,7 +770,8 @@ private fun ActionRow(
                 Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                 Text(
                     text = stringResource(
-                        if (uiState.isNewEntry) R.string.add else R.string.apply
+                        if (uiState.isNewEntry && !uiState.isEntryUnknown) R.string.add
+                        else R.string.apply
                     ),
                     style = MaterialTheme.typography.titleMediumEmphasized,
                 )

@@ -144,8 +144,12 @@ class MediaDetailsViewModel(
             if (previous == null) {
                 // It was a new entry: take it off the list again
                 success = when (details) {
-                    is AnimeDetails -> animeRepository.deleteAnimeEntry(details.id)
-                    is MangaDetails -> mangaRepository.deleteMangaEntry(details.id)
+                    is AnimeDetails ->
+                        animeRepository.deleteAnimeEntry(details.id, onError = { error = it })
+
+                    is MangaDetails ->
+                        mangaRepository.deleteMangaEntry(details.id, onError = { error = it })
+
                     else -> false
                 }
                 if (success) onChangedMyListStatus(null, removed = true)

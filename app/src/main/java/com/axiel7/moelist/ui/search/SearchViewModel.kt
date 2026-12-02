@@ -3,9 +3,8 @@ package com.axiel7.moelist.ui.search
 import androidx.lifecycle.viewModelScope
 import com.axiel7.moelist.data.model.SearchHistory
 import com.axiel7.moelist.data.model.anime.AnimeList
-import com.axiel7.moelist.data.model.anime.UserAnimeList
 import com.axiel7.moelist.data.model.manga.MangaList
-import com.axiel7.moelist.data.model.manga.UserMangaList
+import com.axiel7.moelist.data.model.media.BaseMyListStatus
 import com.axiel7.moelist.data.model.media.BasicMyListStatus
 import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.data.repository.AnimeRepository
@@ -13,6 +12,7 @@ import com.axiel7.moelist.data.repository.DefaultPreferencesRepository
 import com.axiel7.moelist.data.repository.MangaRepository
 import com.axiel7.moelist.data.repository.SearchHistoryRepository
 import com.axiel7.moelist.ui.base.viewmodel.BaseViewModel
+import com.axiel7.moelist.utils.ApiErrorMapper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -124,9 +125,12 @@ class SearchViewModel(
                             it.copy(
                                 performSearch = false,
                                 loadMore = false,
-                                nextPage = null,
+                                // Kept after a failed page, so it can be asked for again
+                                nextPage = uiState.nextPage,
                                 isLoading = false,
-                                message = result.message
+                                message = ApiErrorMapper.mapApiError(
+                                    result.message ?: result.error
+                                )
                             )
                         }
                     }
@@ -147,20 +151,30 @@ class SearchViewModel(
             }
             .launchIn(viewModelScope)
 
+        // Another account (or none): the statuses shown aren't theirs, so search again
+        defaultPreferencesRepository.loginChanges
+            .drop(1)
+            .onEach {
+                mutableUiState.value.mediaList.clear()
+                mutableUiState.update {
+                    it.copy(performSearch = it.query.isNotBlank(), nextPage = null, noResults = false)
+                }
+            }
+            .launchIn(viewModelScope)
+
         // Sync search results with local list status
         combine(
-            animeRepository.userAnimeList,
-            mangaRepository.userMangaList,
+            animeRepository.knownStatuses,
+            mangaRepository.knownStatuses,
             mutableUiState.map { it.mediaType }.distinctUntilChanged()
-        ) { userAnimes: List<UserAnimeList>, userMangas: List<UserMangaList>, currentMediaType: MediaType ->
+        ) { animeStatuses, mangaStatuses, currentMediaType: MediaType ->
             val currentList = mutableUiState.value.mediaList
             currentList.forEachIndexed { index, item ->
                 val id = item.node.id
-                val localMyListStatus = if (currentMediaType == MediaType.ANIME) {
-                    userAnimes.find { it.node.id == id }?.listStatus
-                } else {
-                    userMangas.find { it.node.id == id }?.listStatus
-                }
+                val statuses: Map<Int, BaseMyListStatus?> =
+                    if (currentMediaType == MediaType.ANIME) animeStatuses else mangaStatuses
+                if (id !in statuses) return@forEachIndexed
+                val localMyListStatus = statuses[id]
 
                 val currentMyListStatus = item.node.myListStatus
                 if (localMyListStatus?.status != currentMyListStatus?.status || localMyListStatus?.score != currentMyListStatus?.score) {

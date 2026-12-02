@@ -94,7 +94,10 @@ fun UserMediaListView(
     val tabletGridState = rememberLazyGridState()
 
     val updatedLabel = stringResource(R.string.updated)
-    LaunchedEffect(uiState.message, uiState.updatedTitle) {
+    // With nothing to list, a failed load takes the whole screen
+    val showsErrorScreen =
+        uiState.isError && !uiState.isLoading && uiState.filteredMediaList.isEmpty()
+    LaunchedEffect(uiState.message, uiState.updatedTitle, showsErrorScreen) {
         when {
             uiState.updatedTitle != null -> {
                 snackbarHostState.showAppSnackbar(
@@ -104,7 +107,8 @@ fun UserMediaListView(
                 )
                 event?.onMessageDisplayed()
             }
-            uiState.message != null -> {
+            // The error screen shows the message itself, so it isn't used up by a snackbar
+            uiState.message != null && !showsErrorScreen -> {
                 snackbarHostState.showAppSnackbar(uiState.message, type = SnackbarType.ERROR)
                 event?.onMessageDisplayed()
             }
