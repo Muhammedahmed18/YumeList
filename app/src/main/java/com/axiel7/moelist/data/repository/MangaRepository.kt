@@ -13,6 +13,7 @@ import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.model.media.MediaSort
 import com.axiel7.moelist.data.model.media.RankingType
 import com.axiel7.moelist.data.network.Api
+import com.axiel7.moelist.data.network.ApiException
 import com.axiel7.moelist.data.network.JikanApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -21,7 +22,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 
@@ -48,35 +48,28 @@ class MangaRepository(
                     list.associate { it.node.id to it.listStatus }
         }
 
+    private val listEntries = ListEntries(_userMangaList, _removedIds) { it.node.id }
+
     /** Statuses whose every page has loaded, with the NSFW setting they were loaded under. */
     private val completeStatuses = ConcurrentHashMap<ListStatus, Int>()
 
     /** The whole list, for recommendations and the profile statistics. */
     private val fullList = SharedRequest<Response<List<UserMangaList>>>()
 
-    /** Goes up each time the list is cleared; answers to older requests are then ignored. */
-    @Volatile
-    private var listGeneration = 0
+    /** When a saved entry of each status last couldn't be added to the loaded list. */
+    private val missedAt = ConcurrentHashMap<ListStatus, Long>()
 
     /** Forgets the account's list (on logout). */
     fun clearUserList() {
-        listGeneration++
-        _userMangaList.value = emptyList()
-        _removedIds.value = emptySet()
+        listEntries.clear()
         completeStatuses.clear()
+        missedAt.clear()
         clearSharedRequests()
     }
 
     /** What was downloaded before a change to the list no longer matches it. */
     private fun clearSharedRequests() {
         fullList.clear()
-    }
-
-    private fun updateUserList(
-        generation: Int,
-        transform: (List<UserMangaList>) -> List<UserMangaList>,
-    ) {
-        _userMangaList.update { if (generation == listGeneration) transform(it) else it }
     }
 
     companion object {
@@ -143,7 +136,7 @@ class MangaRepository(
      * are no longer in [status] on MAL
      */
     suspend fun startListRefresh(status: ListStatus): (loadedIds: Set<Int>) -> Unit {
-        val generation = listGeneration
+        val mark = listEntries.mark()
         val nsfw = defaultPreferencesRepository.nsfwInt()
         // Only what was there before the request: entries added while it runs must stay
         val previousIds = _userMangaList.value
@@ -152,10 +145,11 @@ class MangaRepository(
             .toSet()
         return { loadedIds ->
             val removedIds = previousIds - loadedIds
-            updateUserList(generation) { current ->
-                current.filterNot { it.node.id in removedIds && it.listStatus?.status == status }
+            listEntries.removeMissing(mark, removedIds) { it.listStatus?.status == status }
+            // Not complete if an entry saved during the refresh couldn't be added
+            if (listEntries.isCurrent(mark) && (missedAt[status] ?: 0L) <= mark.revision) {
+                completeStatuses[status] = nsfw
             }
-            if (generation == listGeneration) completeStatuses[status] = nsfw
         }
     }
 
@@ -203,7 +197,7 @@ class MangaRepository(
         sort: MediaSort,
         page: String? = null
     ): Response<List<UserMangaList>> {
-        val generation = listGeneration
+        val mark = listEntries.mark()
         return try {
             val result = if (page == null) api.getUserMangaList(
                 status = status,
@@ -214,28 +208,12 @@ class MangaRepository(
             )
             else api.getUserMangaList(page)
 
-            if (result.data != null) {
-                val pageItems = result.data.distinctBy { it.node.id }
-                val pageIds = pageItems.map { it.node.id }.toSet()
-                // Loaded entries move to the end, so a full load leaves them in MAL's order
-                updateUserList(generation) { currentList ->
-                    currentList.filterNot { it.node.id in pageIds } + pageItems
-                }
-                _removedIds.update { it - pageIds }
-            }
+            result.data?.let { listEntries.addPage(mark, it) }
             result
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Response(message = e.message)
-        }
-    }
-
-    /** Puts [previous] back, unless the entry changed again after [optimistic] replaced it. */
-    private fun rollBack(generation: Int, optimistic: UserMangaList?, previous: UserMangaList?) {
-        if (optimistic == null || previous == null) return
-        updateUserList(generation) { list ->
-            list.map { if (it === optimistic) previous else it }
         }
     }
 
@@ -256,37 +234,31 @@ class MangaRepository(
         // Receives the failure (no internet, expired session...) so callers can explain it
         onError: (Throwable) -> Unit = {},
     ): MyMangaListStatus? {
-        // Optimistic update
-        val generation = listGeneration
-        var previous: UserMangaList? = null
-        var optimistic: UserMangaList? = null
+        val sessionId = defaultPreferencesRepository.currentSessionId()
         val now = Instant.now().toString()
-        updateUserList(generation) { currentList ->
-            currentList.map {
-                if (it.node.id == mangaId) {
-                    previous = it
-                    it.copy(
-                        listStatus = it.listStatus?.copy(
-                            status = status ?: it.listStatus.status,
-                            score = score ?: it.listStatus.score,
-                            progress = chaptersRead ?: it.listStatus.progress,
-                            numVolumesRead = volumesRead ?: it.listStatus.numVolumesRead,
-                            startDate = startDate ?: it.listStatus.startDate,
-                            finishDate = endDate ?: it.listStatus.finishDate,
-                            isRepeating = isRereading ?: it.listStatus.isRepeating,
-                            repeatCount = numRereads ?: it.listStatus.repeatCount,
-                            repeatValue = rereadValue ?: it.listStatus.repeatValue,
-                            priority = priority ?: it.listStatus.priority,
-                            tags = tags?.split(",") ?: it.listStatus.tags,
-                            comments = comments ?: it.listStatus.comments,
-                            updatedAt = now
-                        )
-                    ).also { updated -> optimistic = updated }
-                } else it
-            }
+        // Optimistic update
+        val change = listEntries.start(mangaId) {
+            it.copy(
+                listStatus = it.listStatus?.copy(
+                    status = status ?: it.listStatus.status,
+                    score = score ?: it.listStatus.score,
+                    progress = chaptersRead ?: it.listStatus.progress,
+                    numVolumesRead = volumesRead ?: it.listStatus.numVolumesRead,
+                    startDate = startDate.orSaved(it.listStatus.startDate),
+                    finishDate = endDate.orSaved(it.listStatus.finishDate),
+                    isRepeating = isRereading ?: it.listStatus.isRepeating,
+                    repeatCount = numRereads ?: it.listStatus.repeatCount,
+                    repeatValue = rereadValue ?: it.listStatus.repeatValue,
+                    priority = priority ?: it.listStatus.priority,
+                    tags = tags?.split(",") ?: it.listStatus.tags,
+                    comments = comments ?: it.listStatus.comments,
+                    updatedAt = now
+                )
+            )
         }
 
         return try {
+            if (!awaitTurn(change, sessionId)) return null
             val result = api.updateUserMangaList(
                 mangaId,
                 status,
@@ -304,52 +276,66 @@ class MangaRepository(
             )
             
             clearSharedRequests()
-            if (generation == listGeneration) _removedIds.update { it - mangaId }
 
             // An entry already held only needs the saved status. A new one also needs the
             // title's data, which takes another request
-            val isHeld = _userMangaList.value.any { it.node.id == mangaId }
-            val fullDetails = if (isHeld) null
-            else try { api.getMangaDetails(mangaId, USER_MANGA_LIST_FIELDS) } catch (_: Exception) { null }
-
-            updateUserList(generation) { currentList ->
-                val newList = currentList.toMutableList()
-                val existingIndex = newList.indexOfFirst { it.node.id == mangaId }
-                if (fullDetails != null) {
-                    val updatedItem = UserMangaList(
-                        node = MangaNode(
-                            id = fullDetails.id,
-                            title = fullDetails.title.orEmpty(),
-                            mainPicture = fullDetails.mainPicture,
-                            alternativeTitles = fullDetails.alternativeTitles,
-                            numVolumes = fullDetails.numVolumes ?: 0,
-                            numChapters = fullDetails.numChapters ?: 0,
-                            mediaFormat = fullDetails.mediaFormat,
-                            status = fullDetails.status,
-                            mean = fullDetails.mean ?: 0f
-                        ),
-                        listStatus = result ?: fullDetails.myListStatus
-                    )
-                    if (existingIndex != -1) {
-                        newList[existingIndex] = updatedItem
-                    } else {
-                        newList.add(updatedItem)
-                    }
-                } else if (existingIndex != -1) {
-                    newList[existingIndex] = newList[existingIndex].copy(listStatus = result)
-                }
-                newList
+            val fullDetails = if (listEntries.holds(mangaId)) null
+            else try {
+                api.getMangaDetails(mangaId, USER_MANGA_LIST_FIELDS)
+            } catch (e: CancellationException) {
+                // MAL has saved the change, so it stays
+                change.saved { it?.copy(listStatus = result) }
+                markIfMissing(mangaId, result.status)
+                throw e
+            } catch (_: Exception) {
+                null
             }
+
+            change.saved { entry ->
+                if (fullDetails == null) entry?.copy(listStatus = result)
+                else UserMangaList(
+                    node = MangaNode(
+                        id = fullDetails.id,
+                        title = fullDetails.title.orEmpty(),
+                        mainPicture = fullDetails.mainPicture,
+                        alternativeTitles = fullDetails.alternativeTitles,
+                        numVolumes = fullDetails.numVolumes ?: 0,
+                        numChapters = fullDetails.numChapters ?: 0,
+                        mediaFormat = fullDetails.mediaFormat,
+                        status = fullDetails.status,
+                        mean = fullDetails.mean ?: 0f
+                    ),
+                    listStatus = result ?: fullDetails.myListStatus
+                )
+            }
+            markIfMissing(mangaId, result.status)
             result
         } catch (e: CancellationException) {
-            // Unconfirmed, so undone, but it isn't a failure to report
-            rollBack(generation, optimistic, previous)
             throw e
         } catch (e: Exception) {
-            rollBack(generation, optimistic, previous)
+            change.close() // undone before the failure is reported
             onError(e)
             null
+        } finally {
+            // Undoes a change that wasn't confirmed, for example a cancelled one
+            change.close()
         }
+    }
+
+    /** Waits until [change] can be sent. False if the account it was made on is gone by then. */
+    private suspend fun awaitTurn(
+        change: ListEntries<UserMangaList>.Change,
+        sessionId: String?,
+    ): Boolean {
+        change.awaitTurn()
+        return change.isCurrent && defaultPreferencesRepository.currentSessionId() == sessionId
+    }
+
+    /** The saved entry isn't in the loaded list, so [status] has to be asked from MAL again. */
+    private fun markIfMissing(mangaId: Int, status: ListStatus) {
+        if (listEntries.holds(mangaId)) return
+        missedAt[status] = listEntries.mark().revision
+        completeStatuses.remove(status)
     }
 
     suspend fun deleteMangaEntry(
@@ -357,20 +343,27 @@ class MangaRepository(
         // Receives the failure, so callers can explain it
         onError: (Throwable) -> Unit = {},
     ): Boolean {
-        val generation = listGeneration
+        val sessionId = defaultPreferencesRepository.currentSessionId()
+        // The entry stays on screen until MAL confirms
+        val change = listEntries.start(mangaId) { it }
         return try {
-            api.deleteMangaEntry(mangaId)
-            clearSharedRequests()
-            if (generation == listGeneration) _removedIds.update { it + mangaId }
-            updateUserList(generation) { currentList ->
-                currentList.filter { it.node.id != mangaId }
+            if (!awaitTurn(change, sessionId)) return false
+            try {
+                api.deleteMangaEntry(mangaId)
+            } catch (e: ApiException) {
+                // MAL answers 404 when the entry isn't on the list: already removed
+                if (e.code != 404) throw e
             }
+            clearSharedRequests()
+            change.deleted()
             true
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             onError(e)
             false
+        } finally {
+            change.close()
         }
     }
 

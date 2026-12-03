@@ -48,5 +48,6 @@ interface EditMediaEvent : UiEvent {
 
     fun deleteEntry()
 
-    fun onDismiss()
+    /** True once after a save or delete worked, if the sheet hasn't been reset since. */
+    fun consumeSuccess(): Boolean
 }

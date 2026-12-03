@@ -146,8 +146,13 @@ fun EditMediaSheet(
     // The ViewModel is shared by every entry opened on this screen, so start from a clean state
     // each time: an entry that isn't in the list yet (myListStatus == null) used to inherit the
     // previous entry's status, score and dates.
-    LaunchedEffect(mediaInfo.id, myListStatus) {
+    // Keyed on the title only: saving changes myListStatus (and so does undoing a failed save),
+    // which must not reset the open sheet
+    LaunchedEffect(mediaInfo.id) {
         viewModel.startEditing(mediaInfo, myListStatus)
+    }
+    LaunchedEffect(mediaInfo.id, myListStatus) {
+        if (myListStatus != null) viewModel.onEntryAvailable(mediaInfo.id, myListStatus)
     }
 
     EditMediaSheetContent(
@@ -215,8 +220,8 @@ private fun EditMediaSheetContent(
     }
 
     LaunchedEffect(uiState.updateSuccess) {
-        if (uiState.updateSuccess == true) {
-            event?.onDismiss()
+        // Asked live: on opening, uiState can still hold the success of the previous title
+        if (uiState.updateSuccess == true && event?.consumeSuccess() == true) {
             onEdited(uiState.myListStatus, uiState.removed)
         }
     }

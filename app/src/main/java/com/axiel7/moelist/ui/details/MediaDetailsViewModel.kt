@@ -81,6 +81,9 @@ class MediaDetailsViewModel(
         val today = LocalDate.now().toString() // ISO yyyy-MM-dd, as the API expects
         val isCompleting = status == ListStatus.COMPLETED
         val isStarting = status.isCurrent() && (previous == null || previous.isPlanning())
+        // Today only fills a date the entry doesn't have yet
+        val newStartDate = today.takeIf { isStarting && previousEntry?.startDate.isNullOrEmpty() }
+        val newFinishDate = today.takeIf { isCompleting && previousEntry?.finishDate.isNullOrEmpty() }
 
         // Show the new status on the button right away, with a loading indicator
         mutableUiState.update { it.copy(pendingStatus = status, isUpdatingStatus = true) }
@@ -92,8 +95,8 @@ class MediaDetailsViewModel(
                     animeId = details.id,
                     status = status,
                     watchedEpisodes = details.numEpisodes?.takeIf { isCompleting && it > 0 },
-                    startDate = today.takeIf { isStarting },
-                    endDate = today.takeIf { isCompleting },
+                    startDate = newStartDate,
+                    endDate = newFinishDate,
                     onError = { error = it },
                 )
 
@@ -102,8 +105,8 @@ class MediaDetailsViewModel(
                     status = status,
                     chaptersRead = details.numChapters?.takeIf { isCompleting && it > 0 },
                     volumesRead = details.numVolumes?.takeIf { isCompleting && it > 0 },
-                    startDate = today.takeIf { isStarting },
-                    endDate = today.takeIf { isCompleting },
+                    startDate = newStartDate,
+                    endDate = newFinishDate,
                     onError = { error = it },
                 )
 
@@ -155,13 +158,17 @@ class MediaDetailsViewModel(
                 if (success) onChangedMyListStatus(null, removed = true)
             } else {
                 // Put back the previous status, progress and dates (Completed fills them in)
+                // A date the change added is cleared again: empty, as null would leave it
+                val current = details.myListStatus
+                val startDate = previous.startDate ?: current?.startDate?.let { "" }
+                val finishDate = previous.finishDate ?: current?.finishDate?.let { "" }
                 val result: BaseMyListStatus? = when (details) {
                     is AnimeDetails -> animeRepository.updateAnimeEntry(
                         animeId = details.id,
                         status = previous.status,
                         watchedEpisodes = previous.progress,
-                        startDate = previous.startDate,
-                        endDate = previous.finishDate,
+                        startDate = startDate,
+                        endDate = finishDate,
                         onError = { error = it },
                     )
 
@@ -170,8 +177,8 @@ class MediaDetailsViewModel(
                         status = previous.status,
                         chaptersRead = previous.progress,
                         volumesRead = (previous as? MyMangaListStatus)?.numVolumesRead,
-                        startDate = previous.startDate,
-                        endDate = previous.finishDate,
+                        startDate = startDate,
+                        endDate = finishDate,
                         onError = { error = it },
                     )
 

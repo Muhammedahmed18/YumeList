@@ -16,6 +16,7 @@ import com.axiel7.moelist.data.repository.DefaultPreferencesRepository
 import com.axiel7.moelist.data.repository.MangaRepository
 import com.axiel7.moelist.ui.base.viewmodel.BaseViewModel
 import com.axiel7.moelist.utils.ApiErrorMapper
+import com.axiel7.moelist.utils.DateUtils
 import com.axiel7.moelist.utils.NumExtensions.isGreaterThanZero
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -177,10 +178,14 @@ class UserMediaListViewModel(
                         animeId = item.node.id,
                         watchedEpisodes = progress,
                         status = newStatus,
+                        // Dates already on the entry are kept
                         startDate = nowDate.takeIf {
-                            isPlanning || !item.listStatus?.progress.isGreaterThanZero()
+                            item.listStatus?.startDate.isNullOrEmpty() &&
+                                    (isPlanning || !item.listStatus?.progress.isGreaterThanZero())
                         },
-                        endDate = nowDate.takeIf { isCompleted },
+                        endDate = nowDate.takeIf {
+                            isCompleted && item.listStatus?.finishDate.isNullOrEmpty()
+                        },
                         onError = { showMessage(it.message) },
                     )
                     if (result != null) {
@@ -190,7 +195,10 @@ class UserMediaListViewModel(
                                 defaultPreferencesRepository.dismissedScoreReminderIds.first()
                             if (item.node.id.toString() !in dismissedIds) {
                                 mutableUiState.update { state ->
-                                    state.copy(setScoreDialogFinishDate = LocalDate.now())
+                                    state.copy(
+                                        setScoreDialogFinishDate =
+                                            DateUtils.getLocalDateFromDateString(result.finishDate)
+                                    )
                                 }
                                 viewModelScope.launch { toggleSetScoreDialog(true) }
                             }
@@ -216,9 +224,12 @@ class UserMediaListViewModel(
                         volumesRead = progress.takeIf { isVolumeProgress },
                         status = newStatus,
                         startDate = nowDate.takeIf {
-                            isPlanning || !item.listStatus?.progress.isGreaterThanZero()
+                            item.listStatus?.startDate.isNullOrEmpty() &&
+                                    (isPlanning || !item.listStatus?.progress.isGreaterThanZero())
                         },
-                        endDate = nowDate.takeIf { isCompleted },
+                        endDate = nowDate.takeIf {
+                            isCompleted && item.listStatus?.finishDate.isNullOrEmpty()
+                        },
                         onError = { showMessage(it.message) },
                     )
                     if (result != null) success = true

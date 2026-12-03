@@ -33,14 +33,24 @@ class EditMediaViewModel(
     /** Fetches an entry that [startEditing] wasn't given. */
     private var entryJob: Job? = null
 
+    /** The running save or delete. */
+    private var changeJob: Job? = null
+
+    /** Goes up on each [startEditing] reset: results of earlier saves and deletes are dropped. */
+    @Volatile
+    private var editSession = 0
+
     /**
      * Starts editing [mediaInfo] from a clean state, then loads [myListStatus] if the entry is
      * already in the list. When MAL's data says it is but [myListStatus] is null (that status
      * hasn't been loaded), the entry is fetched first. Everything else (status, score, dates,
      * pickers, dialogs, result flags) goes back to its default, so nothing carries over from the
-     * previously opened entry.
+     * previously opened entry. Reopening a title whose save or delete is still running keeps its
+     * state, so the result still arrives.
      */
     fun startEditing(mediaInfo: BaseMediaNode, myListStatus: BaseMyListStatus?) {
+        if (changeJob?.isActive == true && mutableUiState.value.mediaInfo?.id == mediaInfo.id) return
+        editSession++
         entryJob?.cancel()
         // Only anime screens (the season chart) can lack the entry of a listed title
         val isEntryMissing = myListStatus == null && mediaInfo.myListStatus != null &&
@@ -53,6 +63,23 @@ class EditMediaViewModel(
         )
         if (myListStatus != null) setEditVariables(myListStatus)
         else if (isEntryMissing) loadEntry(mediaInfo.id)
+    }
+
+    /**
+     * Fills in the entry if it was still missing. Any other change to the entry is ignored, so
+     * it can't replace what's being edited.
+     */
+    fun onEntryAvailable(mediaId: Int, myListStatus: BaseMyListStatus) {
+        val state = mutableUiState.value
+        if (!state.isEntryUnknown || state.mediaInfo?.id != mediaId) return
+        entryJob?.cancel()
+        setEditVariables(myListStatus)
+        mutableUiState.update { it.copy(isEntryUnknown = false, isLoading = false, message = null) }
+    }
+
+    /** Applies the result of a save or delete, unless the sheet has been reset since [session]. */
+    private fun finishChange(session: Int, transform: (EditMediaUiState) -> EditMediaUiState) {
+        mutableUiState.update { if (session == editSession) transform(it) else it }
     }
 
     private fun loadEntry(animeId: Int) {
@@ -99,12 +126,16 @@ class EditMediaViewModel(
         mutableUiState.update {
             it.copy(
                 status = value,
-                startDate = if (it.isPlanned && value.isCurrent()) LocalDate.now() else it.startDate,
-                finishDate = if (value == ListStatus.COMPLETED) LocalDate.now() else it.finishDate,
+                startDate = if (it.isPlanned && value.isCurrent()) {
+                    todayIfEmpty(it.startDate, it.myListStatus?.startDate)
+                } else it.startDate,
+                finishDate = if (value == ListStatus.COMPLETED) {
+                    todayIfEmpty(it.finishDate, it.myListStatus?.finishDate)
+                } else it.finishDate,
                 progress = if (value == ListStatus.COMPLETED) {
                     it.mediaInfo?.totalDuration()?.takeIf { total -> total > 0 } ?: it.progress
                 } else it.progress,
-                volumeProgress = if (it.mediaInfo is MangaNode) {
+                volumeProgress = if (value == ListStatus.COMPLETED && it.mediaInfo is MangaNode) {
                     it.mediaInfo.numVolumes?.takeIf { vols -> vols > 0 } ?: it.volumeProgress
                 } else it.volumeProgress
             )
@@ -140,8 +171,12 @@ class EditMediaViewModel(
                     else -> it.status
                 }
 
-                val startDate = if (isUpdatingFromPlanning) LocalDate.now() else it.startDate
-                val finishDate = if (isUpdatingToLastProgress) LocalDate.now() else it.finishDate
+                val startDate = if (isUpdatingFromPlanning) {
+                    todayIfEmpty(it.startDate, it.myListStatus?.startDate)
+                } else it.startDate
+                val finishDate = if (isUpdatingToLastProgress) {
+                    todayIfEmpty(it.finishDate, it.myListStatus?.finishDate)
+                } else it.finishDate
 
                 it.copy(
                     progress = value,
@@ -153,6 +188,16 @@ class EditMediaViewModel(
                 it
             }
         }
+    }
+
+    /**
+     * [date], filled with today when the entry has none. A saved date the sheet can't show (only
+     * a year or month) isn't replaced.
+     */
+    private fun todayIfEmpty(date: LocalDate?, saved: String?): LocalDate? {
+        if (date != null) return date
+        val isHidden = !saved.isNullOrEmpty() && DateUtils.getLocalDateFromDateString(saved) == null
+        return if (isHidden) null else LocalDate.now()
     }
 
     private fun canChangeProgressTo(value: Int?, limit: Int?) = when {
@@ -236,15 +281,14 @@ class EditMediaViewModel(
     }
 
     override fun updateListItem() {
-        if (mutableUiState.value.isEntryUnknown) return
-        viewModelScope.launch(Dispatchers.IO) {
-            mutableUiState.value.run {
+        val state = mutableUiState.value
+        if (state.isEntryUnknown || state.mediaInfo == null) return
+        val session = editSession
+        setLoading(true)
+        onMessageDisplayed() // drop the previous attempt's error
+        changeJob = viewModelScope.launch(Dispatchers.IO) {
+            state.run {
                 if (mediaInfo == null) return@launch
-                // Must call the ViewModel's setLoading: inside this run block a bare
-                // setLoading() resolves to EditMediaUiState.setLoading(), which only
-                // returns a copy and never updates the screen
-                this@EditMediaViewModel.setLoading(true)
-                onMessageDisplayed() // drop the previous attempt's error
                 var error: Throwable? = null
 
                 val statusValue = if (status != myListStatus?.status)
@@ -265,12 +309,8 @@ class EditMediaViewModel(
                 val priorityValue = if (priority != myListStatus?.priority) priority else null
                 val tagsValue = if (tags != myListStatus?.tags?.joinToString()) tags else null
                 val commentsValue = if (comments != myListStatus?.notesEscaped()) comments else null
-                val startDateISO = startDate?.format(DateTimeFormatter.ISO_DATE)
-                val startDateValue = if (startDateISO != myListStatus?.startDate)
-                    startDateISO else null
-                val endDateISO = finishDate?.format(DateTimeFormatter.ISO_DATE)
-                val endDateValue = if (endDateISO != myListStatus?.finishDate)
-                    endDateISO else null
+                val startDateValue = changedDate(startDate, myListStatus?.startDate)
+                val endDateValue = changedDate(finishDate, myListStatus?.finishDate)
 
                 val result = if (mediaType == MediaType.ANIME) {
                     animeRepository.updateAnimeEntry(
@@ -308,7 +348,7 @@ class EditMediaViewModel(
                 }
 
                 if (result != null && result.error == null) {
-                    mutableUiState.update {
+                    finishChange(session) {
                         it.copy(
                             myListStatus = result,
                             updateSuccess = true,
@@ -316,7 +356,7 @@ class EditMediaViewModel(
                         )
                     }
                 } else {
-                    mutableUiState.update {
+                    finishChange(session) {
                         it.copy(
                             updateSuccess = false,
                             message = error?.toUiMessage()
@@ -329,23 +369,33 @@ class EditMediaViewModel(
         }
     }
 
+    /**
+     * What to send for a date: null when unchanged, empty when it was cleared. A saved date the
+     * sheet can't show (only a year or month) counts as unchanged while no date is picked.
+     */
+    private fun changedDate(date: LocalDate?, saved: String?): String? =
+        if (date == DateUtils.getLocalDateFromDateString(saved)) null
+        else date?.format(DateTimeFormatter.ISO_DATE).orEmpty()
+
     override fun toggleDeleteDialog(open: Boolean) {
         mutableUiState.update { it.copy(openDeleteDialog = open) }
     }
 
     override fun deleteEntry() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val mediaId = mutableUiState.value.mediaInfo?.id ?: return@launch
-            setLoading(true)
-            onMessageDisplayed()
+        val state = mutableUiState.value
+        val mediaId = state.mediaInfo?.id ?: return
+        val session = editSession
+        setLoading(true)
+        onMessageDisplayed()
+        changeJob = viewModelScope.launch(Dispatchers.IO) {
             var error: Throwable? = null
-            val result = if (mutableUiState.value.mediaType == MediaType.ANIME) {
+            val result = if (state.mediaType == MediaType.ANIME) {
                 animeRepository.deleteAnimeEntry(mediaId, onError = { error = it })
             } else {
                 mangaRepository.deleteMangaEntry(mediaId, onError = { error = it })
             }
 
-            mutableUiState.update {
+            finishChange(session) {
                 it.copy(
                     myListStatus = if (result) null else it.myListStatus,
                     updateSuccess = result,
@@ -359,7 +409,9 @@ class EditMediaViewModel(
         }
     }
 
-    override fun onDismiss() {
+    override fun consumeSuccess(): Boolean {
+        val isSuccess = mutableUiState.value.updateSuccess == true
         mutableUiState.update { it.copy(updateSuccess = null) }
+        return isSuccess
     }
 }
