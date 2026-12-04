@@ -56,10 +56,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.TitleLanguage
@@ -130,7 +129,11 @@ private fun <T> ConnectedChoiceGroup(
     icon: ((T) -> ImageVector)? = null,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            // As tall as the tallest button, so they stay level when a label wraps
+            .height(IntrinsicSize.Min)
+            .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
         options.forEachIndexed { index, option ->
@@ -145,7 +148,10 @@ private fun <T> ConnectedChoiceGroup(
                 contentPadding = PaddingValues(horizontal = Spacing4, vertical = Spacing6),
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = if (icon != null) ButtonHeightLarge else MinTouchTarget),
+                    .fillMaxHeight()
+                    .heightIn(min = if (icon != null) ButtonHeightLarge else MinTouchTarget)
+                    // A one-of-several choice: TalkBack reads "radio button"
+                    .semantics { role = Role.RadioButton },
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     if (icon != null) {
@@ -160,8 +166,6 @@ private fun <T> ConnectedChoiceGroup(
                         text = stringResource(labelRes(option)),
                         style = MaterialTheme.typography.labelMedium,
                         textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -245,8 +249,6 @@ fun PureBlackOption(
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -370,7 +372,6 @@ private fun PaletteSwatch(
         modifier = Modifier
             .clip(ShapeLarge)
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
-            .semantics { contentDescription = name }
             .padding(horizontal = 5.dp, vertical = Spacing4),
     ) {
         Box(
@@ -503,8 +504,6 @@ fun TitleLanguagePicker(
                     text = stringResource(R.string.title_shown_as, text),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = Spacing8, top = Spacing6),
@@ -550,8 +549,6 @@ fun ListStylePicker(
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = Spacing8, top = Spacing6),

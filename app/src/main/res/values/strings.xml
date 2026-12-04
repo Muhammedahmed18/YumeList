@@ -250,10 +250,11 @@
     <string name="app_integration">App Integration</string>
     <string name="content_filters">Content Filters</string>
     <string name="navigation_bar">Navigation Bar</string>
-    <string name="pinned_navigation_bar_summary">Stays visible while scrolling</string>
-    <string name="settings_appearance_hint">Theme · Colors · Start tab · Titles · List tabs</string>
-    <string name="settings_lists_navigation_hint">Pinned bar · Random button · Tablet layout</string>
-    <string name="settings_content_hint">NSFW · Scores · Characters</string>
+    <string name="pinned_navigation_bar_summary">Show the bottom bar on every screen. Not used with the tablet side rail</string>
+    <string name="settings_appearance_hint">Theme · Colors · Titles</string>
+    <string name="settings_lists_navigation_hint">Start tab · List tabs · Pinned bar · Random button · Tablet layout</string>
+    <string name="settings_content_hint">NSFW · Scores · For You · Characters</string>
+    <string name="settings_about_hint">Version · Feedback · Licenses</string>
     <plurals name="num_years">
         <item quantity="one">%d year</item>
         <item quantity="other">%d years</item>
@@ -529,7 +530,7 @@
     <string name="tablet_mode_always_summary">Always use the tablet layout</string>
     <string name="tablet_mode_landscape_summary">Use the tablet layout when the device is sideways</string>
     <string name="tablet_mode_never_summary">Always use the phone layout</string>
-    <string name="show_nsfw_summary">Include adult titles in search, rankings and seasons</string>
+    <string name="show_nsfw_summary">Include adult titles in your lists, search, rankings, seasons and recommendations</string>
     <string name="hide_scores_summary">Hide the MyAnimeList score on titles across the app</string>
     <string name="details_page">Details page</string>
     <string name="always_load_characters_summary">Load the cast automatically instead of tapping to load it</string>
@@ -585,7 +586,7 @@
     <string name="onboarding_make_it_yours">Make it yours</string>
     <string name="onboarding_make_it_yours_desc">Pick a look. You can change it later in Settings.</string>
     <string name="onboarding_looks_good">Looks good</string>
-    <string name="onboarding_change_later">You can change all of this later in Settings → Appearance.</string>
+    <string name="onboarding_change_later">You can change all of this later in Settings.</string>
     <plurals name="import_entries">
         <item quantity="one">%d entry</item>
         <item quantity="other">%d entries</item>

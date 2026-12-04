@@ -36,11 +36,14 @@ private fun ContentSettingsViewContent(
     event: ContentEvent?,
     navActionManager: NavActionManager,
 ) {
-    // Title language moved to Appearance (with the other "how it looks" choices)
     SettingsScaffold(
         title = stringResource(R.string.content),
         onBack = navActionManager::goBack,
+        mediumTopBar = true,
     ) {
+        // Wait for the saved values, so no switch shows a default and then flips
+        if (uiState.isLoading) return@SettingsScaffold
+
         // ── Filters ──────────────────────────────────────────────────────────
         SettingsSection(title = stringResource(R.string.content_filters)) {
             item {

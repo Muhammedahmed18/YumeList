@@ -9,10 +9,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.base.TabletMode
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
+import com.axiel7.moelist.ui.composables.preferences.ListStylePicker
 import com.axiel7.moelist.ui.composables.preferences.SettingsRadioItem
 import com.axiel7.moelist.ui.composables.preferences.SettingsScaffold
 import com.axiel7.moelist.ui.composables.preferences.SettingsSection
+import com.axiel7.moelist.ui.composables.preferences.SettingsSectionHeader
 import com.axiel7.moelist.ui.composables.preferences.SettingsSwitchItem
+import com.axiel7.moelist.ui.composables.preferences.StartTabPicker
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Casino
 import com.axiel7.moelist.ui.icons.rounded.Devices
@@ -24,9 +27,9 @@ import com.axiel7.moelist.ui.theme.MoeListTheme
 import org.koin.androidx.compose.koinViewModel
 
 /*
- * "Lists & navigation": how the navigation bar behaves, how the anime/manga lists behave and
- * when the tablet layout is used. Where the app opens and list tabs live in Appearance. The list switches used to live on their own
- * "Media lists" screen; their preference keys are unchanged.
+ * "Lists & navigation": where the app opens, how the navigation bar behaves, how the anime/manga
+ * lists behave (random button, status button or tabs) and when the tablet layout is used. The
+ * start tab and list style pickers are shared with onboarding (AppearancePickers.kt).
  */
 
 @Composable
@@ -50,7 +53,18 @@ private fun NavigationSettingsViewContent(
     SettingsScaffold(
         title = stringResource(R.string.lists_and_navigation),
         onBack = navActionManager::goBack,
+        mediumTopBar = true,
     ) {
+        // Wait for the saved values, so no control shows a default and then jumps
+        if (uiState.isLoading) return@SettingsScaffold
+
+        // ── Start on ─────────────────────────────────────────────────────────
+        SettingsSectionHeader(stringResource(R.string.start_on))
+        StartTabPicker(
+            selected = uiState.startTab,
+            onSelect = { event?.setStartTab(it) },
+        )
+
         // ── Navigation bar ───────────────────────────────────────────────────
         SettingsSection(title = stringResource(R.string.navigation_bar)) {
             item {
@@ -76,6 +90,13 @@ private fun NavigationSettingsViewContent(
                 )
             }
         }
+
+        // ── List status switching ────────────────────────────────────────────
+        SettingsSectionHeader(stringResource(R.string.list_switch_title))
+        ListStylePicker(
+            useListTabs = uiState.useListTabs,
+            onUseListTabsChange = { event?.setUseListTabs(it) },
+        )
 
         // ── Tablet layout ────────────────────────────────────────────────────
         // Last, since most phone users never need it. Each option says what it does.

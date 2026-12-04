@@ -17,11 +17,9 @@ import com.axiel7.moelist.ui.base.ColorPalette
 import com.axiel7.moelist.ui.base.ThemeStyle
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
 import com.axiel7.moelist.ui.composables.preferences.ColorPalettePicker
-import com.axiel7.moelist.ui.composables.preferences.ListStylePicker
 import com.axiel7.moelist.ui.composables.preferences.PureBlackOption
 import com.axiel7.moelist.ui.composables.preferences.SettingsScaffold
 import com.axiel7.moelist.ui.composables.preferences.SettingsSectionHeader
-import com.axiel7.moelist.ui.composables.preferences.StartTabPicker
 import com.axiel7.moelist.ui.composables.preferences.ThemeModePicker
 import com.axiel7.moelist.ui.composables.preferences.TitleLanguagePicker
 import com.axiel7.moelist.ui.theme.Spacing8
@@ -35,7 +33,7 @@ import com.axiel7.moelist.ui.theme.ShapeLarge
  *
  * - Theme: Follow system / Light / Dark, and a pure black chip while the app can be dark.
  * - Colors: Dynamic (wallpaper) or one of the built-in palettes.
- * - Start on, title language, and whether the lists switch status with a button or tabs.
+ * - Title language.
  *
  * The same pickers are used by the onboarding "Make it yours" step (AppearancePickers.kt).
  */
@@ -61,7 +59,11 @@ private fun AppearanceViewContent(
     SettingsScaffold(
         title = stringResource(R.string.appearance),
         onBack = navActionManager::goBack,
+        mediumTopBar = true,
     ) {
+        // Wait for the saved values, so no control shows a default and then jumps
+        if (uiState.isLoading) return@SettingsScaffold
+
         // ── Theme ────────────────────────────────────────────────────────────
         SettingsSectionHeader(stringResource(R.string.theme_section))
         ThemeModePicker(
@@ -88,25 +90,11 @@ private fun AppearanceViewContent(
             )
         }
 
-        // ── Start on ─────────────────────────────────────────────────────────
-        SettingsSectionHeader(stringResource(R.string.start_on))
-        StartTabPicker(
-            selected = uiState.startTab,
-            onSelect = { event?.setStartTab(it) },
-        )
-
         // ── Titles ───────────────────────────────────────────────────────────
         SettingsSectionHeader(stringResource(R.string.title_language))
         TitleLanguagePicker(
             selected = uiState.titleLanguage,
             onSelect = { event?.setTitleLanguage(it) },
-        )
-
-        // ── Lists ────────────────────────────────────────────────────────────
-        SettingsSectionHeader(stringResource(R.string.list_switch_title))
-        ListStylePicker(
-            useListTabs = uiState.useListTabs,
-            onUseListTabsChange = { event?.setUseListTabs(it) },
         )
 
         Spacer(Modifier.height(Spacing8))

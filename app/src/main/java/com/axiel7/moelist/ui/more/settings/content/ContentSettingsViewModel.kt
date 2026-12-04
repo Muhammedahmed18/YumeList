@@ -1,12 +1,11 @@
 package com.axiel7.moelist.ui.more.settings.content
 
 import androidx.lifecycle.viewModelScope
-import com.axiel7.moelist.data.model.media.TitleLanguage
 import com.axiel7.moelist.data.repository.DefaultPreferencesRepository
 import com.axiel7.moelist.ui.base.viewmodel.BaseViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -14,13 +13,7 @@ class ContentSettingsViewModel(
     private val defaultPreferencesRepository: DefaultPreferencesRepository
 ) : BaseViewModel<ContentUiState>(), ContentEvent {
 
-    override val mutableUiState = MutableStateFlow(ContentUiState())
-
-    override fun setTitleLanguage(value: TitleLanguage) {
-        viewModelScope.launch {
-            defaultPreferencesRepository.setTitleLang(value)
-        }
-    }
+    override val mutableUiState = MutableStateFlow(ContentUiState(isLoading = true))
 
     override fun setShowNsfw(value: Boolean) {
         viewModelScope.launch {
@@ -47,24 +40,21 @@ class ContentSettingsViewModel(
     }
 
     init {
-        defaultPreferencesRepository.titleLang
-            .onEach { value -> mutableUiState.update { it.copy(titleLanguage = value) } }
-            .launchIn(viewModelScope)
-
-        defaultPreferencesRepository.nsfw
-            .onEach { value -> mutableUiState.update { it.copy(showNsfw = value) } }
-            .launchIn(viewModelScope)
-
-        defaultPreferencesRepository.hideScores
-            .onEach { value -> mutableUiState.update { it.copy(hideScores = value) } }
-            .launchIn(viewModelScope)
-
-        defaultPreferencesRepository.loadCharacters
-            .onEach { value -> mutableUiState.update { it.copy(loadCharacters = value) } }
-            .launchIn(viewModelScope)
-
-        defaultPreferencesRepository.showForYou
-            .onEach { value -> mutableUiState.update { it.copy(showForYou = value) } }
-            .launchIn(viewModelScope)
+        combine(
+            defaultPreferencesRepository.nsfw,
+            defaultPreferencesRepository.hideScores,
+            defaultPreferencesRepository.loadCharacters,
+            defaultPreferencesRepository.showForYou,
+        ) { showNsfw, hideScores, loadCharacters, showForYou ->
+            mutableUiState.update {
+                it.copy(
+                    showNsfw = showNsfw,
+                    hideScores = hideScores,
+                    loadCharacters = loadCharacters,
+                    showForYou = showForYou,
+                    isLoading = false,
+                )
+            }
+        }.launchIn(viewModelScope)
     }
 }

@@ -32,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -95,7 +96,8 @@ private val ChoiceCardSelectedCorner = 28.dp
 /*
  * Shared M3 Expressive building blocks for the More, Settings and About screens.
  *
- * - [SettingsScaffold]: large flexible top bar that collapses on scroll + a scrolling column.
+ * - [SettingsScaffold]: large (or, for sub-pages, medium) flexible top bar that collapses on
+ *   scroll + a scrolling column.
  * - [SettingsSection] + [SettingsNavItem] / [SettingsSwitchItem] / [SettingsRadioItem]: grouped
  *   (segmented) list items. Items in a section share one rounded block (16dp outer corners, 4dp
  *   inner, 2dp gaps) and their corners morph while pressed. The section works out each item's
@@ -139,9 +141,11 @@ fun SettingsScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     // false = a small top bar, for pages whose own header already shows a big title (About)
     largeTopBar: Boolean = true,
+    // true = a medium collapsing bar, for sub-pages (takes priority over largeTopBar)
+    mediumTopBar: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val scrollBehavior = if (largeTopBar) {
+    val scrollBehavior = if (largeTopBar || mediumTopBar) {
         TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     } else {
         TopAppBarDefaults.pinnedScrollBehavior()
@@ -154,7 +158,16 @@ fun SettingsScaffold(
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            if (largeTopBar) {
+            if (mediumTopBar) {
+                MediumFlexibleTopAppBar(
+                    title = { Text(text = title) },
+                    subtitle = subtitle?.let { { Text(text = it) } },
+                    navigationIcon = { BackIconButton(onClick = onBack) },
+                    actions = actions,
+                    scrollBehavior = scrollBehavior,
+                    colors = barColors,
+                )
+            } else if (largeTopBar) {
                 LargeFlexibleTopAppBar(
                     title = { Text(text = title) },
                     subtitle = subtitle?.let { { Text(text = it) } },

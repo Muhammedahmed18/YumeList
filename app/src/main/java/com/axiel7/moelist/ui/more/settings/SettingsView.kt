@@ -29,6 +29,7 @@ import com.axiel7.moelist.ui.composables.preferences.SettingsScaffold
 import com.axiel7.moelist.ui.composables.preferences.SettingsSection
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Explore
+import com.axiel7.moelist.ui.icons.rounded.Info
 import com.axiel7.moelist.ui.icons.rounded.OpenInBrowser
 import com.axiel7.moelist.ui.icons.rounded.Palette
 import com.axiel7.moelist.ui.icons.rounded.Tune
@@ -76,6 +77,14 @@ private fun SettingsViewContent(
                     subtitle = stringResource(R.string.settings_content_hint),
                     icon = Icons.Rounded.Tune,
                     onClick = dropUnlessResumed { navActionManager.toContentSettings() },
+                )
+            }
+            item {
+                SettingsNavItem(
+                    title = stringResource(R.string.about),
+                    subtitle = stringResource(R.string.settings_about_hint),
+                    icon = Icons.Rounded.Info,
+                    onClick = dropUnlessResumed { navActionManager.toAbout() },
                 )
             }
         }
