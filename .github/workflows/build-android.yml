@@ -1,5 +1,8 @@
 name: Android Build APK
 
+# Tag runs are titled "YumeList v1.2.3". Empty keeps GitHub's default (the commit title).
+run-name: ${{ github.ref_type == 'tag' && format('YumeList {0}', github.ref_name) || '' }}
+
 on:
   push:
     # Version tags build and attach APKs to the GitHub Release. This covers both
@@ -85,6 +88,9 @@ jobs:
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew
+
+      - name: Install Fastlane
+        run: sudo gem install fastlane --no-document
 
       - name: Build Android release
         run: fastlane release
