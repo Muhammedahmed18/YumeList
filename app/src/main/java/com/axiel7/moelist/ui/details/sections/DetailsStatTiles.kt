@@ -60,7 +60,8 @@ fun DetailsStatTiles(
     val details = uiState.mediaDetails
     val tiles = listOf(
         StatTile(
-            value = details?.mean.toStringOrNull() ?: UNKNOWN_CHAR,
+            value = details?.mean?.takeUnless { uiState.hideScore }.toStringOrNull()
+                ?: UNKNOWN_CHAR,
             label = stringResource(R.string.score),
             icon = Icons.Rounded.Star,
             // Same star colour as every other score in the app (PosterScoreChip, SmallScoreIndicator)

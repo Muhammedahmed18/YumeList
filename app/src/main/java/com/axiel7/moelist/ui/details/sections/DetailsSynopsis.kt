@@ -49,6 +49,9 @@ fun DetailsSynopsis(
     val synopsisAndBackground = uiState.mediaDetails?.synopsisAndBackground()
     // rememberSaveable: LazyColumn disposes off-screen sections, this keeps the expanded state
     var isExpanded by rememberSaveable { mutableStateOf(false) }
+    // Only text that doesn't fit in the collapsed lines gets the fade and the button
+    var canExpand by rememberSaveable { mutableStateOf(false) }
+    val toggleExpanded: () -> Unit = { if (canExpand) isExpanded = !isExpanded }
     val containerColor = MaterialTheme.colorScheme.surfaceContainerLow
 
     Column(modifier = modifier) {
@@ -63,22 +66,26 @@ fun DetailsSynopsis(
                         .animateContentSize(animationSpec = Motion.spatial())
                         .defaultPlaceholder(visible = uiState.isLoading)
                         .combinedClickable(
+                            enabled = !uiState.isLoading,
+                            onLongClickLabel = stringResource(R.string.copy_synopsis),
                             onLongClick = {
-                                uiState.mediaDetails?.synopsis?.let {
-                                    context.copyToClipBoard(it)
-                                }
+                                synopsisAndBackground?.text?.let { context.copyToClipBoard(it) }
                             },
-                            onClick = { isExpanded = !isExpanded }
+                            onClick = toggleExpanded
                         ),
                     style = MaterialTheme.typography.bodyLarge.copy(
                         lineHeight = 26.sp,
                         letterSpacing = 0.2.sp
                     ),
                     overflow = TextOverflow.Ellipsis,
-                    maxLines = if (isExpanded) Int.MAX_VALUE else COLLAPSED_SYNOPSIS_LINES
+                    maxLines = if (isExpanded) Int.MAX_VALUE else COLLAPSED_SYNOPSIS_LINES,
+                    onTextLayout = {
+                        // Expanded text never overflows, so only the collapsed layout can tell
+                        if (!isExpanded && !uiState.isLoading) canExpand = it.hasVisualOverflow
+                    }
                 )
                 val gradientAlpha by animateFloatAsState(
-                    targetValue = if (isExpanded) 0f else 1f,
+                    targetValue = if (isExpanded || !canExpand) 0f else 1f,
                     animationSpec = Motion.effects(),
                     label = "synopsisGradient"
                 )
@@ -95,13 +102,15 @@ fun DetailsSynopsis(
                         )
                 )
             }
-            DetailsExpandButton(
-                expanded = isExpanded,
-                onClick = { isExpanded = !isExpanded },
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .padding(top = Spacing8)
-            )
+            if (canExpand) {
+                DetailsExpandButton(
+                    expanded = isExpanded,
+                    onClick = toggleExpanded,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .padding(top = Spacing8)
+                )
+            }
         }
     }
 }

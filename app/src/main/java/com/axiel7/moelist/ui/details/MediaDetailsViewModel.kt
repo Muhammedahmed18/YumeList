@@ -36,7 +36,7 @@ class MediaDetailsViewModel(
     private val animeRepository: AnimeRepository,
     private val mangaRepository: MangaRepository,
     private val notificationWorkerManager: NotificationWorkerManager,
-    defaultPreferencesRepository: DefaultPreferencesRepository,
+    private val defaultPreferencesRepository: DefaultPreferencesRepository,
 ) : BaseViewModel<MediaDetailsUiState>(), MediaDetailsEvent {
 
     private val args = savedStateHandle.toRoute<Route.MediaDetails>(
@@ -239,6 +239,7 @@ class MediaDetailsViewModel(
                 mutableUiState.update {
                     it.copy(
                         characters = result.data.orEmpty().sortedBy { it.role },
+                        hasLoadedCharacters = true,
                         isLoadingCharacters = false
                     )
                 }
@@ -278,21 +279,31 @@ class MediaDetailsViewModel(
         }
     }
 
-    init {
+    override fun retry() {
+        val state = mutableUiState.value
+        if (state.isLoading || state.mediaDetails != null) return
+        loadDetails()
+    }
+
+    private fun loadDetails() {
+        setLoading(true)
         viewModelScope.launch(Dispatchers.IO) {
-            setLoading(true)
             val mediaDetails = if (mediaType == MediaType.ANIME) {
                 animeRepository.getAnimeDetails(mediaId)
             } else {
                 mangaRepository.getMangaDetails(mediaId)
             }
 
-            if (mediaDetails == null) showMessage("Unable to reach server")
-            else if (mediaDetails.error != null) showMessage(mediaDetails.error)
-            else {
-                val picturesUrls = listOf(mediaDetails.mainPicture?.large.orEmpty())
-                    .plus(mediaDetails.pictures?.map { it.large ?: it.medium.orEmpty() }
-                        .orEmpty())
+            if (mediaDetails == null || mediaDetails.error != null) {
+                showMessage(
+                    if (mediaDetails == null) "Unable to reach server" else mediaDetails.error
+                )
+                setLoading(false)
+            } else {
+                val picturesUrls = listOf(mediaDetails.mainPicture?.let { it.large ?: it.medium })
+                    .plus(mediaDetails.pictures?.map { it.large ?: it.medium }.orEmpty())
+                    .filterNotNull()
+                    .filter { it.isNotBlank() }
 
                 val animeStatusDistribution = if (mediaType == MediaType.ANIME) {
                     mediaDetails.statistics?.status?.toStats(true)
@@ -328,6 +339,10 @@ class MediaDetailsViewModel(
                 }
             }
         }
+    }
+
+    init {
+        loadDetails()
 
         defaultPreferencesRepository.hideScores
             .onEach { value ->

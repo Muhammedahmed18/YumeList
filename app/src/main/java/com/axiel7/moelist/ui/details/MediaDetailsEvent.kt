@@ -29,6 +29,9 @@ interface MediaDetailsEvent : UiEvent {
 
     fun getCharacters()
 
+    /** Loads the details again after a failed load. */
+    fun retry()
+
     fun scheduleAiringAnimeNotification(
         title: String,
         animeId: Int,

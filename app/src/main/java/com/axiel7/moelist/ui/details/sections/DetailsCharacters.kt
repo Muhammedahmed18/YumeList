@@ -82,6 +82,14 @@ fun DetailsCharacters(
                     }
                 }
             }
+        } else if (uiState.hasLoadedCharacters) {
+            DetailsSectionCard {
+                Text(
+                    text = stringResource(R.string.no_characters),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         } else {
             FilledTonalButton(
                 onClick = onLoadCharacters,

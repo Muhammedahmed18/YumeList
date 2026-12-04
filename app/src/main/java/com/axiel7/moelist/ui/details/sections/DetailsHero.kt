@@ -20,7 +20,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import com.axiel7.moelist.ui.theme.MinTouchTarget
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.anime.AnimeDetails
@@ -39,10 +46,18 @@ import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.ShapePoster
 
+// Skeleton sizes, close to the elements they stand in for
+private val HeroFactsPlaceholderWidth = 120.dp
+private val HeroCountPlaceholderWidth = 100.dp
+private val HeroCreatorPlaceholderWidth = 80.dp
+private val HeroPillPlaceholderHeight = 30.dp
+private val HeroStatusCardPlaceholderHeight = 40.dp
+
 /**
  * Header of the details screen, drawn over [DetailsBackdrop]: the poster (the landing spot of
- * the shared poster transition) and, next to it, quick facts, the airing status and the
- * list-status split button. The title lives in the top app bar, which collapses into it.
+ * the shared poster transition) and, next to it, quick facts, studios / authors, the airing
+ * status and the list-status split button. The title lives in the top app bar, which collapses
+ * into it.
  */
 @Composable
 fun DetailsHero(
@@ -99,31 +114,58 @@ fun DetailsHero(
                 .heightIn(min = MEDIA_POSTER_BIG_HEIGHT.dp),
             verticalArrangement = Arrangement.spacedBy(Spacing8)
         ) {
-            // Quick facts: [ TV | 2026 ] on top, [ Episodes (12) ] below
-            val formatAndYear = details?.mediaFormatWithYear()
-                ?.split("•", "·")
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                ?: listOf("…")
-            val countText = when (details) {
-                is AnimeDetails ->
-                    "${stringResource(R.string.episodes).replaceFirstChar { it.uppercase() }} (${details.numEpisodes.countOrDash()})"
-                is MangaDetails ->
-                    "${stringResource(R.string.chapters).replaceFirstChar { it.uppercase() }} (${details.numChapters.countOrDash()})"
-                else -> null
-            }
-            DetailsConnectedPills(
-                segments = formatAndYear,
-                modifier = Modifier.defaultPlaceholder(visible = uiState.isLoading)
-            )
-            if (countText != null) {
-                DetailsConnectedPills(
-                    segments = listOf(countText),
-                    accentFirst = false
-                )
+            if (details == null) {
+                HeroPlaceholder(width = HeroFactsPlaceholderWidth, height = HeroPillPlaceholderHeight)
+                HeroPlaceholder(width = HeroCountPlaceholderWidth, height = HeroPillPlaceholderHeight)
+                HeroPlaceholder(width = HeroCreatorPlaceholderWidth, height = Spacing16)
+            } else {
+                // Quick facts: [ TV | 2026 ] on top, [ Episodes (12) ] below, then who made it
+                val formatAndYear = listOfNotNull(
+                    details.mediaFormat?.localized(),
+                    details.startYear?.takeIf { it.isNotBlank() },
+                ).ifEmpty { listOf(stringResource(R.string.unknown)) }
+                DetailsConnectedPills(segments = formatAndYear)
+
+                val countText = when (details) {
+                    is AnimeDetails ->
+                        "${stringResource(R.string.episodes).replaceFirstChar { it.uppercase() }} (${details.numEpisodes.countOrDash()})"
+                    is MangaDetails ->
+                        "${stringResource(R.string.chapters).replaceFirstChar { it.uppercase() }} (${details.numChapters.countOrDash()})"
+                    else -> null
+                }
+                if (countText != null) {
+                    DetailsConnectedPills(
+                        segments = listOf(countText),
+                        accentFirst = false
+                    )
+                }
+
+                val creators = if (uiState.isAnime) uiState.studiosJoined
+                else uiState.authorsJoined
+                if (creators != null) {
+                    val creatorsLabel = stringResource(
+                        if (uiState.isAnime) R.string.studios else R.string.authors
+                    )
+                    Text(
+                        text = creators,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics {
+                            contentDescription = "$creatorsLabel, $creators"
+                        }
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.weight(1f))
+
+            if (details == null) {
+                // Where the airing status and the list button will be
+                HeroPlaceholder(height = HeroStatusCardPlaceholderHeight)
+                HeroPlaceholder(height = MinTouchTarget)
+            }
 
             details?.status?.let { status ->
                 AiringStatusCard(
@@ -148,6 +190,20 @@ fun DetailsHero(
             }
         }
     }
+}
+
+/** Skeleton block standing in for a hero element while loading; full width without [width]. */
+@Composable
+private fun HeroPlaceholder(
+    height: Dp,
+    width: Dp? = null,
+) {
+    Spacer(
+        modifier = Modifier
+            .then(if (width != null) Modifier.width(width) else Modifier.fillMaxWidth())
+            .height(height)
+            .defaultPlaceholder(visible = true)
+    )
 }
 
 /** Airing / publishing status with its color dot and, while airing, the local schedule. */

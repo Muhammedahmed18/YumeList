@@ -29,6 +29,7 @@ data class MediaDetailsUiState(
     val picturesUrls: List<String> = emptyList(),
     val characters: List<Character> = emptyList(),
     val isLoadingCharacters: Boolean = false,
+    val hasLoadedCharacters: Boolean = false,
     val notification: String? = null,
     // Quick status change from the split button: the status being saved (shown on the button
     // straight away), whether a save/undo is running, and its one-time result for the snackbar
@@ -54,10 +55,20 @@ data class MediaDetailsUiState(
 
     val isAnime get() = mediaDetails is AnimeDetails
 
-    val studiosJoined = (mediaDetails as? AnimeDetails)?.studios?.joinToString { it.name }
+    // Null (shown as "Unknown") when the API sends nothing or an empty list
+    val studiosJoined = (mediaDetails as? AnimeDetails)?.studios
+        ?.joinToString { it.name }
+        ?.takeIf { it.isNotBlank() }
 
-    val serializationJoined =
-        (mediaDetails as? MangaDetails)?.serialization?.joinToString { it.node.name }
+    val authorsJoined = (mediaDetails as? MangaDetails)?.authors
+        ?.map { "${it.node.firstName} ${it.node.lastName}".trim() }
+        ?.filter { it.isNotEmpty() }
+        ?.joinToString()
+        ?.takeIf { it.isNotEmpty() }
+
+    val serializationJoined = (mediaDetails as? MangaDetails)?.serialization
+        ?.joinToString { it.node.name }
+        ?.takeIf { it.isNotBlank() }
 
     val allRelatedMedia: List<BaseRelated>
         get() = relatedAnime + relatedManga

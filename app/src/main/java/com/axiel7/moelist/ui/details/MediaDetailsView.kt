@@ -64,6 +64,11 @@ import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import androidx.compose.foundation.layout.BoxWithConstraints
 import com.axiel7.moelist.ui.theme.ReadingMaxWidth
+import androidx.compose.foundation.layout.padding
+import com.axiel7.moelist.ui.composables.ErrorState
+import com.axiel7.moelist.ui.composables.rememberLoadErrorState
+import com.axiel7.moelist.ui.icons.Icons
+import com.axiel7.moelist.ui.icons.outlined.CloudOff
 
 @Composable
 fun MediaDetailsView(
@@ -186,12 +191,12 @@ private fun MediaDetailsContent(
         )
     }
 
-    LaunchedEffect(uiState.message) {
-        if (uiState.message != null) {
-            snackbarHostState.showAppSnackbar(uiState.message, type = SnackbarType.ERROR)
-            event?.onMessageDisplayed()
-        }
-    }
+    // Full-screen error while there's nothing to show, a snackbar once the details are there
+    var loadError by rememberLoadErrorState(
+        message = uiState.message,
+        hasContent = uiState.mediaDetails != null,
+        onMessageConsumed = { event?.onMessageDisplayed() },
+    )
 
     // Feedback for a quick status change from the split button
     val haptic = LocalHapticFeedback.current
@@ -286,6 +291,24 @@ private fun MediaDetailsContent(
                 )
             },
         ) { padding ->
+            if (loadError != null && uiState.mediaDetails == null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                ) {
+                    ErrorState(
+                        icon = Icons.Outlined.CloudOff,
+                        message = loadError,
+                        onAction = {
+                            loadError = null
+                            event?.retry()
+                        }
+                    )
+                }
+                return@Scaffold
+            }
+
             // synopsisAndBackground() is @Composable, so it must be read here and not inside
             // the LazyColumn builder (which isn't a composable scope)
             val hasSynopsis = uiState.isLoading ||
@@ -325,10 +348,10 @@ private fun MediaDetailsContent(
                         DetailsStatTiles(uiState = uiState)
                     }
 
-                    val genres = uiState.mediaDetails?.genres
-                    if (!genres.isNullOrEmpty()) {
+                    val genres = uiState.mediaDetails?.genres.orEmpty()
+                    if (uiState.isLoading || genres.isNotEmpty()) {
                         item(key = "genres", contentType = "genres") {
-                            DetailsGenres(genres = genres)
+                            DetailsGenres(genres = genres, isLoading = uiState.isLoading)
                         }
                     }
 

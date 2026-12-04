@@ -85,18 +85,14 @@ fun DetailsInfo(
     } else {
         val manga = details as? MangaDetails
         listOf(
-            InfoEntry(
-                stringResource(R.string.authors),
-                manga?.authors?.joinToString { "${it.node.firstName} ${it.node.lastName}" },
-                Icons.Rounded.Movie
-            ),
+            InfoEntry(stringResource(R.string.authors), uiState.authorsJoined, Icons.Rounded.Movie),
             InfoEntry(stringResource(R.string.serialization), uiState.serializationJoined, Icons.Rounded.Bookmark),
             InfoEntry(stringResource(R.string.start_date), details?.startDate?.parseDateAndLocalize(), Icons.Rounded.Add),
             InfoEntry(stringResource(R.string.end_date), details?.endDate?.parseDateAndLocalize(), Icons.Rounded.Event),
             InfoEntry(stringResource(R.string.status), details?.status?.localized(), Icons.Rounded.Info),
             InfoEntry(
                 stringResource(R.string.volumes),
-                manga?.numVolumes.countOrDash(),
+                manga?.numVolumes?.takeIf { it > 0 }?.toString(),
                 Icons.AutoMirrored.Rounded.MenuBook
             ),
         )

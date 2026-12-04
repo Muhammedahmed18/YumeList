@@ -396,6 +396,10 @@
     <string name="refresh">Refresh</string>
 
     <string name="change_status">Change status</string>
+    <string name="state_expanded">Expanded</string>
+    <string name="state_collapsed">Collapsed</string>
+    <string name="copy_synopsis">Copy synopsis</string>
+    <string name="no_characters">No characters listed</string>
     <string name="edit_rating">Edit rating</string>
     <string name="edit_entry">Edit Entry</string>
     <string name="something_went_wrong">Something went wrong</string>

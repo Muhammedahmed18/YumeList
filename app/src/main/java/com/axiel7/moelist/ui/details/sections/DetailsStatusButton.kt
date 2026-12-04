@@ -77,6 +77,9 @@ fun DetailsStatusButton(
     val colors = if (shownStatus == null) ButtonDefaults.buttonColors()
     else ButtonDefaults.filledTonalButtonColors()
     val changeStatusLabel = stringResource(R.string.change_status)
+    val menuStateLabel = stringResource(
+        if (menuOpen) R.string.state_expanded else R.string.state_collapsed
+    )
 
     Box(modifier = modifier) {
         SplitButtonLayout(
@@ -122,7 +125,7 @@ fun DetailsStatusButton(
                         .heightIn(min = StatusButtonHeight)
                         .semantics {
                             contentDescription = changeStatusLabel
-                            stateDescription = if (menuOpen) "Expanded" else "Collapsed"
+                            stateDescription = menuStateLabel
                         },
                     shapes = SplitButtonDefaults.trailingButtonShapesFor(StatusButtonHeight),
                     colors = colors,

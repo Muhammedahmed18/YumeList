@@ -28,6 +28,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import com.axiel7.moelist.ui.composables.defaultPlaceholder
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,10 +74,17 @@ private val ExpandedTitleMinFontSize = 28.sp
 
 /**
  * Sized for a two-line headlineSmall title (2 x 32dp line height) under the 64dp icon row,
- * plus the one-line alternative title (~24dp) and bottom padding.
+ * plus the one-line alternative title (~24dp) and bottom padding, at the default font size.
+ * Larger font sizes add the extra line heights on top.
  */
 private val ExpandedHeightWithSubtitle = 168.dp
 private val ExpandedHeightWithoutSubtitle = 144.dp
+private val TitleLineHeight = 32.sp
+private val SubtitleLineHeight = 24.sp
+
+// Title skeleton while loading
+private val TitlePlaceholderWidth = 200.dp
+private val TitlePlaceholderHeight = 24.dp
 
 /**
  * M3 Expressive large flexible top app bar for the details screen. Expanded, it shows the title
@@ -172,13 +183,29 @@ fun MediaDetailsTopAppBar(
         derivedStateOf { scrollBehavior.state.collapsedFraction > 0.85f }
     }
 
+    val hasSubtitle = !altTitle.isNullOrBlank()
+    // How much taller the text gets than at the default font size
+    val extraTextHeight = with(LocalDensity.current) {
+        val titleExtra =
+            (TitleLineHeight.toDp() - TitleLineHeight.value.dp).coerceAtLeast(0.dp) * 2
+        val subtitleExtra = if (hasSubtitle) {
+            (SubtitleLineHeight.toDp() - SubtitleLineHeight.value.dp).coerceAtLeast(0.dp)
+        } else 0.dp
+        titleExtra + subtitleExtra
+    }
+
     LargeFlexibleTopAppBar(
         title = {
             // The same lambda is used for the large (expanded) and small (collapsed) rows.
-            // The expanded row uses a large display style: allow 2 lines and shrink long titles
-            // to fit instead of cutting them off. The collapsed row stays on one line.
+            // The expanded row allows 2 lines, the collapsed row stays on one line.
             val isExpandedRow = LocalTextStyle.current.fontSize >= ExpandedTitleMinFontSize
-            Text(
+            if (uiState.isLoading && title.isEmpty()) {
+                Spacer(
+                    modifier = Modifier
+                        .size(width = TitlePlaceholderWidth, height = TitlePlaceholderHeight)
+                        .defaultPlaceholder(visible = true)
+                )
+            } else Text(
                 text = title,
                 maxLines = if (isExpandedRow) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
@@ -203,7 +230,7 @@ fun MediaDetailsTopAppBar(
                 )
             }
         } else null,
-        expandedHeight = if (!altTitle.isNullOrBlank()) ExpandedHeightWithSubtitle
+        expandedHeight = extraTextHeight + if (hasSubtitle) ExpandedHeightWithSubtitle
         else ExpandedHeightWithoutSubtitle,
         navigationIcon = {
             IconButton(onClick = navigateBack) {
@@ -254,8 +281,9 @@ fun MediaDetailsTopAppBar(
                     )
                 }
             }
-            // At most 3 icons in the bar (M3): View on MAL and Share live in the overflow menu
-            Box {
+            // At most 3 icons in the bar (M3): View on MAL and Share live in the overflow menu.
+            // Both need the loaded details
+            if (details != null) Box {
                 IconButton(onClick = { showOverflowMenu = true }) {
                     Icon(
                         imageVector = Icons.Rounded.MoreVert,

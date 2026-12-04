@@ -8,7 +8,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -133,8 +132,9 @@ fun DetailsRelated(
             val filtered = if (selectedCategory == null) others
             else others.filter { it.relation == selectedCategory }
 
+            // Reset by the filter pills, not by an effect: an effect would also run (and
+            // collapse the list) every time the section scrolls back into view
             var showAll by rememberSaveable { mutableStateOf(false) }
-            LaunchedEffect(selectedCategory) { showAll = false }
             val displayItems = if (showAll || filtered.size <= 5) filtered else filtered.take(5)
 
             DetailsSectionCard(contentPadding = PaddingValues(vertical = Spacing12)) {
@@ -146,7 +146,12 @@ fun DetailsRelated(
                         DetailsFilterPill(
                             text = category ?: stringResource(R.string.all),
                             selected = selectedCategory == category,
-                            onClick = { selectedCategory = category },
+                            onClick = {
+                                if (selectedCategory != category) {
+                                    selectedCategory = category
+                                    showAll = false
+                                }
+                            },
                             selectedIcon = Icons.Rounded.Check,
                         )
                     }
