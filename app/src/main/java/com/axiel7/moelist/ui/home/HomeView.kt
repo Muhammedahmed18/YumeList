@@ -187,6 +187,16 @@ fun HomeView(
 
     BackHandler(enabled = expanded) { collapse() }
 
+    // A closed search starts blank next time, however it was closed. Waits for the collapse to
+    // finish; opening a result's details doesn't close search, so the text survives that.
+    val fullyCollapsed = !expanded && searchBarState.currentValue == SearchBarValue.Collapsed
+    LaunchedEffect(fullyCollapsed) {
+        if (fullyCollapsed) {
+            textFieldState.clearText()
+            committedQuery = null
+        }
+    }
+
     val barColor by animateColorAsState(
         targetValue = if (expanded) MaterialTheme.colorScheme.surfaceContainerHighest
         else MaterialTheme.colorScheme.surfaceContainerHigh,
