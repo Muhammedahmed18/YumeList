@@ -108,10 +108,28 @@ import com.axiel7.moelist.ui.icons.rounded.Close
 import com.axiel7.moelist.ui.icons.rounded.Search
 import com.axiel7.moelist.ui.search.SearchViewContent
 import com.axiel7.moelist.ui.search.SearchViewModel
+import com.axiel7.moelist.ui.theme.MinTouchTarget
+import com.axiel7.moelist.ui.theme.ScreenPadding
+import com.axiel7.moelist.ui.theme.Spacing20
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.utils.SeasonCalendar
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+
+// Today section states
+private val LoginSectionMinHeight = 120.dp
+private val SectionStateHeight = 140.dp
+private val PromptIconContainerSize = 40.dp
+private val PromptIconSize = 22.dp
+
+// Shortcut tiles
+private val TileMinHeight = 72.dp
+private val TileIconContainerSize = 44.dp
+private val TileIconSize = 22.dp
 
 @Composable
 fun HomeView(
@@ -189,9 +207,9 @@ fun HomeView(
                 .statusBarsPadding()
                 // End is 4dp tighter (and the gap below 4dp smaller) because the avatar's 48dp
                 // touch area has 4dp of invisible padding: the visible spacing is unchanged
-                .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = Spacing16, end = Spacing12, top = Spacing8, bottom = Spacing8),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(Spacing8),
         ) {
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,
@@ -250,10 +268,10 @@ fun HomeView(
                         error = painterResource(R.drawable.ic_round_account_circle_24),
                         // 40dp avatar inside a 48dp circular touch target
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(MinTouchTarget)
                             .clip(CircleShape)
                             .clickable(onClick = onAccountClick)
-                            .padding(4.dp)
+                            .padding(Spacing4)
                             .clip(CircleShape)
                     )
                 } else {
@@ -263,10 +281,10 @@ fun HomeView(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         // 40dp avatar inside a 48dp circular touch target
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(MinTouchTarget)
                             .clip(CircleShape)
                             .clickable(onClick = onAccountClick)
-                            .padding(4.dp)
+                            .padding(Spacing4)
                             .clip(CircleShape)
                     )
                 }
@@ -411,7 +429,7 @@ private fun HomeViewContent(
     // verticalScroll built everything up front)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 16.dp),
+        contentPadding = PaddingValues(bottom = Spacing16),
     ) {
         item(key = "title", contentType = "title") {
             Text(
@@ -419,21 +437,26 @@ private fun HomeViewContent(
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp)
+                modifier = Modifier.padding(
+                    start = ScreenPadding,
+                    end = ScreenPadding,
+                    top = Spacing4,
+                    bottom = Spacing12,
+                )
             )
         }
 
         item(key = "shortcuts", contentType = "shortcuts") {
             Column(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.padding(horizontal = ScreenPadding),
+                verticalArrangement = Arrangement.spacedBy(Spacing8)
             ) {
                 Row(
                     // Tiles in a row share the taller one's height when a large font wraps text
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing8)
                 ) {
                     HomeNavTile(
                         title = stringResource(R.string.anime_ranking),
@@ -465,7 +488,7 @@ private fun HomeViewContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing8)
                 ) {
                     HomeNavTile(
                         title = stringResource(R.string.calendar),
@@ -499,7 +522,7 @@ private fun HomeViewContent(
             SectionHeader(
                 title = stringResource(R.string.today),
                 onSeeAll = dropUnlessResumed { navActionManager.toCalendar() },
-                modifier = Modifier.padding(top = 12.dp)
+                modifier = Modifier.padding(top = Spacing12)
             )
         }
 
@@ -528,16 +551,16 @@ private fun HomeViewContent(
                         onClick = dropUnlessResumed { navActionManager.toLogin() },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 120.dp)
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .heightIn(min = LoginSectionMinHeight)
+                            .padding(horizontal = ScreenPadding, vertical = Spacing4)
                     )
 
-                    TodaySectionState.ERROR -> SectionError(height = 140.dp)
+                    TodaySectionState.ERROR -> SectionError(height = SectionStateHeight)
 
                     TodaySectionState.EMPTY -> EmptyState(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 140.dp),
+                            .heightIn(min = SectionStateHeight),
                         icon = Icons.Outlined.EventBusy,
                         title = stringResource(R.string.nothing_airing_today),
                         description = stringResource(R.string.nothing_airing_today_desc),
@@ -568,7 +591,7 @@ private fun HomeViewContent(
             SectionHeader(
                 title = stringResource(R.string.this_season),
                 onSeeAll = dropUnlessResumed { navActionManager.toSeasonChart() },
-                modifier = Modifier.padding(top = 8.dp)
+                modifier = Modifier.padding(top = Spacing8)
             )
         }
 
@@ -593,9 +616,9 @@ private fun HomeViewContent(
                         .fillMaxWidth()
                         .height(MEDIA_ITEM_VERTICAL_HEIGHT.dp),
                     state = seasonalListState,
-                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    contentPadding = PaddingValues(horizontal = ScreenPadding),
                     flingBehavior = rememberSnapFlingBehavior(lazyListState = seasonalListState),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing12)
                 ) {
                     items(
                         items = uiState.seasonalAnimes,
@@ -644,7 +667,7 @@ private fun HomeViewContent(
                         }
                     ),
                     onSeeAll = dropUnlessResumed { navActionManager.toRecommendations(MediaType.ANIME) },
-                    modifier = Modifier.padding(top = 8.dp)
+                    modifier = Modifier.padding(top = Spacing8)
                 )
             }
 
@@ -692,7 +715,7 @@ private fun ForYouSection(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
-                    .padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+                    .padding(start = ScreenPadding, end = ScreenPadding, bottom = Spacing8)
                     .then(
                         if (result.kind == ForYouResult.Kind.POPULAR) {
                             Modifier.clickable { navActionManager.toLogin() }
@@ -707,9 +730,9 @@ private fun ForYouSection(
                     .fillMaxWidth()
                     .height(RECOMMENDATION_ROW_HEIGHT.dp),
                 state = forYouListState,
-                contentPadding = PaddingValues(horizontal = 16.dp),
+                contentPadding = PaddingValues(horizontal = ScreenPadding),
                 flingBehavior = rememberSnapFlingBehavior(lazyListState = forYouListState),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(Spacing12)
             ) {
                 items(
                     items = picks,
@@ -763,8 +786,8 @@ private fun ForYouSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(MEDIA_ITEM_VERTICAL_HEIGHT.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(horizontal = ScreenPadding),
+                horizontalArrangement = Arrangement.spacedBy(Spacing12),
                 userScrollEnabled = false,
             ) {
                 items(5, contentType = { "placeholder" }) {
@@ -802,7 +825,7 @@ private fun HomeNavTile(
         onClick = onClick,
         // Minimum, not fixed: two lines of text must not clip at large font sizes
         modifier = modifier
-            .heightIn(min = 72.dp)
+            .heightIn(min = TileMinHeight)
             .fillMaxHeight(),
         shape = RoundedCornerShape(corner),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -811,13 +834,13 @@ private fun HomeNavTile(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+                .padding(horizontal = Spacing12, vertical = Spacing12),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(Spacing12)
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(TileIconContainerSize)
                     .clip(iconShape)
                     .background(iconContainerColor),
                 contentAlignment = Alignment.Center
@@ -826,7 +849,7 @@ private fun HomeNavTile(
                     imageVector = icon,
                     contentDescription = null,
                     tint = iconContentColor,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(TileIconSize)
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -864,7 +887,7 @@ private fun SectionHeader(
         modifier = modifier
             .fillMaxWidth()
             // 16dp: same start as the rows below and the other screens' sections
-            .padding(start = 16.dp, end = 8.dp),
+            .padding(start = Spacing16, end = Spacing8),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -893,21 +916,21 @@ private fun LoginPrompt(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = Spacing20),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(Spacing16)
         ) {
             Surface(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(PromptIconContainerSize)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Rounded.AccountCircle,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(PromptIconSize)
                     )
                 }
             }

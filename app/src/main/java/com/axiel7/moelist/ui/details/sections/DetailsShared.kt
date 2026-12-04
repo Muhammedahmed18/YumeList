@@ -37,24 +37,47 @@ import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.MediaStatus
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.KeyboardArrowDown
+import com.axiel7.moelist.ui.theme.IconSizeCompact
+import com.axiel7.moelist.ui.theme.IconSizeSmall
+import com.axiel7.moelist.ui.theme.SectionSpacing
+import com.axiel7.moelist.ui.theme.CardPadding
+import com.axiel7.moelist.ui.theme.ScreenPadding
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing10
+import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Motion
 import androidx.compose.foundation.shape.CornerSize
 import com.axiel7.moelist.ui.theme.ConnectedGap
 import com.axiel7.moelist.ui.theme.ConnectedInnerCorner
 import com.axiel7.moelist.ui.theme.connectedRowShape
 
+private val ExpandButtonMinHeight = 36.dp
+
+// Filter, information and connected pills
+private val FilterPillMinHeight = 32.dp
+private val FilterPillHorizontalPadding = 14.dp
+private val PillHorizontalPadding = 14.dp
+private val PillVerticalPadding = 7.dp
+private val PillIconSize = 14.dp
+private val ConnectedPillMinHeight = 30.dp
+
 /*
  * Small helpers shared by the media details sections.
  */
 
 /** Horizontal margin of every details section. */
-internal val DetailsHorizontalPadding: Dp = 16.dp
+internal val DetailsHorizontalPadding: Dp = ScreenPadding
 
 /** Corner radius of the details section cards (M3 Large). */
 internal val DetailsCardCorner: Dp = 16.dp
 
 /** Inner padding of every details section card. */
-internal val DetailsCardPadding: Dp = 16.dp
+internal val DetailsCardPadding: Dp = CardPadding
+
+/** Coloured dot in front of a status label. */
+internal val DetailsStatusDotSize = 8.dp
 
 /** Gap between connected tiles (same as the M3 Expressive connected button group). */
 internal val DetailsTileGap: Dp = ConnectedGap
@@ -95,8 +118,8 @@ internal fun DetailsSectionTitle(
             .padding(
                 start = DetailsHorizontalPadding,
                 end = DetailsHorizontalPadding,
-                top = 20.dp,
-                bottom = 10.dp
+                top = SectionSpacing,
+                bottom = Spacing10
             )
             .semantics { heading() }
     )
@@ -147,20 +170,20 @@ internal fun DetailsExpandButton(
     FilledTonalButton(
         onClick = onClick,
         shapes = ButtonDefaults.shapes(),
-        contentPadding = PaddingValues(start = 16.dp, end = 12.dp),
-        modifier = modifier.heightIn(min = 36.dp),
+        contentPadding = PaddingValues(start = Spacing16, end = Spacing12),
+        modifier = modifier.heightIn(min = ExpandButtonMinHeight),
     ) {
         Text(
             text = if (expanded) stringResource(R.string.show_less)
             else stringResource(R.string.show_more),
             style = MaterialTheme.typography.labelLarge,
         )
-        Spacer(modifier = Modifier.size(4.dp))
+        Spacer(modifier = Modifier.size(Spacing4))
         Icon(
             imageVector = Icons.Rounded.KeyboardArrowDown,
             contentDescription = null,
             modifier = Modifier
-                .size(18.dp)
+                .size(IconSizeCompact)
                 .graphicsLayer { rotationZ = arrowRotation }
         )
     }
@@ -191,16 +214,16 @@ internal fun DetailsFilterPill(
         Row(
             modifier = Modifier
                 // Minimum, not fixed, so the label doesn't clip at large font sizes
-                .heightIn(min = 32.dp)
-                .padding(start = if (selected && selectedIcon != null) 10.dp else 14.dp, end = 14.dp),
+                .heightIn(min = FilterPillMinHeight)
+                .padding(start = if (selected && selectedIcon != null) Spacing10 else FilterPillHorizontalPadding, end = FilterPillHorizontalPadding),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(Spacing6)
         ) {
             if (selected && selectedIcon != null) {
                 Icon(
                     imageVector = selectedIcon,
                     contentDescription = null,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(IconSizeSmall)
                 )
             }
             Text(
@@ -247,15 +270,15 @@ internal fun DetailsPill(
         contentColor = contentColor,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = PillHorizontalPadding, vertical = PillVerticalPadding),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(Spacing6)
         ) {
             if (icon != null) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    modifier = Modifier.size(14.dp)
+                    modifier = Modifier.size(PillIconSize)
                 )
             }
             Text(
@@ -305,9 +328,9 @@ internal fun DetailsConnectedPills(
             ) {
                 Row(
                     modifier = Modifier.padding(
-                        start = if (index == 0) 12.dp else 10.dp,
-                        end = if (index == last) 12.dp else 10.dp
-                    ).heightIn(min = 30.dp),
+                        start = if (index == 0) Spacing12 else Spacing10,
+                        end = if (index == last) Spacing12 else Spacing10
+                    ).heightIn(min = ConnectedPillMinHeight),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(

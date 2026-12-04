@@ -32,9 +32,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.base.Localizable
+import com.axiel7.moelist.ui.theme.Spacing24
+import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.utils.ContextExtensions.openAction
 import com.axiel7.moelist.utils.StringExtensions.buildQueryFromThemeText
+
+private val ServiceIconSize = 32.dp
 
 private enum class MusicStreaming(
     val searchUrl: String,
@@ -81,11 +85,11 @@ fun MusicStreamingSheet(
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 24.dp + bottomPadding)
+                .padding(bottom = Spacing24 + bottomPadding)
         ) {
             Text(
                 text = stringResource(R.string.music_themes),
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                modifier = Modifier.padding(horizontal = Spacing24, vertical = Spacing16),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -103,7 +107,7 @@ fun MusicStreamingSheet(
                         Icon(
                             painter = painterResource(service.icon),
                             contentDescription = service.localized(),
-                            modifier = Modifier.size(32.dp),
+                            modifier = Modifier.size(ServiceIconSize),
                             tint = Color.Unspecified
                         )
                     },
@@ -117,7 +121,7 @@ fun MusicStreamingSheet(
                 )
                 if (index < MusicStreaming.entries.lastIndex) {
                     HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 24.dp),
+                        modifier = Modifier.padding(horizontal = Spacing24),
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
                     )
                 }

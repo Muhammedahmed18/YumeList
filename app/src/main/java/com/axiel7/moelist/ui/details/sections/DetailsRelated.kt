@@ -16,7 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.MediaType
@@ -29,6 +28,8 @@ import com.axiel7.moelist.ui.composables.posterSharedKey
 import com.axiel7.moelist.ui.details.MediaDetailsUiState
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Check
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing8
 
 /**
  * Normalized UI model so the RelatedAnime and RelatedManga types (which do not share a
@@ -92,10 +93,10 @@ fun DetailsRelated(
 
         if (showTimeline && timeline.isNotEmpty()) {
             DetailsSectionTitle(text = stringResource(R.string.franchise_timeline))
-            DetailsSectionCard(contentPadding = PaddingValues(vertical = 12.dp)) {
+            DetailsSectionCard(contentPadding = PaddingValues(vertical = Spacing12)) {
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    contentPadding = PaddingValues(horizontal = Spacing12),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing12)
                 ) {
                     items(
                         items = timeline,
@@ -136,10 +137,10 @@ fun DetailsRelated(
             LaunchedEffect(selectedCategory) { showAll = false }
             val displayItems = if (showAll || filtered.size <= 5) filtered else filtered.take(5)
 
-            DetailsSectionCard(contentPadding = PaddingValues(vertical = 12.dp)) {
+            DetailsSectionCard(contentPadding = PaddingValues(vertical = Spacing12)) {
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(horizontal = Spacing12),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing8),
                 ) {
                     items(categories) { category ->
                         DetailsFilterPill(
@@ -152,9 +153,9 @@ fun DetailsRelated(
                 }
 
                 LazyRow(
-                    modifier = Modifier.padding(top = 12.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.padding(top = Spacing12),
+                    contentPadding = PaddingValues(horizontal = Spacing12),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing12)
                 ) {
                     items(
                         items = displayItems,
@@ -184,7 +185,7 @@ fun DetailsRelated(
                         onClick = { showAll = !showAll },
                         modifier = Modifier
                             .align(Alignment.CenterHorizontally)
-                            .padding(top = 8.dp)
+                            .padding(top = Spacing8)
                     )
                 }
             }

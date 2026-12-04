@@ -29,9 +29,13 @@ import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.composables.defaultPlaceholder
 import com.axiel7.moelist.ui.composables.media.MediaItemVertical
 import com.axiel7.moelist.ui.details.MediaDetailsUiState
+import com.axiel7.moelist.ui.theme.MinTouchTarget
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.ShapePoster
 import com.axiel7.moelist.utils.CHARACTER_URL
 import com.axiel7.moelist.utils.ContextExtensions.openLink
+import com.axiel7.moelist.ui.theme.BadgeVerticalPadding
 
 /**
  * Characters row (anime only), in a rounded section card. Characters load on demand unless the "load characters"
@@ -47,10 +51,10 @@ fun DetailsCharacters(
     Column(modifier = modifier) {
         DetailsSectionTitle(text = stringResource(R.string.characters))
         if (uiState.characters.isNotEmpty() || uiState.isLoadingCharacters) {
-            DetailsSectionCard(contentPadding = PaddingValues(vertical = 12.dp)) {
+            DetailsSectionCard(contentPadding = PaddingValues(vertical = Spacing12)) {
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    contentPadding = PaddingValues(horizontal = Spacing12),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing12)
                 ) {
                     items(
                         items = uiState.characters,
@@ -85,7 +89,7 @@ fun DetailsCharacters(
                 modifier = Modifier
                     .padding(horizontal = DetailsHorizontalPadding)
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp),
+                    .heightIn(min = MinTouchTarget),
             ) {
                 Text(text = stringResource(R.string.view_characters))
             }
@@ -109,7 +113,7 @@ private fun CharacterRolePill(
         Text(
             text = role,
             style = MaterialTheme.typography.labelSmallEmphasized,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+            modifier = Modifier.padding(horizontal = Spacing8, vertical = BadgeVerticalPadding)
         )
     }
 }
@@ -132,7 +136,7 @@ private fun CharacterShimmerItem(
         Spacer(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(top = 8.dp, end = 8.dp)
+                .padding(top = Spacing8, end = Spacing8)
                 .size(width = 52.dp, height = 18.dp)
                 .clip(CircleShape)
                 .defaultPlaceholder(visible = true)

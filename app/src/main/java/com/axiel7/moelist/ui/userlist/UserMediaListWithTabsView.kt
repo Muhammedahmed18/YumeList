@@ -66,6 +66,12 @@ import com.axiel7.moelist.ui.userlist.composables.UserMediaListControlBar
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
+import com.axiel7.moelist.ui.theme.IconSizeMedium
+import com.axiel7.moelist.ui.theme.Spacing32
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.ShapeLargeIncreased
 import com.axiel7.moelist.data.model.media.ListStatus
 
@@ -171,7 +177,7 @@ fun UserMediaListWithTabsView(
                             pagerState = pagerState,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 8.dp, bottom = 4.dp),
+                                .padding(top = Spacing8, bottom = Spacing4),
                         )
                     }
 
@@ -207,7 +213,7 @@ fun UserMediaListWithTabsView(
                         text = stringResource(R.string.status),
                         style = MaterialTheme.typography.titleMediumEmphasized,
                         color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 28.dp, vertical = 16.dp),
+                        modifier = Modifier.padding(horizontal = 28.dp, vertical = Spacing16),
                     )
                     tabRowItems.forEachIndexed { index, item ->
                         val isSelected = pagerState.currentPage == index
@@ -221,7 +227,7 @@ fun UserMediaListWithTabsView(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 4.dp)
+                                .padding(horizontal = Spacing12, vertical = Spacing4)
                                 .clip(ShapeLargeIncreased)
                                 .background(rowBg)
                                 // Radio semantics: TalkBack reads which status is selected
@@ -233,16 +239,16 @@ fun UserMediaListWithTabsView(
                                     scope.launch { pagerState.animateScrollToPage(index) }
                                     showStatusSheet = false
                                 }
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                                .padding(horizontal = Spacing16, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(Spacing16),
                         ) {
                             Icon(
                                 imageVector = item.value.icon,
                                 contentDescription = null,
                                 tint = if (isSelected) MaterialTheme.colorScheme.primary
                                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp),
+                                modifier = Modifier.size(IconSizeMedium),
                             )
                             Text(
                                 text = item.value.localized(),
@@ -257,12 +263,12 @@ fun UserMediaListWithTabsView(
                                     imageVector = Icons.Rounded.Check,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp),
+                                    modifier = Modifier.size(IconSizeMedium),
                                 )
                             }
                         }
                     }
-                    Spacer(Modifier.height(32.dp))
+                    Spacer(Modifier.height(Spacing32))
                 }
             }
 
@@ -309,7 +315,7 @@ fun UserMediaListWithTabsView(
                     uiState.isLoadingRandom -> {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
+                            contentPadding = PaddingValues(top = Spacing8, bottom = Spacing16),
                             userScrollEnabled = false
                         ) {
                             items(3) {
@@ -323,7 +329,7 @@ fun UserMediaListWithTabsView(
                             event = viewModel,
                             navActionManager = navActionManager,
                             isCompactScreen = isCompactScreen,
-                            contentPadding = PaddingValues(top = 8.dp),
+                            contentPadding = PaddingValues(top = Spacing8),
                             onShowEditSheet = { item ->
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 viewModel.onItemSelected(item)

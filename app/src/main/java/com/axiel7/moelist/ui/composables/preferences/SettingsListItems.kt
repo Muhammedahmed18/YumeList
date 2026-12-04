@@ -66,6 +66,14 @@ import com.axiel7.moelist.ui.icons.automirrored.rounded.KeyboardArrowRight
 import com.axiel7.moelist.ui.icons.rounded.Check
 import com.axiel7.moelist.ui.icons.rounded.CheckCircle
 import com.axiel7.moelist.ui.icons.rounded.Close
+import com.axiel7.moelist.ui.theme.ConnectedOuterCorner
+import com.axiel7.moelist.ui.theme.ConnectedInnerCorner
+import com.axiel7.moelist.ui.theme.IconSizeMedium
+import com.axiel7.moelist.ui.theme.IconSizeSmall
+import com.axiel7.moelist.ui.theme.SectionSpacing
+import com.axiel7.moelist.ui.theme.ScreenPadding
+import com.axiel7.moelist.ui.theme.Spacing24
+import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Motion
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ListItem
@@ -75,6 +83,14 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import com.axiel7.moelist.ui.theme.ReadingMaxWidth
 import com.axiel7.moelist.ui.theme.ShapeMedium
 import androidx.compose.material3.TopAppBar
+
+// Leading icon of a settings item
+private val SettingsIconContainerSize = 40.dp
+private val SettingsIconSize = 22.dp
+
+// Corners of a choice card
+private val ChoiceCardCorner = 16.dp
+private val ChoiceCardSelectedCorner = 28.dp
 
 /*
  * Shared M3 Expressive building blocks for the More, Settings and About screens.
@@ -170,8 +186,8 @@ fun SettingsScaffold(
                 .wrapContentWidth(Alignment.CenterHorizontally)
                 .widthIn(max = ReadingMaxWidth)
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(top = 8.dp, bottom = 24.dp)
+                .padding(horizontal = ScreenPadding)
+                .padding(top = Spacing8, bottom = Spacing24)
                 .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
             content = content,
         )
@@ -188,7 +204,12 @@ fun SettingsSectionHeader(
         text = text,
         style = MaterialTheme.typography.labelLargeEmphasized,
         color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
+        modifier = modifier.padding(
+            start = ScreenPadding,
+            end = ScreenPadding,
+            top = SectionSpacing,
+            bottom = Spacing8,
+        ),
     )
 }
 
@@ -275,7 +296,7 @@ fun SettingsIcon(
 ) {
     Box(
         modifier = modifier
-            .size(40.dp)
+            .size(SettingsIconContainerSize)
             .clip(shape)
             .background(containerColor),
         contentAlignment = Alignment.Center,
@@ -284,7 +305,7 @@ fun SettingsIcon(
             painter = painter,
             contentDescription = null,
             tint = contentColor,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(SettingsIconSize),
         )
     }
 }
@@ -321,7 +342,7 @@ fun SettingsNavItem(
                     imageVector = if (opensExternally) Icons.AutoMirrored.Rounded.OpenInNew
                     else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                     contentDescription = null,
-                    modifier = if (opensExternally) Modifier.size(20.dp) else Modifier,
+                    modifier = if (opensExternally) Modifier.size(IconSizeMedium) else Modifier,
                 )
             }
         } else {
@@ -394,10 +415,10 @@ fun SettingsInfoItem(
     val isLast = index == count - 1
     // Matches the segmented items: large outer corners, small inner ones
     val shape = RoundedCornerShape(
-        topStart = if (isFirst) InfoItemOuterCorner else InfoItemInnerCorner,
-        topEnd = if (isFirst) InfoItemOuterCorner else InfoItemInnerCorner,
-        bottomStart = if (isLast) InfoItemOuterCorner else InfoItemInnerCorner,
-        bottomEnd = if (isLast) InfoItemOuterCorner else InfoItemInnerCorner,
+        topStart = if (isFirst) ConnectedOuterCorner else ConnectedInnerCorner,
+        topEnd = if (isFirst) ConnectedOuterCorner else ConnectedInnerCorner,
+        bottomStart = if (isLast) ConnectedOuterCorner else ConnectedInnerCorner,
+        bottomEnd = if (isLast) ConnectedOuterCorner else ConnectedInnerCorner,
     )
     ListItem(
         headlineContent = { Text(text = title) },
@@ -406,9 +427,6 @@ fun SettingsInfoItem(
         modifier = modifier.clip(shape),
     )
 }
-
-private val InfoItemOuterCorner = 16.dp
-private val InfoItemInnerCorner = 4.dp
 
 /**
  * A grouped item with a switch. The whole row toggles (with switch semantics), and the switch
@@ -567,7 +585,7 @@ fun SettingsChoiceCard(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val corner by animateDpAsState(
-        targetValue = if (selected) 28.dp else 16.dp,
+        targetValue = if (selected) ChoiceCardSelectedCorner else ChoiceCardCorner,
         animationSpec = Motion.fastSpatial(),
         label = "choiceCorner",
     )
@@ -592,7 +610,7 @@ fun SettingsChoiceCard(
                 visible = selected,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(8.dp),
+                    .padding(Spacing8),
                 enter = scaleIn(animationSpec = Motion.fastSpatial()) + fadeIn(Motion.fastEffects()),
                 exit = scaleOut(animationSpec = Motion.fastSpatial()) + fadeOut(Motion.fastEffects()),
             ) {
@@ -600,7 +618,7 @@ fun SettingsChoiceCard(
                     imageVector = Icons.Rounded.CheckCircle,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(IconSizeSmall),
                 )
             }
         }

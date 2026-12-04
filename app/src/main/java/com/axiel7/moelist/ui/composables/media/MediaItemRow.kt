@@ -28,6 +28,13 @@ import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.ui.composables.TextIconHorizontal
 import com.axiel7.moelist.ui.composables.score.MyScoreBadge
 import com.axiel7.moelist.ui.composables.skeleton
+import com.axiel7.moelist.ui.theme.IconSizeSmall
+import com.axiel7.moelist.ui.theme.ScreenPadding
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.ShapeCard
 import com.axiel7.moelist.ui.theme.ShapeChip
@@ -64,7 +71,7 @@ fun MediaItemRow(
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .padding(horizontal = ScreenPadding, vertical = Spacing6)
     ) {
         Row(modifier = Modifier.height(MEDIA_POSTER_SMALL_HEIGHT.dp)) {
             Box(
@@ -84,22 +91,22 @@ fun MediaItemRow(
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopStart)
-                            .padding(8.dp)
+                            .padding(Spacing8)
                     ) { topBadge() }
                 }
                 MyScoreBadge(
                     score = personalScore,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(8.dp)
+                        .padding(Spacing8)
                 )
             }
 
             Column(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+                    .padding(horizontal = Spacing16, vertical = Spacing12),
+                verticalArrangement = Arrangement.spacedBy(Spacing8, Alignment.CenterVertically)
             ) {
                 Text(
                     text = title,
@@ -111,8 +118,8 @@ fun MediaItemRow(
 
                 if (tags.isNotEmpty()) {
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing6),
+                        verticalArrangement = Arrangement.spacedBy(Spacing6),
                         maxLines = 1,
                     ) {
                         tags.forEach { MetaTag(text = it) }
@@ -121,8 +128,8 @@ fun MediaItemRow(
 
                 if (meanScore != null || members != null || status != null) {
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing12),
+                        verticalArrangement = Arrangement.spacedBy(Spacing4),
                         itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (meanScore != null) {
@@ -131,7 +138,7 @@ fun MediaItemRow(
                                 icon = R.drawable.ic_round_details_star_24,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodySmall,
-                                iconSize = 16.dp
+                                iconSize = IconSizeSmall
                             )
                         }
                         if (members != null) {
@@ -140,7 +147,7 @@ fun MediaItemRow(
                                 icon = R.drawable.ic_round_group_24,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodySmall,
-                                iconSize = 16.dp
+                                iconSize = IconSizeSmall
                             )
                         }
                         if (status != null) {
@@ -163,7 +170,7 @@ fun MediaItemRowPlaceholder() {
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .padding(horizontal = ScreenPadding, vertical = Spacing6)
     ) {
         Row(modifier = Modifier.height(MEDIA_POSTER_SMALL_HEIGHT.dp)) {
             Box(
@@ -175,12 +182,12 @@ fun MediaItemRowPlaceholder() {
             Column(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+                    .padding(horizontal = Spacing16, vertical = Spacing12),
+                verticalArrangement = Arrangement.spacedBy(Spacing8, Alignment.CenterVertically)
             ) {
                 Bar(width = 180, height = 16)
                 Bar(width = 120, height = 16)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing6)) {
                     repeat(3) { Bar(width = 48, height = 20, chip = true) }
                 }
                 Bar(width = 90, height = 14)

@@ -23,6 +23,12 @@ import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_SMALL_HEIGHT
 import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_SMALL_WIDTH
 import com.axiel7.moelist.ui.composables.skeleton
+import com.axiel7.moelist.ui.theme.BorderThin
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing4
+import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.ShapeLarge
 import com.axiel7.moelist.ui.theme.ShapeExtraSmall
 
@@ -39,17 +45,17 @@ fun MediaListItemShimmer() {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .padding(horizontal = Spacing12, vertical = Spacing4),
         shape = ShapeLarge,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(BorderThin, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
             modifier = Modifier
-                .padding(8.dp)
+                .padding(Spacing8)
                 .height(MEDIA_POSTER_SMALL_HEIGHT.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -65,14 +71,14 @@ fun MediaListItemShimmer() {
             Column(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .padding(start = 12.dp, end = 4.dp),
+                    .padding(start = Spacing12, end = Spacing4),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
                     // Title Shimmer
                     Box(
                         modifier = Modifier
-                            .padding(top = 4.dp)
+                            .padding(top = Spacing4)
                             .fillMaxWidth(0.7f)
                             .height(20.dp)
                             .clip(ShapeExtraSmall)
@@ -81,7 +87,7 @@ fun MediaListItemShimmer() {
                     // Format Shimmer
                     Box(
                         modifier = Modifier
-                            .padding(top = 8.dp)
+                            .padding(top = Spacing8)
                             .fillMaxWidth(0.3f)
                             .height(14.dp)
                             .clip(ShapeExtraSmall)
@@ -93,7 +99,7 @@ fun MediaListItemShimmer() {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 6.dp),
+                            .padding(bottom = Spacing6),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.Bottom
                     ) {
@@ -120,7 +126,7 @@ fun MediaListItemShimmer() {
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(8.dp)
-                            .padding(bottom = 2.dp)
+                            .padding(bottom = Spacing2)
                             .clip(CircleShape)
                             .shimmerEffect()
                     )

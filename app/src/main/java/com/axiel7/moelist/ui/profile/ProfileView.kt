@@ -92,6 +92,19 @@ import com.axiel7.moelist.ui.icons.rounded.MoreVert
 import com.axiel7.moelist.ui.icons.rounded.Movie
 import com.axiel7.moelist.ui.icons.rounded.Share
 import com.axiel7.moelist.ui.profile.composables.ProfileStatusCards
+import com.axiel7.moelist.ui.theme.MinTouchTarget
+import com.axiel7.moelist.ui.theme.IconSizeMedium
+import com.axiel7.moelist.ui.theme.IconSizeCompact
+import com.axiel7.moelist.ui.theme.ContentMaxWidth
+import com.axiel7.moelist.ui.theme.ScreenPadding
+import com.axiel7.moelist.ui.theme.Spacing32
+import com.axiel7.moelist.ui.theme.Spacing24
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing4
+import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.TwoPaneMaxWidth
@@ -119,11 +132,11 @@ fun ProfileView(
 /** Landscape / wide and short screens: identity on the left, tabs and cards on the right. */
 private val TwoPaneMinWidth = 560.dp
 
-/** Widest the single-column content gets (tablets in portrait). */
-private val ContentMaxWidth = 600.dp
-
 /** How far the page has to scroll before the name moves into the top bar (large fonts only). */
 private val TitleRevealOffset = 120.dp
+
+/** Widest the row of profile facts spreads, so its items stay close on large screens. */
+private val InfoRowMaxWidth = 480.dp
 
 /** Above this font scale the layout uses its smallest sizes and is allowed to scroll. */
 private const val LargeFontScale = 1.3f
@@ -293,7 +306,7 @@ private fun ProfileViewContent(
                     twoPane = twoPane,
                     largeFont = fontScale > LargeFontScale,
                 )
-                val horizontalPadding = if (maxWidth >= 600.dp) 32.dp else 16.dp
+                val horizontalPadding = if (maxWidth >= 600.dp) Spacing32 else ScreenPadding
 
                 val identity: @Composable (Modifier) -> Unit = { modifier ->
                     ProfileIdentity(
@@ -334,7 +347,7 @@ private fun ProfileViewContent(
                         .verticalScroll(scrollState)
                         .heightIn(min = viewportHeight)
                         .padding(horizontal = horizontalPadding)
-                        .padding(top = 8.dp, bottom = bottomPadding + 16.dp),
+                        .padding(top = Spacing8, bottom = bottomPadding + Spacing16),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     if (twoPane) {
@@ -344,7 +357,7 @@ private fun ProfileViewContent(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .widthIn(max = TwoPaneMaxWidth),
-                            horizontalArrangement = Arrangement.spacedBy(24.dp),
+                            horizontalArrangement = Arrangement.spacedBy(Spacing24),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             identity(Modifier.weight(0.4f))
@@ -359,7 +372,7 @@ private fun ProfileViewContent(
                                 .widthIn(max = ContentMaxWidth)
                         )
                         // 24dp minimum between identity and the tabs, more on tall screens
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(Spacing24))
                         Spacer(modifier = Modifier.weight(1f))
                         stats(
                             Modifier
@@ -391,7 +404,7 @@ private fun ProfileIdentity(
             size = avatarSize,
             onAvatarClick = onAvatarClick,
         )
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(Spacing12))
 
         val name = uiState.user?.name
         val isLoadingUser = uiState.user == null && uiState.isLoading
@@ -412,7 +425,7 @@ private fun ProfileIdentity(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(Spacing16))
         ProfileInfoRow(uiState = uiState, isLoading = isLoadingUser)
     }
 }
@@ -468,7 +481,7 @@ private fun ProfileInfoRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .widthIn(max = 480.dp),
+            .widthIn(max = InfoRowMaxWidth),
         horizontalArrangement = Arrangement.Center,
     ) {
         if (isLoading) {
@@ -476,7 +489,7 @@ private fun ProfileInfoRow(
                 Column(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(Spacing6)
                 ) {
                     Box(
                         modifier = Modifier
@@ -507,17 +520,17 @@ private fun ProfileInfoItem(
         // One TalkBack stop per item: "Lahore, Location"
         modifier = modifier
             .semantics(mergeDescendants = true) {}
-            .padding(horizontal = 4.dp),
+            .padding(horizontal = Spacing4),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+        verticalArrangement = Arrangement.spacedBy(Spacing2)
     ) {
         Icon(
             painter = info.icon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier
-                .padding(bottom = 2.dp)
-                .size(20.dp),
+                .padding(bottom = Spacing2)
+                .size(IconSizeMedium),
         )
         Text(
             text = info.value,
@@ -608,10 +621,10 @@ private fun ProfileStatsPager(
             totals = listOf(animeTotal, mangaTotal),
             onSelected = { index -> scope.launch { pagerState.animateScrollToPage(index) } }
         )
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(Spacing16))
         HorizontalPager(
             state = pagerState,
-            pageSpacing = 16.dp,
+            pageSpacing = Spacing16,
             verticalAlignment = Alignment.Top,
             modifier = Modifier.fillMaxWidth()
         ) { page ->
@@ -654,17 +667,17 @@ private fun StatsTypeButtonGroup(
                 else ButtonGroupDefaults.connectedTrailingButtonShapes(),
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = MinTouchTarget)
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(IconSizeCompact)
                 )
-                Spacer(modifier = Modifier.size(8.dp))
+                Spacer(modifier = Modifier.size(Spacing8))
                 Text(text = label, fontWeight = FontWeight.Bold, maxLines = 1)
                 totals[index]?.let { total ->
-                    Spacer(modifier = Modifier.size(6.dp))
+                    Spacer(modifier = Modifier.size(Spacing6))
                     Text(
                         text = total.toString(),
                         style = MaterialTheme.typography.labelLarge,

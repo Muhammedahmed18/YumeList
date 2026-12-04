@@ -57,9 +57,18 @@ import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Check
 import com.axiel7.moelist.ui.icons.rounded.Info
 import com.axiel7.moelist.ui.icons.rounded.PriorityHigh
+import com.axiel7.moelist.ui.theme.ContentMaxWidth
+import com.axiel7.moelist.ui.theme.IconSizeCompact
+import com.axiel7.moelist.ui.theme.ScreenPadding
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.Motion
 import kotlinx.coroutines.delay
 import com.axiel7.moelist.ui.theme.ShapeLargeIncreased
+
+private val TypeBadgeSize = 28.dp
 
 /*
  * The app's one snackbar.
@@ -258,8 +267,8 @@ fun AppSnackbar(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .widthIn(max = 600.dp)
+            .padding(horizontal = ScreenPadding, vertical = Spacing8)
+            .widthIn(max = ContentMaxWidth)
             .semantics {
                 liveRegion = LiveRegionMode.Polite
                 dismiss {
@@ -274,13 +283,13 @@ fun AppSnackbar(
     ) {
         Row(
             modifier = Modifier.padding(
-                start = 12.dp,
-                end = if (data.visuals.actionLabel != null) 8.dp else 16.dp,
-                top = 8.dp,
-                bottom = 8.dp
+                start = Spacing12,
+                end = if (data.visuals.actionLabel != null) Spacing8 else Spacing16,
+                top = Spacing8,
+                bottom = Spacing8
             ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(Spacing12)
         ) {
             TypeBadge(icon = badgeIcon, container = badgeContainer, content = badgeContent)
             Text(
@@ -291,7 +300,7 @@ fun AppSnackbar(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(vertical = 6.dp)
+                    .padding(vertical = Spacing6)
             )
             data.visuals.actionLabel?.let { label ->
                 TextButton(
@@ -310,7 +319,7 @@ fun AppSnackbar(
 private fun TypeBadge(icon: ImageVector, container: Color, content: Color) {
     Box(
         modifier = Modifier
-            .size(28.dp)
+            .size(TypeBadgeSize)
             .clip(CircleShape)
             .background(container),
         contentAlignment = Alignment.Center
@@ -319,7 +328,7 @@ private fun TypeBadge(icon: ImageVector, container: Color, content: Color) {
             imageVector = icon,
             contentDescription = null,
             tint = content,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(IconSizeCompact)
         )
     }
 }

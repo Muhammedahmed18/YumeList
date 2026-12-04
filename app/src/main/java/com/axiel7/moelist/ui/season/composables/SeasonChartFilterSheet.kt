@@ -45,6 +45,9 @@ import com.axiel7.moelist.ui.icons.rounded.RestartAlt
 import com.axiel7.moelist.ui.icons.rounded.Star
 import com.axiel7.moelist.ui.season.SeasonChartEvent
 import com.axiel7.moelist.ui.season.SeasonChartUiState
+import com.axiel7.moelist.ui.theme.ButtonHeightLarge
+import com.axiel7.moelist.ui.theme.MinTouchTarget
+import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.MoeListTheme
 
 private val DefaultSort = MediaSort.ANIME_NUM_USERS
@@ -81,8 +84,8 @@ fun SeasonChartFilterSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 16.dp + bottomPadding)
+                .padding(horizontal = Spacing16)
+                .padding(bottom = Spacing16 + bottomPadding)
         ) {
             SheetHeader(
                 title = stringResource(R.string.filters),
@@ -142,12 +145,12 @@ fun SeasonChartFilterSheet(
                 shapes = ButtonDefaults.shapes(),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp),
-                contentPadding = ButtonDefaults.contentPaddingFor(56.dp)
+                    .heightIn(min = ButtonHeightLarge),
+                contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeightLarge)
             ) {
                 Text(
                     text = stringResource(R.string.apply),
-                    style = ButtonDefaults.textStyleFor(56.dp)
+                    style = ButtonDefaults.textStyleFor(ButtonHeightLarge)
                 )
             }
         }
@@ -188,7 +191,7 @@ private fun ConnectedChoice(
                 },
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = MinTouchTarget)
             ) {
                 Text(text = option.label, maxLines = 1)
             }

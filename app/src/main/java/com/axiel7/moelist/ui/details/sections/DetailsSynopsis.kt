@@ -25,11 +25,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.composables.defaultPlaceholder
 import com.axiel7.moelist.ui.details.MediaDetailsUiState
+import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.utils.ContextExtensions.copyToClipBoard
 
@@ -100,7 +100,7 @@ fun DetailsSynopsis(
                 onClick = { isExpanded = !isExpanded },
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
-                    .padding(top = 8.dp)
+                    .padding(top = Spacing8)
             )
         }
     }

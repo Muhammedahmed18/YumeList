@@ -40,7 +40,15 @@ import com.axiel7.moelist.ui.composables.media.PosterStatusBadge
 import com.axiel7.moelist.ui.composables.score.PosterScoreChip
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Schedule
+import com.axiel7.moelist.ui.theme.ScreenPadding
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.ShapePoster
+import com.axiel7.moelist.ui.theme.BadgeVerticalPadding
+
+private val AiringBadgeIconSize = 14.dp
 
 /** Height of the Today carousel. */
 val TodayCarouselHeight: Dp = 260.dp
@@ -80,8 +88,8 @@ fun TodayCarousel(
         modifier = modifier
             .fillMaxWidth()
             .height(TodayCarouselHeight),
-        itemSpacing = 8.dp,
-        contentPadding = PaddingValues(horizontal = 16.dp),
+        itemSpacing = Spacing8,
+        contentPadding = PaddingValues(horizontal = ScreenPadding),
     ) { index ->
         if (showSkeleton) {
             Box(
@@ -168,18 +176,18 @@ private fun CarouselItemScope.TodayCard(
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(8.dp)
+                    .padding(Spacing8)
                     .graphicsLayer { alpha = textAlpha() }
             ) {
                 Row(
-                    modifier = Modifier.padding(start = 6.dp, end = 8.dp, top = 3.dp, bottom = 3.dp),
+                    modifier = Modifier.padding(start = Spacing6, end = Spacing8, top = BadgeVerticalPadding, bottom = BadgeVerticalPadding),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing4)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Schedule,
                         contentDescription = null,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(AiringBadgeIconSize)
                     )
                     Text(
                         text = time,
@@ -196,7 +204,7 @@ private fun CarouselItemScope.TodayCard(
                 status = status,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(8.dp)
+                    .padding(Spacing8)
             )
         }
 
@@ -206,8 +214,8 @@ private fun CarouselItemScope.TodayCard(
                 .fillMaxWidth()
                 // Fade the text as the card shrinks (draw phase only)
                 .graphicsLayer { alpha = textAlpha() }
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+                .padding(Spacing12),
+            verticalArrangement = Arrangement.spacedBy(Spacing4)
         ) {
             // "Airing in 6h" on its own line above the title, at full card width. It used to
             // share one small pill with the clock time ("Airing in 6h (5:25 PM)"), which was cut

@@ -35,7 +35,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.SearchHistory
@@ -60,6 +59,11 @@ import com.axiel7.moelist.ui.icons.rounded.Close
 import com.axiel7.moelist.utils.DateUtils.parseDateAndLocalize
 import com.axiel7.moelist.utils.NumExtensions.toStringPositiveValueOrNull
 import com.axiel7.moelist.utils.NumExtensions.toStringPositiveValueOrUnknown
+import com.axiel7.moelist.ui.theme.IconSizeCompact
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MediaGridMinCellWidth
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -85,7 +89,7 @@ private fun SearchHistoryList(
                             onHistoryItemRemove(item)
                         }
                     )
-                    .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                    .padding(start = Spacing16, end = Spacing4, top = Spacing4, bottom = Spacing4),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
@@ -93,7 +97,7 @@ private fun SearchHistoryList(
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.width(Spacing16))
                 Text(
                     text = item.keyword,
                     style = MaterialTheme.typography.bodyLarge,
@@ -143,8 +147,8 @@ fun SearchViewContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp, horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(vertical = Spacing12, horizontal = Spacing16),
+            horizontalArrangement = Arrangement.spacedBy(Spacing8)
         ) {
             MediaType.entries.forEach {
                 FilterChip(
@@ -161,7 +165,7 @@ fun SearchViewContent(
                             Icon(
                                 painter = painterResource(R.drawable.round_check_24),
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(IconSizeCompact)
                             )
                         }
                     } else null,

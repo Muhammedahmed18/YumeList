@@ -54,8 +54,16 @@ import com.axiel7.moelist.ui.icons.automirrored.rounded.PlaylistAdd
 import com.axiel7.moelist.ui.icons.rounded.AutoAwesome
 import com.axiel7.moelist.ui.icons.rounded.Block
 import com.axiel7.moelist.ui.icons.rounded.Close
+import com.axiel7.moelist.ui.theme.ScreenPadding
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.ShapeCard
 import kotlinx.coroutines.launch
+
+private val ReasonIconSize = 12.dp
 
 /** Height of a Home / group row of [RecommendationPosterCard]s (poster, 2-line title, reason). */
 const val RECOMMENDATION_ROW_HEIGHT = 256
@@ -144,7 +152,7 @@ fun RecommendationReason(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing4),
         verticalAlignment = Alignment.Top,
     ) {
         Icon(
@@ -153,7 +161,7 @@ fun RecommendationReason(
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .padding(top = 1.dp)
-                .size(12.dp),
+                .size(ReasonIconSize),
         )
         Text(
             text = stringResource(R.string.because_you_liked, reason),
@@ -280,7 +288,7 @@ fun RecommendationListItem(
         ),
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .padding(horizontal = ScreenPadding, vertical = Spacing6)
     ) {
         Row(modifier = Modifier.height(MEDIA_POSTER_SMALL_HEIGHT.dp)) {
             Box(
@@ -300,7 +308,7 @@ fun RecommendationListItem(
                         status = status,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .padding(8.dp)
+                            .padding(Spacing8)
                     )
                 }
             }
@@ -309,8 +317,8 @@ fun RecommendationListItem(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .padding(start = 16.dp, top = 12.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
+                    .padding(start = Spacing16, top = Spacing12, bottom = Spacing12),
+                verticalArrangement = Arrangement.spacedBy(Spacing6, Alignment.CenterVertically)
             ) {
                 Text(
                     text = item.userPreferredTitle(),
@@ -320,7 +328,7 @@ fun RecommendationListItem(
                     maxLines = 2
                 )
                 item.reasonPreferredTitle()?.let { RecommendationReason(reason = it) }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing6)) {
                     item.mediaFormat?.let { MetaTag(text = it.localized()) }
                     val mean = item.mean
                     if (!hideScore && mean != null && mean > 0f) {
@@ -341,7 +349,7 @@ fun RecommendationListItem(
             Column(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .padding(vertical = 4.dp, horizontal = 4.dp),
+                    .padding(vertical = Spacing4, horizontal = Spacing4),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 IconButton(onClick = onNotInterested) {

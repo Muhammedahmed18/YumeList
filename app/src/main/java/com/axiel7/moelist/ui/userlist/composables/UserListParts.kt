@@ -49,6 +49,11 @@ import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Add
 import com.axiel7.moelist.ui.icons.rounded.Star
+import com.axiel7.moelist.ui.theme.ConnectedOuterCorner
+import com.axiel7.moelist.ui.theme.ConnectedInnerCorner
+import com.axiel7.moelist.ui.theme.IconSizeMedium
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.theme.ShapeSmall
 
@@ -60,14 +65,14 @@ import com.axiel7.moelist.ui.theme.ShapeSmall
 // Segmented list container
 // ---------------------------------------------------------------------------------------------
 
-/** Outer corners of a segmented group: M3 Expressive list container shape (Large, 16dp). */
-private val SegmentOuterCorner: Dp = 16.dp
-
-/** Inner corners between segments: M3 Expressive list item shape (ExtraSmall, 4dp). */
-private val SegmentInnerCorner: Dp = 4.dp
-
 /** Horizontal margin of the list items from the screen edge. */
-val ListSegmentHorizontalPadding: Dp = 12.dp
+val ListSegmentHorizontalPadding: Dp = Spacing12
+
+private val PlusOneIconButtonSize = 36.dp
+private val PlusOneButtonMinWidth = 72.dp
+
+/** Also reserved by list rows that have no +1 button, so every card keeps the same height. */
+internal val PlusOneButtonHeight = 36.dp
 
 /**
  * One row of an M3 Expressive *segmented* list: rows sit [ListItemDefaults.SegmentedGap] (2dp)
@@ -100,12 +105,12 @@ fun ListSegment(
 
     val cornerSpec = Motion.fastSpatial<Dp>()
     val topCorner by animateDpAsState(
-        targetValue = if (isFirst || isPressed) SegmentOuterCorner else SegmentInnerCorner,
+        targetValue = if (isFirst || isPressed) ConnectedOuterCorner else ConnectedInnerCorner,
         animationSpec = cornerSpec,
         label = "segmentTopCorner"
     )
     val bottomCorner by animateDpAsState(
-        targetValue = if (isLast || isPressed) SegmentOuterCorner else SegmentInnerCorner,
+        targetValue = if (isLast || isPressed) ConnectedOuterCorner else ConnectedInnerCorner,
         animationSpec = cornerSpec,
         label = "segmentBottomCorner"
     )
@@ -192,12 +197,12 @@ fun PlusOneIconButton(
             shape = IconButtonDefaults.smallRoundShape,
             pressedShape = IconButtonDefaults.smallPressedShape,
         ),
-        modifier = modifier.size(36.dp),
+        modifier = modifier.size(PlusOneIconButtonSize),
     ) {
         Icon(
             imageVector = Icons.Rounded.Add,
             contentDescription = stringResource(R.string.plus_one),
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(IconSizeMedium)
         )
     }
 }
@@ -212,9 +217,9 @@ fun PlusOneButton(
         onClick = onClick,
         shapes = ButtonDefaults.shapes(),
         modifier = modifier
-            .height(36.dp)
-            .widthIn(min = 72.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp),
+            .height(PlusOneButtonHeight)
+            .widthIn(min = PlusOneButtonMinWidth),
+        contentPadding = PaddingValues(horizontal = Spacing16),
     ) {
         Text(
             text = stringResource(R.string.plus_one),

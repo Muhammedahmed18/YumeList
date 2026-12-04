@@ -18,11 +18,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.axiel7.moelist.ui.theme.IconSizeMedium
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.ShapeMedium
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.automirrored.rounded.KeyboardArrowRight
+
+/** Container behind the icon of an About card. */
+internal val AboutIconContainerSize = 44.dp
+
+private val HighlightIconSize = 22.dp
 
 /**
  * One feature tile on the About screen: the icon in an M3 Expressive shape, a title and a short
@@ -45,13 +53,13 @@ fun AboutHighlightCard(
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(Spacing16),
+            verticalArrangement = Arrangement.spacedBy(Spacing8),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(AboutIconContainerSize)
                         .clip(shape)
                         .background(MaterialTheme.colorScheme.secondaryContainer),
                     contentAlignment = Alignment.Center,
@@ -59,7 +67,7 @@ fun AboutHighlightCard(
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(HighlightIconSize),
                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
                     )
                 }
@@ -68,7 +76,7 @@ fun AboutHighlightCard(
                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(IconSizeMedium),
                 )
             }
             Text(

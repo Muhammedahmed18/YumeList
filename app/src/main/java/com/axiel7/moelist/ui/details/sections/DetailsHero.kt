@@ -32,6 +32,11 @@ import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_BIG_HEIGHT
 import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_BIG_WIDTH
 import com.axiel7.moelist.ui.composables.media.MediaPoster
 import com.axiel7.moelist.ui.details.MediaDetailsUiState
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing10
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing4
+import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.ShapePoster
 
 /**
@@ -55,10 +60,10 @@ fun DetailsHero(
         modifier = modifier.padding(
             start = DetailsHorizontalPadding,
             end = DetailsHorizontalPadding,
-            top = 4.dp,
-            bottom = 16.dp
+            top = Spacing4,
+            bottom = Spacing16
         ),
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
+        horizontalArrangement = Arrangement.spacedBy(Spacing16)
     ) {
         MediaPoster(
             url = details?.mainPicture?.large ?: initialPosterUrl,
@@ -92,7 +97,7 @@ fun DetailsHero(
                 // At least the poster's height, but free to grow: with a large font or a long
                 // airing schedule the status button must not be pushed out and clipped
                 .heightIn(min = MEDIA_POSTER_BIG_HEIGHT.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(Spacing8)
         ) {
             // Quick facts: [ TV | 2026 ] on top, [ Episodes (12) ] below
             val formatAndYear = details?.mediaFormatWithYear()
@@ -158,17 +163,17 @@ private fun AiringStatusCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = Spacing10),
+            verticalArrangement = Arrangement.spacedBy(Spacing2)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(Spacing8)
             ) {
                 Surface(
                     shape = CircleShape,
                     color = statusColor,
-                    modifier = Modifier.size(8.dp)
+                    modifier = Modifier.size(DetailsStatusDotSize)
                 ) {}
                 Text(
                     text = status.localized(),

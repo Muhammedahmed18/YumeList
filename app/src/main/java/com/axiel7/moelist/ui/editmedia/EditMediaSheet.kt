@@ -106,6 +106,16 @@ import com.axiel7.moelist.ui.icons.rounded.Check
 import com.axiel7.moelist.ui.icons.rounded.Delete
 import com.axiel7.moelist.ui.icons.rounded.EventAvailable
 import com.axiel7.moelist.ui.icons.rounded.Remove
+import com.axiel7.moelist.ui.theme.ButtonHeightLarge
+import com.axiel7.moelist.ui.theme.IconSizeMedium
+import com.axiel7.moelist.ui.theme.IconSizeSmall
+import com.axiel7.moelist.ui.theme.SheetPadding
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing10
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.theme.ShapeExtraLarge
@@ -118,11 +128,12 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 import java.time.LocalDate
 
-/** Horizontal margin of the sheet's cards. */
-private val SheetPadding: Dp = 20.dp
+// Poster in the sheet header
+private val HeaderPosterWidth = 64.dp
+private val HeaderPosterHeight = 90.dp
 
-/** Height of the status buttons and the bottom action buttons. */
-private val ActionHeight: Dp = 56.dp
+/** Loading indicator that replaces the save button's content while saving. */
+private val SavingIndicatorSize = 32.dp
 
 /**
  * Edit / add a list entry.
@@ -255,7 +266,7 @@ private fun EditMediaSheetContent(
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = SheetPadding),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(Spacing12)
         ) {
             SheetHeader(uiState = uiState)
             StatusSection(uiState = uiState, event = event)
@@ -296,7 +307,7 @@ private fun SheetError(message: String) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = SheetPadding, top = 12.dp, end = SheetPadding)
+            .padding(start = SheetPadding, top = Spacing12, end = SheetPadding)
             // Read out by screen readers when it appears
             .semantics { liveRegion = LiveRegionMode.Polite },
         shape = ShapeMedium,
@@ -306,7 +317,7 @@ private fun SheetError(message: String) {
         Text(
             text = message,
             style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = Spacing16, vertical = Spacing12),
         )
     }
 }
@@ -320,19 +331,19 @@ private fun SheetHeader(uiState: EditMediaUiState) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(vertical = Spacing4),
+        horizontalArrangement = Arrangement.spacedBy(Spacing16),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // MediaPoster clips itself (ShapePoster)
         MediaPoster(
             url = uiState.mediaInfo?.mainPicture?.medium,
-            modifier = Modifier.size(width = 64.dp, height = 90.dp)
+            modifier = Modifier.size(width = HeaderPosterWidth, height = HeaderPosterHeight)
         )
 
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(Spacing6)
         ) {
             Text(
                 text = uiState.mediaInfo?.userPreferredTitle()
@@ -351,7 +362,7 @@ private fun SheetHeader(uiState: EditMediaUiState) {
                     Text(
                         text = format.localized(),
                         style = MaterialTheme.typography.labelMediumEmphasized,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = Spacing10, vertical = Spacing4)
                     )
                 }
             }
@@ -376,8 +387,8 @@ private fun SectionCard(
         shape = ShapeExtraLarge
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(Spacing16),
+            verticalArrangement = Arrangement.spacedBy(Spacing12)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -461,7 +472,7 @@ private fun StatusSection(
                     contentPadding = PaddingValues(0.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = ActionHeight)
+                        .heightIn(min = ButtonHeightLarge)
                 ) {
                     Icon(
                         imageVector = status.icon,
@@ -555,7 +566,7 @@ private fun ProgressSection(
                     shape = IconButtonDefaults.mediumRoundShape,
                     pressedShape = IconButtonDefaults.mediumPressedShape,
                 ),
-                modifier = Modifier.size(ActionHeight)
+                modifier = Modifier.size(ButtonHeightLarge)
             ) {
                 Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.minus_one))
             }
@@ -569,7 +580,7 @@ private fun ProgressSection(
                         role = Role.Button,
                         onClick = { showProgressInput = true }
                     )
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .padding(horizontal = Spacing16, vertical = Spacing4)
             ) {
                 RollingNumberText(
                     targetValue = current,
@@ -591,7 +602,7 @@ private fun ProgressSection(
                     shape = IconButtonDefaults.mediumRoundShape,
                     pressedShape = IconButtonDefaults.mediumPressedShape,
                 ),
-                modifier = Modifier.size(ActionHeight)
+                modifier = Modifier.size(ButtonHeightLarge)
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.plus_one))
             }
@@ -635,7 +646,7 @@ private fun DatesSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(Spacing8)
         ) {
             DateTile(
                 label = stringResource(R.string.start_date),
@@ -684,14 +695,14 @@ private fun DateTile(
         contentColor = if (isSet) colors.onPrimaryContainer else colors.onSurfaceVariant,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier.padding(horizontal = Spacing12, vertical = Spacing10),
+            verticalArrangement = Arrangement.spacedBy(Spacing4)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(Spacing6)
             ) {
-                Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(16.dp))
+                Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(IconSizeSmall))
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelMedium,
@@ -731,8 +742,8 @@ private fun ActionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = SheetPadding, vertical = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = SheetPadding, vertical = Spacing16),
+        horizontalArrangement = Arrangement.spacedBy(Spacing12),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (!uiState.isNewEntry) {
@@ -742,7 +753,7 @@ private fun ActionRow(
                     shape = IconButtonDefaults.mediumSquareShape,
                     pressedShape = IconButtonDefaults.mediumPressedShape,
                 ),
-                modifier = Modifier.size(ActionHeight),
+                modifier = Modifier.size(ButtonHeightLarge),
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer,
                     contentColor = MaterialTheme.colorScheme.onErrorContainer
@@ -759,18 +770,18 @@ private fun ActionRow(
             shapes = ButtonDefaults.shapes(),
             modifier = Modifier
                 .weight(1f)
-                .height(ActionHeight),
+                .height(ButtonHeightLarge),
         ) {
             if (uiState.isLoading) {
                 LoadingIndicator(
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(SavingIndicatorSize),
                     color = MaterialTheme.colorScheme.onPrimary
                 )
             } else {
                 Icon(
                     imageVector = Icons.Rounded.Check,
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(IconSizeMedium)
                 )
                 Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                 Text(

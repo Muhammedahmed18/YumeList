@@ -19,9 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.data.model.media.scoreText
 import kotlin.math.roundToInt
+import com.axiel7.moelist.ui.theme.Spacing4
 
 private const val MAX_SCORE = 10f
 
@@ -71,7 +71,7 @@ fun ScoreSlider(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 4.dp),
+                .padding(bottom = Spacing4),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Bottom
         ) {

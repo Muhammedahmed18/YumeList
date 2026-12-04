@@ -57,6 +57,7 @@ import com.axiel7.moelist.ui.details.sections.DetailsSynopsis
 import com.axiel7.moelist.ui.details.sections.DetailsThemes
 import com.axiel7.moelist.ui.details.sections.ThemesSheet
 import com.axiel7.moelist.ui.editmedia.EditMediaSheet
+import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.utils.ContextExtensions.openLink
 import kotlinx.coroutines.launch
@@ -301,7 +302,7 @@ private fun MediaDetailsContent(
                         start = sidePadding,
                         top = padding.calculateTopPadding(),
                         end = sidePadding,
-                        bottom = padding.calculateBottomPadding() + 24.dp
+                        bottom = padding.calculateBottomPadding() + Spacing24
                     ),
                 ) {
                     item(key = "hero", contentType = "hero") {

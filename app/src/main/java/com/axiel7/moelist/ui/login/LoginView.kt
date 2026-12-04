@@ -56,11 +56,29 @@ import com.axiel7.moelist.ui.composables.preferences.SettingsSwitchItem
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.OpenInBrowser
 import com.axiel7.moelist.ui.main.MainViewModel
+import com.axiel7.moelist.ui.theme.ButtonHeightLarge
+import com.axiel7.moelist.ui.theme.Spacing32
+import com.axiel7.moelist.ui.theme.Spacing24
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.utils.ContextExtensions.openCustomTab
 import com.axiel7.moelist.utils.ContextExtensions.showToast
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+
+private val LoginMaxWidth = 480.dp
+
+// Header artwork: an icon or the logo inside a shaped container
+private val LogoContainerSize = 112.dp
+private val LogoSize = 60.dp
+private val HeaderIconSize = 52.dp
+private val CompactLogoContainerSize = 72.dp
+private val CompactLogoSize = 40.dp
+
+/** Loading indicator that replaces the button icon while signing in. */
+private val ButtonSpinnerSize = 24.dp
 
 /**
  * Shown on the Anime / Manga tabs and the profile while logged out (guest mode).
@@ -98,14 +116,14 @@ fun LoginView(
         ) {
             Column(
                 modifier = Modifier
-                    .widthIn(max = 480.dp)
+                    .widthIn(max = LoginMaxWidth)
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 32.dp),
+                    .padding(horizontal = Spacing24, vertical = Spacing32),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
                     modifier = Modifier
-                        .size(112.dp)
+                        .size(LogoContainerSize)
                         .clip(MaterialShapes.Cookie9Sided.toShape())
                         .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
@@ -114,14 +132,14 @@ fun LoginView(
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
-                            modifier = Modifier.size(52.dp),
+                            modifier = Modifier.size(HeaderIconSize),
                             tint = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     } else {
                         Icon(
                             painter = painterResource(R.drawable.ic_yumelist_logo),
                             contentDescription = null,
-                            modifier = Modifier.size(60.dp),
+                            modifier = Modifier.size(LogoSize),
                             tint = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
@@ -136,7 +154,7 @@ fun LoginView(
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(Spacing8))
 
                 Text(
                     text = subtitle,
@@ -166,7 +184,7 @@ fun LoginView(
                     }
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(Spacing16))
 
                 SettingsGroup {
                     SettingsSwitchItem(
@@ -202,25 +220,25 @@ fun LoginButton(
         shapes = ButtonDefaults.shapes(),
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp),
-        contentPadding = ButtonDefaults.contentPaddingFor(56.dp),
+            .heightIn(min = ButtonHeightLarge),
+        contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeightLarge),
     ) {
         if (isLoading) {
             LoadingIndicator(
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(ButtonSpinnerSize),
                 color = LocalContentColor.current,
             )
         } else {
             Icon(
                 painter = painterResource(R.drawable.ic_open_in_browser),
                 contentDescription = null,
-                modifier = Modifier.size(ButtonDefaults.iconSizeFor(56.dp))
+                modifier = Modifier.size(ButtonDefaults.iconSizeFor(ButtonHeightLarge))
             )
         }
-        Spacer(modifier = Modifier.width(ButtonDefaults.iconSpacingFor(56.dp)))
+        Spacer(modifier = Modifier.width(ButtonDefaults.iconSpacingFor(ButtonHeightLarge)))
         Text(
             text = text,
-            style = ButtonDefaults.textStyleFor(56.dp)
+            style = ButtonDefaults.textStyleFor(ButtonHeightLarge)
         )
     }
 }
@@ -246,12 +264,12 @@ fun SignInSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
+                .padding(start = Spacing24, end = Spacing24, bottom = Spacing16),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
                 modifier = Modifier
-                    .size(72.dp)
+                    .size(CompactLogoContainerSize)
                     .clip(MaterialShapes.Cookie9Sided.toShape())
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
@@ -259,24 +277,24 @@ fun SignInSheet(
                 Icon(
                     painter = painterResource(R.drawable.ic_yumelist_logo),
                     contentDescription = null,
-                    modifier = Modifier.size(40.dp),
+                    modifier = Modifier.size(CompactLogoSize),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(Spacing16))
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineSmallEmphasized,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(Spacing8))
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(Spacing24))
             LoginButton(
                 text = stringResource(R.string.continue_with_mal),
                 isLoading = isOpening,
@@ -294,7 +312,7 @@ fun SignInSheet(
                     }
                 }
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(Spacing4))
             TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                 Text(text = stringResource(R.string.not_now))
             }

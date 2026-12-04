@@ -38,7 +38,16 @@ import com.axiel7.moelist.ui.composables.RollingNumberText
 import com.axiel7.moelist.ui.composables.defaultPlaceholder
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.outlined.CloudOff
+import com.axiel7.moelist.ui.theme.IconSizeMedium
+import com.axiel7.moelist.ui.theme.IconSizeDefault
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing4
+import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.Motion
+
+private val UnavailableIconSize = 32.dp
 
 /*
  * Profile list statuses as cards (replaces the old stacked bar + legend and the Activity tiles):
@@ -55,7 +64,7 @@ import com.axiel7.moelist.ui.theme.Motion
  */
 
 /** Gap between cards. */
-val ProfileCardGap = 8.dp
+val ProfileCardGap = Spacing8
 
 /** Card corners at rest, and tightened while pressed (M3 Expressive pressed shape). */
 private val CardCorner = 28.dp
@@ -201,13 +210,13 @@ private fun LargeStatusCard(
         modifier = modifier,
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            modifier = Modifier.padding(Spacing16),
+            verticalArrangement = Arrangement.spacedBy(Spacing2)
         ) {
             Icon(
                 imageVector = status.icon,
                 contentDescription = null,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(IconSizeDefault)
             )
             // Pushes the count and label to the bottom of the card, whatever its height
             Spacer(modifier = Modifier.weight(1f))
@@ -240,14 +249,14 @@ private fun SmallStatusCard(
         modifier = modifier,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = Spacing12),
+            verticalArrangement = Arrangement.spacedBy(Spacing2)
         ) {
             Icon(
                 imageVector = status.icon,
                 contentDescription = null,
                 tint = status.primaryColor(),
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(IconSizeMedium)
             )
             Spacer(modifier = Modifier.weight(1f))
             StatusCount(count = count, isLoading = isLoading, large = false)
@@ -272,7 +281,7 @@ private fun StatusCount(
     if (isLoading) {
         Box(
             modifier = Modifier
-                .padding(vertical = 4.dp)
+                .padding(vertical = Spacing4)
                 .size(width = if (large) 56.dp else 32.dp, height = if (large) 36.dp else 22.dp)
                 .defaultPlaceholder(visible = true)
         )
@@ -303,15 +312,15 @@ private fun StatusCardsError(
             .heightIn(min = height),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(Spacing16),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+            verticalArrangement = Arrangement.spacedBy(Spacing8, Alignment.CenterVertically)
         ) {
             Icon(
                 imageVector = Icons.Outlined.CloudOff,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(32.dp)
+                modifier = Modifier.size(UnavailableIconSize)
             )
             Text(
                 text = stringResource(R.string.something_went_wrong),

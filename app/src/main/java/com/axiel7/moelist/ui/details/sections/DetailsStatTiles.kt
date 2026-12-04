@@ -39,7 +39,11 @@ import com.axiel7.moelist.utils.NumExtensions.format
 import com.axiel7.moelist.utils.StringExtensions.toStringOrNull
 import com.axiel7.moelist.utils.UNKNOWN_CHAR
 import androidx.compose.foundation.shape.CornerSize
+import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.connectedRowShape
+
+private val StatTileIconSize = 22.dp
 
 /**
  * Score, rank, popularity and members as four **connected tiles**: they sit 2dp apart, with
@@ -84,7 +88,7 @@ fun DetailsStatTiles(
             .fillMaxWidth()
             // Equal tile heights even if one label wraps differently
             .height(IntrinsicSize.Min)
-            .padding(horizontal = DetailsHorizontalPadding, vertical = 4.dp),
+            .padding(horizontal = DetailsHorizontalPadding, vertical = Spacing4),
         horizontalArrangement = Arrangement.spacedBy(DetailsTileGap)
     ) {
         tiles.forEachIndexed { index, tile ->
@@ -126,15 +130,15 @@ private fun StatTileView(
             .defaultPlaceholder(visible = isLoading)
             // Read as one item by TalkBack: "Score, 8.61"
             .clearAndSetSemantics { contentDescription = "${tile.label}, ${tile.value}" }
-            .padding(horizontal = 6.dp, vertical = 14.dp),
+            .padding(horizontal = Spacing6, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(Spacing4)
     ) {
         Icon(
             imageVector = tile.icon,
             contentDescription = null,
             tint = tile.iconTint ?: MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(StatTileIconSize)
         )
         Text(
             text = tile.value,

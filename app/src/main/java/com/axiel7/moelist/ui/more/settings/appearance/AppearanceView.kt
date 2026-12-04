@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.base.ColorPalette
@@ -25,6 +24,8 @@ import com.axiel7.moelist.ui.composables.preferences.SettingsSectionHeader
 import com.axiel7.moelist.ui.composables.preferences.StartTabPicker
 import com.axiel7.moelist.ui.composables.preferences.ThemeModePicker
 import com.axiel7.moelist.ui.composables.preferences.TitleLanguagePicker
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import org.koin.androidx.compose.koinViewModel
 import com.axiel7.moelist.ui.theme.ShapeLarge
@@ -83,7 +84,7 @@ private fun AppearanceViewContent(
             ColorPalettePicker(
                 selected = uiState.colorPalette,
                 onSelect = { event?.setColorPalette(it) },
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = Spacing6, vertical = Spacing6),
             )
         }
 
@@ -108,7 +109,7 @@ private fun AppearanceViewContent(
             onUseListTabsChange = { event?.setUseListTabs(it) },
         )
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing8))
     }
 }
 

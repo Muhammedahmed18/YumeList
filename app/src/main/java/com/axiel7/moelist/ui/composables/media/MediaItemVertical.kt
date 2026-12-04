@@ -32,6 +32,11 @@ import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.ui.composables.score.PosterScoreChip
 import com.axiel7.moelist.ui.composables.skeleton
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing4
+import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.theme.ShapePoster
@@ -84,7 +89,7 @@ fun MediaItemVertical(
         horizontalAlignment = Alignment.Start
     ) {
         Box(
-            modifier = Modifier.padding(bottom = 8.dp),
+            modifier = Modifier.padding(bottom = Spacing8),
             contentAlignment = Alignment.BottomStart
         ) {
             // MediaPoster clips itself (ShapePoster), so the corners stay rounded in the transition
@@ -103,7 +108,7 @@ fun MediaItemVertical(
                 PosterScoreChip(
                     score = score,
                     modifier = Modifier
-                        .padding(8.dp)
+                        .padding(Spacing8)
                         .align(Alignment.BottomStart),
                 )
             }
@@ -114,7 +119,7 @@ fun MediaItemVertical(
                 PosterStatusBadge(
                     status = status,
                     modifier = Modifier
-                        .padding(8.dp)
+                        .padding(Spacing8)
                         .align(Alignment.TopEnd),
                 )
             }
@@ -124,7 +129,7 @@ fun MediaItemVertical(
             text = title,
             modifier = Modifier
                 .width(MEDIA_POSTER_SMALL_WIDTH.dp)
-                .padding(horizontal = 4.dp),
+                .padding(horizontal = Spacing4),
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.labelLargeEmphasized,
             overflow = TextOverflow.Ellipsis,
@@ -133,7 +138,7 @@ fun MediaItemVertical(
         )
 
         Column(
-            modifier = Modifier.padding(top = 2.dp, start = 4.dp, end = 4.dp),
+            modifier = Modifier.padding(top = Spacing2, start = Spacing4, end = Spacing4),
         ) {
             subtitle?.let { it() }
             subtitle2?.let { it() }
@@ -169,12 +174,12 @@ fun MediaItemVerticalPlaceholder(
                 .shimmerEffect()
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(Spacing8))
 
         repeat(2) { line ->
             Box(
                 modifier = Modifier
-                    .padding(start = 4.dp, end = 4.dp, bottom = 6.dp)
+                    .padding(start = Spacing4, end = Spacing4, bottom = Spacing6)
                     .size(width = if (line == 0) 88.dp else 56.dp, height = 12.dp)
                     .clip(ShapeExtraSmall)
                     .shimmerEffect()
@@ -188,7 +193,7 @@ fun MediaItemVerticalPlaceholder(
 fun MediaItemVerticalPreview() {
     MoeListTheme {
         Surface {
-            Row(modifier = Modifier.padding(16.dp)) {
+            Row(modifier = Modifier.padding(Spacing16)) {
                 MediaItemVertical(
                     imageUrl = null,
                     title = "Modern Anime Title",

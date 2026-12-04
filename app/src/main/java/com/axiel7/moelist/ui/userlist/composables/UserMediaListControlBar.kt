@@ -29,17 +29,17 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.automirrored.rounded.Sort
 import com.axiel7.moelist.ui.icons.rounded.ArrowDropDown
+import com.axiel7.moelist.ui.theme.MinTouchTarget
+import com.axiel7.moelist.ui.theme.ScreenPadding
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.userlist.UserMediaListEvent
 import com.axiel7.moelist.ui.userlist.UserMediaListUiState
-
-/** Comfortable touch height for the two controls (M3 small buttons are 40dp). */
-private val ControlHeight = 48.dp
 
 /**
  * Format filter + sort, as an M3 Expressive *connected button group*: two tonal buttons that
@@ -60,7 +60,7 @@ fun UserMediaListControlBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = ScreenPadding, vertical = Spacing8),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
     ) {
@@ -76,7 +76,7 @@ fun UserMediaListControlBar(
             ),
             modifier = Modifier
                 .weight(1f)
-                .heightIn(min = ControlHeight),
+                .heightIn(min = MinTouchTarget),
             colors = ButtonDefaults.filledTonalButtonColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = MaterialTheme.colorScheme.onSurface,
@@ -102,7 +102,7 @@ fun UserMediaListControlBar(
             Icon(
                 imageVector = Icons.Rounded.ArrowDropDown,
                 contentDescription = null,
-                modifier = Modifier.padding(start = 4.dp)
+                modifier = Modifier.padding(start = Spacing4)
             )
         }
 
@@ -116,7 +116,7 @@ fun UserMediaListControlBar(
                 shape = ButtonGroupDefaults.connectedTrailingButtonShape,
                 pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape,
             ),
-            modifier = Modifier.heightIn(min = ControlHeight),
+            modifier = Modifier.heightIn(min = MinTouchTarget),
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.Sort,

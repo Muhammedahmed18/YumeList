@@ -1,7 +1,7 @@
 package com.axiel7.moelist.ui.main.composables
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
@@ -16,20 +16,20 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.axiel7.moelist.ui.base.BottomDestination
+import com.axiel7.moelist.ui.theme.ShapeExtraLarge
 import com.axiel7.moelist.ui.theme.Motion
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShortNavigationBarDefaults
 import com.axiel7.moelist.ui.theme.LocalPureBlack
 
 /** Top corners of the navigation bar. The bottom stays square: it runs under the gesture area. */
-private val NavBarShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+private val NavBarShape = ShapeExtraLarge.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize)
 
 /**
  * Phone navigation bar: the Material 3 Expressive [ShortNavigationBar] (pill-shaped active

@@ -40,9 +40,16 @@ import com.axiel7.moelist.ui.icons.rounded.MusicNote
 import com.axiel7.moelist.ui.icons.rounded.PlayArrow
 import com.axiel7.moelist.ui.icons.rounded.PlayCircle
 import com.axiel7.moelist.ui.icons.rounded.StopCircle
+import com.axiel7.moelist.ui.theme.MinTouchTarget
+import com.axiel7.moelist.ui.theme.IconSizeMedium
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing8
+
+private val SongIconContainerSize = 40.dp
 
 /** Height of the opening / ending buttons (same as the status split button). */
-private val ThemeButtonHeight: Dp = 48.dp
+private val ThemeButtonHeight: Dp = MinTouchTarget
 
 /**
  * Opening / ending buttons (anime only), as an M3 Expressive **connected button pair**: two
@@ -122,7 +129,7 @@ private fun ThemeButton(
         onClick = onClick,
         shapes = shapes,
         modifier = modifier.height(ThemeButtonHeight),
-        contentPadding = PaddingValues(horizontal = 16.dp),
+        contentPadding = PaddingValues(horizontal = Spacing16),
     ) {
         Icon(
             imageVector = icon,
@@ -137,7 +144,7 @@ private fun ThemeButton(
             // Shrinks before the badge does, so the count is always visible
             modifier = Modifier.weight(1f, fill = false)
         )
-        Spacer(modifier = Modifier.size(8.dp))
+        Spacer(modifier = Modifier.size(Spacing8))
         Badge(
             containerColor = MaterialTheme.colorScheme.secondary,
             contentColor = MaterialTheme.colorScheme.onSecondary,
@@ -163,12 +170,12 @@ fun ThemesSheet(
         sheetState = sheetState,
     ) {
         Column(
-            modifier = Modifier.padding(bottom = bottomPadding + 16.dp)
+            modifier = Modifier.padding(bottom = bottomPadding + Spacing16)
         ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMediumEmphasized,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                modifier = Modifier.padding(start = Spacing16, end = Spacing16, bottom = Spacing12)
             )
             LazyColumn {
                 items(themes) { song ->
@@ -176,20 +183,20 @@ fun ThemesSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onThemeClick(song) }
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = Spacing16, vertical = Spacing12),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.size(40.dp)
+                            modifier = Modifier.size(SongIconContainerSize)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Rounded.MusicNote,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(IconSizeMedium)
                                 )
                             }
                         }
@@ -198,7 +205,7 @@ fun ThemesSheet(
                             style = MaterialTheme.typography.bodyLarge,
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(horizontal = 12.dp)
+                                .padding(horizontal = Spacing12)
                         )
                         Icon(
                             imageVector = Icons.Rounded.PlayArrow,

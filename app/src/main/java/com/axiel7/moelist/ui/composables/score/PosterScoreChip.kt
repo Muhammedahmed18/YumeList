@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.ShapeChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -13,9 +14,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Star
+import com.axiel7.moelist.ui.theme.BadgeContentSpacing
+import com.axiel7.moelist.ui.theme.BadgeIconSize
+import com.axiel7.moelist.ui.theme.BadgeVerticalPadding
 
 @Composable
 fun PosterScoreChip(
@@ -28,14 +31,14 @@ fun PosterScoreChip(
         color = Color.Black.copy(alpha = 0.55f),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = Spacing6, vertical = BadgeVerticalPadding),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(BadgeContentSpacing),
         ) {
             Icon(
                 imageVector = Icons.Rounded.Star,
                 contentDescription = null,
-                modifier = Modifier.size(12.dp),
+                modifier = Modifier.size(BadgeIconSize),
                 tint = MaterialTheme.colorScheme.tertiary,
             )
             Text(

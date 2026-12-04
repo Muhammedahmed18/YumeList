@@ -12,11 +12,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Star
+import com.axiel7.moelist.ui.theme.IconSizeSmall
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.utils.NumExtensions.toStringPositiveValueOrUnknown
 
@@ -34,11 +35,11 @@ fun SmallScoreIndicator(
             imageVector = Icons.Rounded.Star,
             contentDescription = stringResource(R.string.mean_score),
             tint = MaterialTheme.colorScheme.tertiary,
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(IconSizeSmall)
         )
         Text(
             text = score.toStringPositiveValueOrUnknown(),
-            modifier = Modifier.padding(horizontal = 4.dp),
+            modifier = Modifier.padding(horizontal = Spacing4),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = fontSize,
             style = MaterialTheme.typography.labelLargeEmphasized,

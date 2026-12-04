@@ -25,8 +25,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
+import com.axiel7.moelist.ui.theme.IconSizeDefault
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import kotlinx.coroutines.launch
 
@@ -37,7 +38,7 @@ fun TextIconHorizontal(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     fontSize: TextUnit = TextUnit.Unspecified,
-    iconSize: Dp = 24.dp,
+    iconSize: Dp = IconSizeDefault,
     style: TextStyle = MaterialTheme.typography.bodyLarge,
 ) {
     Row(
@@ -48,13 +49,13 @@ fun TextIconHorizontal(
             painter = painterResource(icon),
             contentDescription = text,
             modifier = Modifier
-                .padding(end = 4.dp)
+                .padding(end = Spacing4)
                 .size(iconSize),
             tint = color
         )
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 4.dp),
+            modifier = Modifier.padding(horizontal = Spacing4),
             color = color,
             fontSize = fontSize,
             style = style
@@ -69,7 +70,7 @@ fun TextIconHorizontal(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     fontSize: TextUnit = TextUnit.Unspecified,
-    iconSize: Dp = 24.dp,
+    iconSize: Dp = IconSizeDefault,
     style: TextStyle = MaterialTheme.typography.bodyLarge,
 ) {
     Row(
@@ -80,13 +81,13 @@ fun TextIconHorizontal(
             imageVector = imageVector,
             contentDescription = text,
             modifier = Modifier
-                .padding(end = 4.dp)
+                .padding(end = Spacing4)
                 .size(iconSize),
             tint = color
         )
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 4.dp),
+            modifier = Modifier.padding(horizontal = Spacing4),
             color = color,
             fontSize = fontSize,
             style = style
@@ -111,13 +112,13 @@ fun TextIconVertical(
         Icon(
             painter = painterResource(icon),
             contentDescription = text,
-            modifier = Modifier.padding(4.dp),
+            modifier = Modifier.padding(Spacing4),
             tint = color
         )
         Text(
             text = text,
             modifier = Modifier
-                .padding(horizontal = 4.dp)
+                .padding(horizontal = Spacing4)
                 .defaultPlaceholder(visible = isLoading),
             color = color,
             fontSize = fontSize,
@@ -143,13 +144,13 @@ fun TextIconVertical(
         Icon(
             imageVector = imageVector,
             contentDescription = text,
-            modifier = Modifier.padding(4.dp),
+            modifier = Modifier.padding(Spacing4),
             tint = color
         )
         Text(
             text = text,
             modifier = Modifier
-                .padding(horizontal = 4.dp)
+                .padding(horizontal = Spacing4)
                 .defaultPlaceholder(visible = isLoading),
             color = color,
             fontSize = fontSize,

@@ -21,7 +21,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.axiel7.moelist.R
@@ -33,6 +32,7 @@ import com.axiel7.moelist.ui.composables.preferences.SettingsScaffold
 import com.axiel7.moelist.ui.composables.preferences.SettingsSection
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.NotificationsOff
+import com.axiel7.moelist.ui.theme.Spacing48
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import org.koin.androidx.compose.koinViewModel
 
@@ -95,7 +95,7 @@ private fun NotificationsViewContent(
                 description = stringResource(R.string.empty_notifications_desc),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 48.dp),
+                    .padding(top = Spacing48),
             )
         } else {
             SettingsSection {

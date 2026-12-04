@@ -59,19 +59,31 @@ import com.axiel7.moelist.ui.icons.rounded.MusicNote
 import com.axiel7.moelist.ui.icons.rounded.PlayArrow
 import com.axiel7.moelist.ui.icons.rounded.Schedule
 import com.axiel7.moelist.ui.icons.rounded.Tv
+import com.axiel7.moelist.ui.theme.BorderThin
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing10
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing4
+import com.axiel7.moelist.ui.theme.ConnectedGap
+import com.axiel7.moelist.ui.theme.ConnectedInnerCorner
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.ShapeFull
 import com.axiel7.moelist.ui.theme.ShapePoster
 import com.axiel7.moelist.ui.theme.ShapeSmall
 import com.axiel7.moelist.utils.NumExtensions.toStringPositiveValueOrUnknown
+import com.axiel7.moelist.ui.theme.BadgeVerticalPadding
 
 // Fix #7: minimum reserved height for the metadata badge row so cards with
 // zero, one, or multiple badges keep a consistent title-to-content rhythm.
 private val BadgeRowMinHeight = 22.dp
 
-// Connected badge group (M3 Expressive connected button group style)
-private val ConnectedGap = 2.dp
-private val ConnectedInnerCorner = 4.dp
+private val MetaPillIconSize = 14.dp
+
+/** Gap between the poster and the info column; the placeholder row mirrors it. */
+private val InfoColumnStartPadding = 14.dp
+
+private val ProgressPillStartPadding = 14.dp
 
 /** Outer ends fully rounded (50%), inner corners small. Both ends → full pill. */
 private fun connectedShape(isFirst: Boolean, isLast: Boolean): Shape {
@@ -97,16 +109,16 @@ private fun ConnectedMetaPill(
         modifier = Modifier
             .clip(shape)
             .background(containerColor)
-            .padding(horizontal = 10.dp, vertical = 3.dp),
+            .padding(horizontal = Spacing10, vertical = BadgeVerticalPadding),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(Spacing4)
     ) {
         if (icon != null) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = contentColor,
-                modifier = Modifier.size(14.dp)
+                modifier = Modifier.size(MetaPillIconSize)
             )
         }
         Text(
@@ -164,7 +176,7 @@ fun StandardUserMediaListItem(
         Row(
             modifier = Modifier
                 .height(IntrinsicSize.Max)
-                .padding(12.dp),
+                .padding(Spacing12),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // --- Poster Column ---
@@ -184,7 +196,7 @@ fun StandardUserMediaListItem(
                     score = score,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(4.dp)
+                        .padding(Spacing4)
                 )
             }
 
@@ -192,7 +204,7 @@ fun StandardUserMediaListItem(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 14.dp)
+                    .padding(start = InfoColumnStartPadding)
                     .fillMaxHeight(),
             ) {
                 // Title
@@ -205,15 +217,15 @@ fun StandardUserMediaListItem(
                     maxLines = 2
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(Spacing6))
 
                 // Metadata badges — static, non-interactive (fix #1: no click, no ripple).
                 // Fix #7: reserve a minimum height for this row so cards with zero, one,
                 // or multiple badges keep a consistent title-to-content rhythm across
                 // the list, instead of some cards looking visually "sparser" than others.
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing6),
+                    verticalArrangement = Arrangement.spacedBy(Spacing6),
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = BadgeRowMinHeight)
@@ -271,14 +283,14 @@ fun StandardUserMediaListItem(
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                         .border(
                             BorderStroke(
-                                width = 1.dp,
+                                width = BorderThin,
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                             ),
                             ShapeFull
                         )
-                        .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                        .padding(start = ProgressPillStartPadding, end = Spacing6, top = Spacing6, bottom = Spacing6),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing10)
                 ) {
                     Row(
                         modifier = Modifier.weight(1f),
@@ -308,7 +320,7 @@ fun StandardUserMediaListItem(
                         )
                     } else {
                         // Keep the pill's height so every card has the same rhythm
-                        Spacer(modifier = Modifier.height(36.dp))
+                        Spacer(modifier = Modifier.height(PlusOneButtonHeight))
                     }
                 }
 
@@ -316,7 +328,7 @@ fun StandardUserMediaListItem(
                 // don't keep an empty gap under the pill. Fixed primary color (not the
                 // status color), so a dropped item isn't drawn in the error color.
                 if ((totalProgress ?: 0) > 0) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(Spacing8))
                     ListProgressBar(
                         progress = item.calculateProgressBarValue(),
                         color = progressBarColor,
@@ -338,7 +350,7 @@ fun StandardUserMediaListItemPlaceholder(
         Row(
             modifier = Modifier
                 .height(IntrinsicSize.Max)
-                .padding(12.dp),
+                .padding(Spacing12),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Poster placeholder
@@ -354,7 +366,7 @@ fun StandardUserMediaListItemPlaceholder(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 14.dp)
+                    .padding(start = InfoColumnStartPadding)
                     .fillMaxHeight()
             ) {
                 // Title line
@@ -366,7 +378,7 @@ fun StandardUserMediaListItemPlaceholder(
                         .defaultPlaceholder(visible = true)
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(Spacing4))
 
                 // Second title line (short)
                 Box(
@@ -377,7 +389,7 @@ fun StandardUserMediaListItemPlaceholder(
                         .defaultPlaceholder(visible = true)
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(Spacing8))
 
                 // Badge row placeholder
                 Box(
@@ -399,7 +411,7 @@ fun StandardUserMediaListItemPlaceholder(
                         .defaultPlaceholder(visible = true)
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(Spacing8))
 
                 // Progress bar placeholder — inside info column, same as real item
                 Box(

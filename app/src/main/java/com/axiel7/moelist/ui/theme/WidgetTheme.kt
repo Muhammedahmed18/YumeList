@@ -30,6 +30,7 @@ import androidx.glance.layout.Column
 import androidx.glance.layout.ColumnScope
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
+import com.axiel7.moelist.ui.theme.Spacing16
 /**
  * Provide a Column composable using the system parameters for app widgets background with rounded
  * corners and background color.
@@ -52,7 +53,7 @@ fun AppWidgetColumn(
 @Composable
 fun appWidgetBackgroundModifier() = GlanceModifier
     .fillMaxSize()
-    .padding(16.dp)
+    .padding(Spacing16)
     .appWidgetBackground()
     .background(GlanceTheme.colors.background)
     .cornerRadius(24.dp)

@@ -77,9 +77,27 @@ import com.axiel7.moelist.ui.icons.rounded.History
 import com.axiel7.moelist.ui.icons.rounded.Home
 import com.axiel7.moelist.ui.icons.rounded.Tab
 import com.axiel7.moelist.ui.icons.rounded.KeyboardArrowDown
+import com.axiel7.moelist.ui.theme.ButtonHeightLarge
+import com.axiel7.moelist.ui.theme.MinTouchTarget
+import com.axiel7.moelist.ui.theme.IconSizeMedium
+import com.axiel7.moelist.ui.theme.IconSizeSmall
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing4
+import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.theme.colorSchemeFor
 import com.axiel7.moelist.ui.theme.ShapeLarge
+
+// Colour palette swatch
+private val SwatchSize = 46.dp
+private val SwatchRingWidth = 3.dp
+/** Space between the ring and the swatch colours; grows when selected. */
+private val SwatchInset = 2.dp
+private val SwatchSelectedInset = 5.dp
+private val SwatchBadgeSize = 24.dp
+private val SwatchDynamicIconSize = 14.dp
 
 /*
  * Pickers shared by the onboarding "Make it yours" step and the Appearance settings, so the
@@ -124,19 +142,19 @@ private fun <T> ConnectedChoiceGroup(
                     options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
-                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                contentPadding = PaddingValues(horizontal = Spacing4, vertical = Spacing6),
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = if (icon != null) 56.dp else 48.dp),
+                    .heightIn(min = if (icon != null) ButtonHeightLarge else MinTouchTarget),
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     if (icon != null) {
                         Icon(
                             imageVector = icon(option),
                             contentDescription = null,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(IconSizeMedium),
                         )
-                        Spacer(Modifier.height(2.dp))
+                        Spacer(Modifier.height(Spacing2))
                     }
                     Text(
                         text = stringResource(labelRes(option)),
@@ -201,7 +219,7 @@ fun PureBlackOption(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp),
+                .padding(top = Spacing8),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FilterChip(
@@ -219,7 +237,7 @@ fun PureBlackOption(
             )
             // Says who it's for (AMOLED / OLED) and, with Follow system, when it applies
             if (theme != ThemeStyle.LIGHT) {
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(Spacing12))
                 Text(
                     text = stringResource(
                         if (theme == ThemeStyle.FOLLOW_SYSTEM) R.string.pure_black_system_hint
@@ -299,7 +317,7 @@ fun ColorPalettePicker(
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
             .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing4),
     ) {
         palettes.forEach { palette ->
             val scheme = remember(palette, isDark) { colorSchemeFor(palette, isDark, context) }
@@ -332,7 +350,7 @@ private fun PaletteSwatch(
 ) {
     val colors = MaterialTheme.colorScheme
     val ringWidth by animateDpAsState(
-        targetValue = if (selected) 3.dp else 0.dp,
+        targetValue = if (selected) SwatchRingWidth else 0.dp,
         animationSpec = Motion.fastSpatial(),
         label = "swatchRing",
     )
@@ -342,7 +360,7 @@ private fun PaletteSwatch(
         label = "swatchRingColor",
     )
     val inset by animateDpAsState(
-        targetValue = if (selected) 5.dp else 2.dp,
+        targetValue = if (selected) SwatchSelectedInset else SwatchInset,
         animationSpec = Motion.fastSpatial(),
         label = "swatchInset",
     )
@@ -353,11 +371,11 @@ private fun PaletteSwatch(
             .clip(ShapeLarge)
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
             .semantics { contentDescription = name }
-            .padding(horizontal = 5.dp, vertical = 4.dp),
+            .padding(horizontal = 5.dp, vertical = Spacing4),
     ) {
         Box(
             modifier = Modifier
-                .size(46.dp)
+                .size(SwatchSize)
                 .border(ringWidth, ringColor, CircleShape)
                 .padding(inset),
             contentAlignment = Alignment.Center,
@@ -376,7 +394,7 @@ private fun PaletteSwatch(
                         imageVector = Icons.Rounded.Check,
                         contentDescription = null,
                         tint = colors.onSurface,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(IconSizeSmall),
                     )
                 }
                 isDynamic -> SwatchBadge {
@@ -384,7 +402,7 @@ private fun PaletteSwatch(
                         imageVector = Icons.Rounded.AutoAwesome,
                         contentDescription = null,
                         tint = colors.onSurface,
-                        modifier = Modifier.size(14.dp),
+                        modifier = Modifier.size(SwatchDynamicIconSize),
                     )
                 }
             }
@@ -395,7 +413,7 @@ private fun PaletteSwatch(
             else MaterialTheme.typography.labelSmall,
             color = if (selected) colors.onSurface else colors.onSurfaceVariant,
             maxLines = 1,
-            modifier = Modifier.padding(top = 2.dp),
+            modifier = Modifier.padding(top = Spacing2),
         )
     }
 }
@@ -405,7 +423,7 @@ private fun PaletteSwatch(
 private fun SwatchBadge(content: @Composable () -> Unit) {
     Box(
         modifier = Modifier
-            .size(24.dp)
+            .size(SwatchBadgeSize)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)),
         contentAlignment = Alignment.Center,
@@ -489,7 +507,7 @@ fun TitleLanguagePicker(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 8.dp, top = 6.dp),
+                        .padding(start = Spacing8, top = Spacing6),
                 )
             }
         }
@@ -536,7 +554,7 @@ fun ListStylePicker(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 8.dp, top = 6.dp),
+                        .padding(start = Spacing8, top = Spacing6),
                 )
             }
         }

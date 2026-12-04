@@ -60,6 +60,16 @@ import com.axiel7.moelist.ui.icons.rounded.Favorite
 import com.axiel7.moelist.ui.icons.rounded.Gavel
 import com.axiel7.moelist.ui.icons.rounded.Group
 import com.axiel7.moelist.ui.icons.rounded.Schedule
+import com.axiel7.moelist.ui.theme.ShapeExtraLarge
+import com.axiel7.moelist.ui.theme.ButtonHeightLarge
+import com.axiel7.moelist.ui.theme.IconSizeDefault
+import com.axiel7.moelist.ui.theme.Spacing24
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing10
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.utils.ContextExtensions.copyToClipBoard
 import com.axiel7.moelist.utils.ContextExtensions.openAction
@@ -68,6 +78,11 @@ import com.axiel7.moelist.utils.MAL_API_DOCS_URL
 import com.axiel7.moelist.utils.MOELIST_ORIGINAL_URL
 import com.google.android.gms.oss.licenses.OssLicensesMenuActivity
 import kotlinx.coroutines.launch
+
+// Hero card with the app logo
+private val HeroCorner = 36.dp
+private val LogoContainerSize = 104.dp
+private val LogoSize = 48.dp
 
 /** App version, Android version and device, for bug reports. */
 private fun diagnosticsText(): String =
@@ -159,10 +174,10 @@ fun AboutView(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 4.dp, bottom = 8.dp)
-                .clip(RoundedCornerShape(36.dp))
+                .padding(top = Spacing4, bottom = Spacing8)
+                .clip(RoundedCornerShape(HeroCorner))
                 .background(colors.surfaceContainerHigh)
-                .padding(horizontal = 24.dp, vertical = 28.dp),
+                .padding(horizontal = Spacing24, vertical = 28.dp),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -171,7 +186,7 @@ fun AboutView(
                 // Logo in an M3 Expressive scalloped shape, following the dynamic color scheme
                 Box(
                     modifier = Modifier
-                        .size(104.dp)
+                        .size(LogoContainerSize)
                         .clip(MaterialShapes.Cookie9Sided.toShape())
                         .background(colors.primaryContainer),
                     contentAlignment = Alignment.Center,
@@ -179,17 +194,17 @@ fun AboutView(
                     Icon(
                         painter = painterResource(R.drawable.ic_yumelist_mark),
                         contentDescription = null,
-                        modifier = Modifier.size(48.dp),
+                        modifier = Modifier.size(LogoSize),
                         tint = colors.onPrimaryContainer,
                     )
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(Spacing16))
                 Text(
                     text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.headlineMediumEmphasized,
                     color = colors.onSurface,
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(Spacing10))
                 // Version only: a plain label, not a button
                 Surface(
                     shape = CircleShape,
@@ -199,10 +214,10 @@ fun AboutView(
                     Text(
                         text = "v${BuildConfig.VERSION_NAME}",
                         style = MaterialTheme.typography.labelLargeEmphasized,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = Spacing16, vertical = Spacing6),
                     )
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(Spacing16))
                 Text(
                     text = stringResource(R.string.app_description),
                     style = MaterialTheme.typography.bodyMedium,
@@ -236,13 +251,13 @@ fun AboutView(
 
         // ── Explore YumeList ──────────────────────────────────
         SettingsSectionHeader(stringResource(R.string.about_explore))
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing12)) {
             highlights.chunked(2).forEach { pair ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing12),
                 ) {
                     pair.forEach { highlight ->
                         AboutHighlightTile(
@@ -297,12 +312,12 @@ fun AboutView(
         }
 
         // ── Copy debug info ───────────────────────────────────
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(Spacing8))
         FilledTonalButton(
             onClick = { context.copyToClipBoard(diagnosticsText()) },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp),
+                .height(ButtonHeightLarge),
             shape = CircleShape,
         ) {
             Text(
@@ -312,7 +327,7 @@ fun AboutView(
         }
 
         // ── Footer ────────────────────────────────────────────
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(Spacing16))
         Text(
             text = "${stringResource(R.string.about_made_with)} ♥ " +
                 "${stringResource(R.string.about_by_author)} · ${stringResource(R.string.copyright)}",
@@ -321,7 +336,7 @@ fun AboutView(
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 24.dp),
+                .padding(bottom = Spacing24),
         )
     }
 }
@@ -335,26 +350,26 @@ private fun AboutHighlightTile(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(28.dp),
+        shape = ShapeExtraLarge,
         color = highlight.containerColor,
         contentColor = highlight.contentColor,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(Spacing16),
+            verticalArrangement = Arrangement.spacedBy(Spacing8),
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(AboutIconContainerSize)
                     .background(highlight.contentColor.copy(alpha = 0.12f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = highlight.icon,
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(IconSizeDefault),
                 )
             }
             Spacer(modifier = Modifier.weight(1f))

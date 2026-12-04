@@ -8,7 +8,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing8
 
 /*
  * Small pieces shared by the season chart's three bottom sheets (season, filters, format),
@@ -25,7 +26,7 @@ internal fun SheetHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 8.dp, bottom = 8.dp),
+            .padding(start = Spacing8, bottom = Spacing8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -47,6 +48,6 @@ internal fun SheetSectionLabel(
         text = text,
         style = MaterialTheme.typography.labelLargeEmphasized,
         color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(start = 8.dp, top = 16.dp, bottom = 8.dp),
+        modifier = modifier.padding(start = Spacing8, top = Spacing16, bottom = Spacing8),
     )
 }

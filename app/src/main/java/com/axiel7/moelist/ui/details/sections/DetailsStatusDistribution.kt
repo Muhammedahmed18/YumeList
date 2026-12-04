@@ -27,7 +27,12 @@ import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.composables.defaultPlaceholder
 import com.axiel7.moelist.ui.details.MediaDetailsUiState
 import com.axiel7.moelist.utils.NumExtensions.format
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing10
+import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.ShapeExtraSmall
+
+private val DistributionBarHeight = 8.dp
 
 /**
  * Community status distribution (watching / completed / on hold / dropped / planned), as
@@ -41,7 +46,7 @@ fun DetailsStatusDistribution(
     if (!uiState.isLoadingStatusDistribution && uiState.statusDistribution == null) return
     Column(modifier = modifier) {
         DetailsSectionTitle(text = stringResource(R.string.status_distribution))
-        DetailsSectionCard(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        DetailsSectionCard(verticalArrangement = Arrangement.spacedBy(Spacing16)) {
             val stats = uiState.statusDistribution
             if (uiState.isLoadingStatusDistribution || stats == null) {
                 repeat(5) { StatusDistributionShimmerRow() }
@@ -62,15 +67,15 @@ fun DetailsStatusDistribution(
 
 @Composable
 private fun StatusDistributionShimmerRow() {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing6)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(Spacing10)
         ) {
             Spacer(
                 modifier = Modifier
-                    .size(8.dp)
+                    .size(DetailsStatusDotSize)
                     .clip(CircleShape)
                     .defaultPlaceholder(visible = true)
             )
@@ -92,7 +97,7 @@ private fun StatusDistributionShimmerRow() {
         Spacer(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(8.dp)
+                .height(DistributionBarHeight)
                 .clip(CircleShape)
                 .defaultPlaceholder(visible = true)
         )
@@ -112,7 +117,7 @@ private fun StatusBarRow(
 ) {
     val fraction = if (total > 0) (value / total).toFloat() else 0f
     val percentString = (fraction * 100).format() ?: "0"
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing6)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -120,7 +125,7 @@ private fun StatusBarRow(
             Surface(
                 shape = CircleShape,
                 color = color,
-                modifier = Modifier.size(8.dp)
+                modifier = Modifier.size(DetailsStatusDotSize)
             ) {}
             Text(
                 text = label,
@@ -128,7 +133,7 @@ private fun StatusBarRow(
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 10.dp)
+                    .padding(start = Spacing10)
             )
             Text(
                 text = "$percentString%",
@@ -144,7 +149,7 @@ private fun StatusBarRow(
             progress = { fraction },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(8.dp)
+                .height(DistributionBarHeight)
                 .clip(CircleShape),
             color = color,
             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,

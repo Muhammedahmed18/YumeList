@@ -39,10 +39,11 @@ import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Add
 import com.axiel7.moelist.ui.icons.rounded.KeyboardArrowDown
+import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.Motion
 
 /** Comfortable touch height for the status button (M3 small split buttons are 40dp). */
-private val StatusButtonHeight: Dp = 48.dp
+private val StatusButtonHeight: Dp = MinTouchTarget
 
 /**
  * The user's list status as an M3 Expressive **split button**.

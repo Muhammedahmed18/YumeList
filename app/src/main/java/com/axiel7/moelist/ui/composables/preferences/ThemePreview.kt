@@ -27,6 +27,7 @@ import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Brightness4
 import com.axiel7.moelist.ui.icons.rounded.DarkMode
 import com.axiel7.moelist.ui.icons.rounded.LightMode
+import com.axiel7.moelist.ui.theme.BorderThin
 import com.axiel7.moelist.ui.theme.ShapeMedium
 
 /*
@@ -68,7 +69,7 @@ fun ThemeMiniPreview(
             .fillMaxWidth()
             .height(height)
             .clip(shape)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
+            .border(BorderThin, MaterialTheme.colorScheme.outlineVariant, shape),
     ) {
         when (themeStyle) {
             ThemeStyle.FOLLOW_SYSTEM -> {

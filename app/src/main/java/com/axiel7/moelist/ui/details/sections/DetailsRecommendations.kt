@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
@@ -20,6 +19,7 @@ import com.axiel7.moelist.ui.composables.PosterSection
 import com.axiel7.moelist.ui.composables.media.MediaItemVertical
 import com.axiel7.moelist.ui.composables.posterSharedKey
 import com.axiel7.moelist.ui.details.MediaDetailsUiState
+import com.axiel7.moelist.ui.theme.Spacing12
 
 /**
  * "If you liked this" picks from MAL users, most recommended first, under Related. Titles
@@ -38,10 +38,10 @@ fun DetailsRecommendations(
 
     Column(modifier = modifier) {
         DetailsSectionTitle(text = stringResource(R.string.recommendations))
-        DetailsSectionCard(contentPadding = PaddingValues(vertical = 12.dp)) {
+        DetailsSectionCard(contentPadding = PaddingValues(vertical = Spacing12)) {
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(horizontal = Spacing12),
+                horizontalArrangement = Arrangement.spacedBy(Spacing12)
             ) {
                 items(
                     items = picks,

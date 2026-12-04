@@ -46,6 +46,14 @@ import com.axiel7.moelist.ui.icons.automirrored.rounded.ArrowForward
 import com.axiel7.moelist.ui.icons.rounded.Today
 import com.axiel7.moelist.ui.season.SeasonChartUiState
 import com.axiel7.moelist.utils.SeasonCalendar
+import com.axiel7.moelist.ui.theme.ButtonHeightLarge
+import com.axiel7.moelist.ui.theme.IconSizeMedium
+import com.axiel7.moelist.ui.theme.Spacing24
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing4
+
+private val SeasonButtonMinHeight = 64.dp
 
 /**
  * "Jump to season": opened from the season name on the floating toolbar.
@@ -88,8 +96,8 @@ fun SeasonChartSeasonSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 16.dp + bottomPadding)
+                .padding(horizontal = Spacing16)
+                .padding(bottom = Spacing16 + bottomPadding)
         ) {
             SheetHeader(
                 title = stringResource(R.string.season),
@@ -126,18 +134,18 @@ fun SeasonChartSeasonSheet(
                             seasons.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                             else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                         },
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = Spacing4, vertical = Spacing8),
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 64.dp)
+                            .heightIn(min = SeasonButtonMinHeight)
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(
                                 painter = painterResource(season.icon),
                                 contentDescription = null,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(IconSizeMedium)
                             )
-                            Spacer(Modifier.height(4.dp))
+                            Spacer(Modifier.height(Spacing4))
                             Text(
                                 text = season.localized(),
                                 style = MaterialTheme.typography.labelMedium,
@@ -154,7 +162,7 @@ fun SeasonChartSeasonSheet(
 
             LazyRow(
                 state = yearListState,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(Spacing8),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 items(years, key = { it }) { year ->
@@ -168,7 +176,7 @@ fun SeasonChartSeasonSheet(
                 }
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(Spacing24))
 
             Button(
                 onClick = { onSelect(draft) },
@@ -176,18 +184,18 @@ fun SeasonChartSeasonSheet(
                 shapes = ButtonDefaults.shapes(),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp),
-                contentPadding = ButtonDefaults.contentPaddingFor(56.dp, hasEndIcon = true)
+                    .heightIn(min = ButtonHeightLarge),
+                contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeightLarge, hasEndIcon = true)
             ) {
                 Text(
                     text = draft.seasonYearText(),
-                    style = ButtonDefaults.textStyleFor(56.dp)
+                    style = ButtonDefaults.textStyleFor(ButtonHeightLarge)
                 )
-                Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(56.dp)))
+                Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(ButtonHeightLarge)))
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                     contentDescription = null,
-                    modifier = Modifier.size(ButtonDefaults.iconSizeFor(56.dp))
+                    modifier = Modifier.size(ButtonDefaults.iconSizeFor(ButtonHeightLarge))
                 )
             }
         }

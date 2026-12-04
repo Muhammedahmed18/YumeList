@@ -75,6 +75,15 @@ import com.axiel7.moelist.data.model.media.MediaSort
 import com.axiel7.moelist.data.model.media.MediaSort.Companion.animeListSortItems
 import com.axiel7.moelist.data.model.media.MediaSort.Companion.mangaListSortItems
 import com.axiel7.moelist.data.model.media.MediaType
+import com.axiel7.moelist.ui.theme.IconSizeDefault
+import com.axiel7.moelist.ui.theme.IconSizeMedium
+import com.axiel7.moelist.ui.theme.Spacing32
+import com.axiel7.moelist.ui.theme.Spacing20
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing4
+import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.userlist.UserMediaListEvent
@@ -146,31 +155,31 @@ fun MediaListSortContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 32.dp)
+            .padding(horizontal = Spacing16)
+            .padding(bottom = Spacing32)
     ) {
         Text(
             text = stringResource(R.string.sort_by),
             style = MaterialTheme.typography.titleLargeEmphasized,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 8.dp).padding(top = 4.dp)
+            modifier = Modifier.padding(horizontal = Spacing8).padding(top = Spacing4)
         )
         if (selectedSort != null) {
             Text(
                 text = stringResource(R.string.sort_current, selectedSort.localized()),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 8.dp).padding(top = 2.dp)
+                modifier = Modifier.padding(horizontal = Spacing8).padding(top = Spacing2)
             )
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(Spacing20))
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .selectableGroup(),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.spacedBy(Spacing2)
         ) {
             sortOptions.forEachIndexed { index, sort ->
                 SortOptionRow(
@@ -277,7 +286,7 @@ private fun SortOptionRow(
                     onClick()
                 }
             )
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = Spacing12, vertical = Spacing12),
         verticalAlignment = Alignment.CenterVertically
     ) {
         SortIcon(
@@ -285,7 +294,7 @@ private fun SortOptionRow(
             isSelected = isSelected
         )
 
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(Spacing16))
 
         Text(
             text = sort.localized(),
@@ -298,7 +307,7 @@ private fun SortOptionRow(
         AnimatedCheck(
             visible = isSelected,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(IconSizeDefault)
         )
     }
 }
@@ -354,7 +363,7 @@ private fun SortIcon(
             painter = painter,
             contentDescription = null,
             tint = iconColor,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(IconSizeMedium)
         )
     }
 }

@@ -10,8 +10,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.data.model.media.ListStatus
+import com.axiel7.moelist.ui.theme.IconSizeSmall
+import com.axiel7.moelist.ui.theme.Spacing4
 
 /**
  * Inline list-status indicator (icon + localized label) used in the metadata
@@ -31,9 +32,9 @@ fun MediaStatusIndicator(
             imageVector = status.icon,
             contentDescription = status.localized(),
             tint = status.primaryColor(),
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(IconSizeSmall),
         )
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(modifier = Modifier.width(Spacing4))
         Text(
             text = status.localized(),
             style = MaterialTheme.typography.bodySmall,

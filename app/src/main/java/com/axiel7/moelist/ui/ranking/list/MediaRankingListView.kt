@@ -58,6 +58,8 @@ import com.axiel7.moelist.ui.icons.outlined.Inbox
 import com.axiel7.moelist.ui.ranking.MediaRankingEvent
 import com.axiel7.moelist.ui.ranking.MediaRankingUiState
 import com.axiel7.moelist.ui.ranking.MediaRankingViewModel
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.ShapeChip
 import com.axiel7.moelist.utils.NumExtensions.format
@@ -169,7 +171,7 @@ private fun MediaRankingListViewContent(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
-                        top = 8.dp,
+                        top = Spacing8,
                         bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                     ),
                 ) {
@@ -194,7 +196,7 @@ private fun MediaRankingListViewContent(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
-                        top = 8.dp,
+                        top = Spacing8,
                         bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                     ),
                     state = listState
@@ -262,7 +264,7 @@ private fun RankBadge(rank: Int) {
                 text = "#$rank",
                 style = MaterialTheme.typography.labelLargeEmphasized,
                 maxLines = 1,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                modifier = Modifier.padding(horizontal = Spacing8, vertical = Spacing2)
             )
         }
     }

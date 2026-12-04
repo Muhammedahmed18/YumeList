@@ -32,9 +32,15 @@ import coil3.compose.AsyncImage
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
 import com.axiel7.moelist.ui.composables.BackIconButton
 import com.axiel7.moelist.ui.composables.ViewInBrowserButton
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.utils.ContextExtensions.openLink
 import kotlinx.coroutines.launch
+
+// Page dots under the posters
+private val PageIndicatorHeight = 50.dp
+private val PageDotSize = 8.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,7 +79,7 @@ fun FullPosterView(
             HorizontalPager(
                 modifier = Modifier.weight(1f),
                 state = pagerState,
-                pageSpacing = 16.dp,
+                pageSpacing = Spacing16,
                 verticalAlignment = Alignment.CenterVertically
             ) { page ->
                 Row(
@@ -91,7 +97,7 @@ fun FullPosterView(
 
             Row(
                 modifier = Modifier
-                    .height(50.dp)
+                    .height(PageIndicatorHeight)
                     .fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center
             ) {
@@ -102,10 +108,10 @@ fun FullPosterView(
                         else MaterialTheme.colorScheme.primaryContainer
                     Box(
                         modifier = Modifier
-                            .padding(4.dp)
+                            .padding(Spacing4)
                             .clip(CircleShape)
                             .background(color)
-                            .size(8.dp)
+                            .size(PageDotSize)
                             .clickable {
                                 scope.launch { pagerState.animateScrollToPage(index) }
                             }

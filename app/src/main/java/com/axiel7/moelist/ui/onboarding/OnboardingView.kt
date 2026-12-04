@@ -126,6 +126,19 @@ import com.axiel7.moelist.ui.login.LoginButton
 import com.axiel7.moelist.ui.login.openLoginUrl
 import com.axiel7.moelist.ui.main.MainViewModel
 import com.axiel7.moelist.ui.main.SessionStatus
+import com.axiel7.moelist.ui.theme.ButtonHeightLarge
+import com.axiel7.moelist.ui.theme.IconSizeMedium
+import com.axiel7.moelist.ui.theme.IconSizeCompact
+import com.axiel7.moelist.ui.theme.ScreenPadding
+import com.axiel7.moelist.ui.theme.Spacing32
+import com.axiel7.moelist.ui.theme.Spacing24
+import com.axiel7.moelist.ui.theme.Spacing20
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing10
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.utils.ContextExtensions.openCustomTab
@@ -378,7 +391,7 @@ private fun LoginStep(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
-                .padding(top = 20.dp)
+                .padding(top = Spacing20)
                 .revealOnEnter(0),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -397,7 +410,7 @@ private fun LoginStep(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(Spacing10))
             Text(
                 text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineSmallEmphasized,
@@ -410,7 +423,7 @@ private fun LoginStep(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+                .padding(horizontal = Spacing24, vertical = Spacing20),
         ) {
             Text(
                 text = stringResource(R.string.onboarding_headline),
@@ -421,7 +434,7 @@ private fun LoginStep(
                     .fillMaxWidth()
                     .revealOnEnter(1),
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Spacing12))
             Text(
                 text = stringResource(R.string.onboarding_subtitle),
                 style = MaterialTheme.typography.bodyLarge,
@@ -431,7 +444,7 @@ private fun LoginStep(
                     .fillMaxWidth()
                     .revealOnEnter(2),
             )
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(Spacing32))
 
             LoginButton(
                 isLoading = isLoading,
@@ -439,7 +452,7 @@ private fun LoginStep(
                 text = stringResource(R.string.continue_with_mal),
                 modifier = Modifier.revealOnEnter(3),
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(Spacing10))
             OutlinedButton(
                 // Stays styled normally while loading (a disabled button turns grey and
                 // see-through); taps are just ignored until the login page opens
@@ -447,16 +460,16 @@ private fun LoginStep(
                 shapes = ButtonDefaults.shapes(),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp)
+                    .heightIn(min = ButtonHeightLarge)
                     .revealOnEnter(4),
-                contentPadding = ButtonDefaults.contentPaddingFor(56.dp),
+                contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeightLarge),
             ) {
                 Text(
                     text = stringResource(R.string.continue_as_guest),
-                    style = ButtonDefaults.textStyleFor(56.dp),
+                    style = ButtonDefaults.textStyleFor(ButtonHeightLarge),
                 )
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Spacing12))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -615,19 +628,19 @@ private fun StatsStep(
                 modifier = Modifier
                     .background(colors.background)
                     .navigationBarsPadding()
-                    .padding(horizontal = 24.dp, vertical = 12.dp),
+                    .padding(horizontal = Spacing24, vertical = Spacing12),
             ) {
                 Row(
-                    modifier = Modifier.padding(bottom = 10.dp),
+                    modifier = Modifier.padding(bottom = Spacing10),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Info,
                         contentDescription = null,
                         tint = colors.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(IconSizeCompact),
                     )
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(Spacing10))
                     Text(
                         text = stringResource(R.string.onboarding_background_refresh),
                         style = MaterialTheme.typography.bodySmall,
@@ -640,15 +653,15 @@ private fun StatsStep(
                     shapes = ButtonDefaults.shapes(),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 56.dp),
-                    contentPadding = ButtonDefaults.contentPaddingFor(56.dp),
+                        .heightIn(min = ButtonHeightLarge),
+                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeightLarge),
                 ) {
                     AnimatedContent(targetState = finished, label = "statsButton") { done ->
                         Text(
                             text = stringResource(
                                 if (done) R.string.onboarding_continue else R.string.onboarding_syncing
                             ),
-                            style = ButtonDefaults.textStyleFor(56.dp),
+                            style = ButtonDefaults.textStyleFor(ButtonHeightLarge),
                         )
                     }
                 }
@@ -668,7 +681,7 @@ private fun StatsStep(
                 pulsing = !finished,
             )
 
-            CenteredColumn(modifier = Modifier.padding(horizontal = 24.dp)) {
+            CenteredColumn(modifier = Modifier.padding(horizontal = Spacing24)) {
                 Text(
                     text = stringResource(R.string.onboarding_import_desc),
                     style = MaterialTheme.typography.bodyMedium,
@@ -680,13 +693,13 @@ private fun StatsStep(
                     state = importState,
                     modifier = Modifier.revealOnEnter(3),
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Spacing12))
                 StatsStrip(
                     stats = importState.stats,
                     finished = finished,
                     modifier = Modifier.revealOnEnter(4),
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Spacing12))
             }
         }
     }
@@ -745,7 +758,7 @@ private fun StatsHeader(
         CenteredColumn(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = Spacing24),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ProfileAvatar(
@@ -866,7 +879,7 @@ private fun ImportCard(
                 style = MaterialTheme.typography.labelLargeEmphasized,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(Spacing4))
             ImportRowItem(
                 icon = { Icon(Icons.Filled.Tv, contentDescription = null) },
                 label = stringResource(R.string.onboarding_import_anime),
@@ -891,7 +904,7 @@ private fun ImportCard(
                 row = state.airing,
                 valueText = { pluralStringResource(R.plurals.import_this_week, it, it) },
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(Spacing10))
             LinearWavyProgressIndicator(
                 progress = { progress },
                 modifier = Modifier.fillMaxWidth(),
@@ -946,15 +959,15 @@ private fun ImportRowItem(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = null,
                             tint = colors.onPrimaryContainer,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(IconSizeMedium),
                         )
                         ImportRowStatus.FAILED -> Icon(
                             imageVector = Icons.Rounded.Remove,
                             contentDescription = null,
                             tint = colors.onErrorContainer,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(IconSizeMedium),
                         )
-                        ImportRowStatus.WAITING -> Box(Modifier.size(20.dp)) {
+                        ImportRowStatus.WAITING -> Box(Modifier.size(IconSizeMedium)) {
                             CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) {
                                 icon()
                             }
@@ -963,7 +976,7 @@ private fun ImportRowItem(
                 }
             }
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(Spacing12))
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
@@ -999,7 +1012,7 @@ private fun StatsStrip(
         modifier = modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Max),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing8),
     ) {
         StatTile(
             value = if (show) String.format(locale, "%.1f", stats!!.daysWatched) else "—",
@@ -1037,7 +1050,7 @@ private fun StatTile(
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = Spacing6, vertical = Spacing10),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -1068,7 +1081,7 @@ private fun StepSectionTitle(text: String) {
         text = text,
         style = MaterialTheme.typography.labelLargeEmphasized,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 8.dp, top = 10.dp, bottom = 6.dp),
+        modifier = Modifier.padding(start = Spacing8, top = Spacing10, bottom = Spacing6),
     )
 }
 
@@ -1104,7 +1117,7 @@ private fun PersonalizeStep(
                 modifier = Modifier
                     .background(MaterialTheme.colorScheme.background)
                     .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = Spacing16, vertical = Spacing10),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = onBack, shapes = ButtonDefaults.shapes()) {
@@ -1114,18 +1127,18 @@ private fun PersonalizeStep(
                     Button(
                         onClick = onDone,
                         shapes = ButtonDefaults.shapes(),
-                        modifier = Modifier.heightIn(min = 56.dp),
-                        contentPadding = ButtonDefaults.contentPaddingFor(56.dp, hasEndIcon = true),
+                        modifier = Modifier.heightIn(min = ButtonHeightLarge),
+                        contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeightLarge, hasEndIcon = true),
                     ) {
                         Text(
                             text = stringResource(R.string.onboarding_looks_good),
-                            style = ButtonDefaults.textStyleFor(56.dp),
+                            style = ButtonDefaults.textStyleFor(ButtonHeightLarge),
                         )
-                        Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(56.dp)))
+                        Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(ButtonHeightLarge)))
                         Icon(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = null,
-                            modifier = Modifier.size(ButtonDefaults.iconSizeFor(56.dp)),
+                            modifier = Modifier.size(ButtonDefaults.iconSizeFor(ButtonHeightLarge)),
                         )
                     }
                 }
@@ -1145,13 +1158,13 @@ private fun PersonalizeStep(
                     // Only a fallback for very small screens or very large fonts
                     .verticalScroll(rememberScrollState()),
             ) {
-                CenteredColumn(modifier = Modifier.padding(horizontal = 16.dp)) {
-                    Spacer(Modifier.height(8.dp))
+                CenteredColumn(modifier = Modifier.padding(horizontal = ScreenPadding)) {
+                    Spacer(Modifier.height(Spacing8))
                     Text(
                         text = stringResource(R.string.onboarding_make_it_yours),
                         style = MaterialTheme.typography.headlineSmallEmphasized,
                         modifier = Modifier
-                            .padding(horizontal = 8.dp)
+                            .padding(horizontal = Spacing8)
                             .revealOnEnter(0),
                     )
 
@@ -1209,7 +1222,7 @@ private fun PersonalizeStep(
                         )
                     }
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(Spacing12))
                     SettingsSection(modifier = Modifier.revealOnEnter(4)) {
                         item {
                             SettingsSwitchItem(
@@ -1221,7 +1234,7 @@ private fun PersonalizeStep(
                             )
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(Spacing8))
                 }
             }
         }

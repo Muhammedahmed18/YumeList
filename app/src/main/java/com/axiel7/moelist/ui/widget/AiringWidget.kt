@@ -8,7 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.unit.dp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -36,6 +35,7 @@ import com.axiel7.moelist.data.model.anime.AnimeNode
 import com.axiel7.moelist.data.repository.AnimeRepository
 import com.axiel7.moelist.data.repository.DefaultPreferencesRepository
 import com.axiel7.moelist.ui.main.MainActivity
+import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.AppWidgetColumn
 import com.axiel7.moelist.ui.theme.glanceStringResource
 import kotlinx.coroutines.flow.first
@@ -71,7 +71,7 @@ class AiringWidget : GlanceAppWidget(), KoinComponent {
                                 if (list == null) R.string.network_error
                                 else R.string.nothing_today
                             ),
-                            modifier = GlanceModifier.padding(bottom = 8.dp),
+                            modifier = GlanceModifier.padding(bottom = Spacing8),
                             style = TextStyle(
                                 color = GlanceTheme.colors.onSurface,
                                 textAlign = TextAlign.Center
@@ -85,7 +85,7 @@ class AiringWidget : GlanceAppWidget(), KoinComponent {
                             items(list) { item ->
                                 Column(
                                     modifier = GlanceModifier
-                                        .padding(bottom = 8.dp)
+                                        .padding(bottom = Spacing8)
                                         .fillMaxWidth()
                                         .clickable(actionStartActivity(
                                             Intent(
@@ -137,7 +137,7 @@ class AiringWidget : GlanceAppWidget(), KoinComponent {
     private fun RefreshButton(onClick: () -> Unit) {
         Row(
             modifier = GlanceModifier
-                .padding(vertical = 8.dp)
+                .padding(vertical = Spacing8)
                 .fillMaxWidth()
                 .clickable(onClick),
             verticalAlignment = Alignment.CenterVertically
@@ -145,7 +145,7 @@ class AiringWidget : GlanceAppWidget(), KoinComponent {
             Image(
                 provider = ImageProvider(R.drawable.replay_20),
                 contentDescription = glanceStringResource(R.string.refresh),
-                modifier = GlanceModifier.padding(end = 8.dp),
+                modifier = GlanceModifier.padding(end = Spacing8),
                 colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurface)
             )
             Text(

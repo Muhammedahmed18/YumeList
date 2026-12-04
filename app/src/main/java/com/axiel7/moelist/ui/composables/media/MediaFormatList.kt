@@ -42,6 +42,10 @@ import com.axiel7.moelist.ui.icons.rounded.Movie
 import com.axiel7.moelist.ui.icons.rounded.Tv
 import com.axiel7.moelist.ui.icons.rounded.VideoLibrary
 import com.axiel7.moelist.ui.icons.rounded.ViewDay
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing10
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.BadgeVerticalPadding
 
 /*
  * Format picker shared by the season chart and the anime / manga lists, so both sheets look
@@ -117,16 +121,16 @@ fun MediaFormatSheetContent(
         modifier = modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 16.dp + bottomPadding),
+            .padding(horizontal = Spacing16)
+            .padding(bottom = Spacing16 + bottomPadding),
     ) {
         // Header: title + optional context chip
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 8.dp, bottom = 8.dp),
+                .padding(start = Spacing8, bottom = Spacing8),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(Spacing8),
         ) {
             Text(
                 text = stringResource(R.string.format),
@@ -142,7 +146,7 @@ fun MediaFormatSheetContent(
                         text = context,
                         style = MaterialTheme.typography.labelMediumEmphasized,
                         maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                        modifier = Modifier.padding(horizontal = Spacing10, vertical = BadgeVerticalPadding),
                     )
                 }
             }
@@ -210,7 +214,7 @@ private fun MediaFormatItem(
                 Text(
                     text = count.toString(),
                     style = MaterialTheme.typography.labelMediumEmphasized,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                    modifier = Modifier.padding(horizontal = Spacing10, vertical = BadgeVerticalPadding),
                 )
             }
         },

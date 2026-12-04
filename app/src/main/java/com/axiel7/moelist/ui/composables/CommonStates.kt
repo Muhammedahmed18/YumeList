@@ -42,8 +42,22 @@ import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.filled.Info
 import com.axiel7.moelist.ui.icons.filled.Warning
+import com.axiel7.moelist.ui.theme.Spacing24
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing10
+import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.Motion
+
+private val LoadingIndicatorSize = 96.dp
+
+// Icon and its tonal container in the full-screen and compact state layouts
+private val StateIconContainerSize = 96.dp
+private val StateIconSize = 48.dp
+private val CompactStateIconContainerSize = 56.dp
+private val CompactStateIconSize = 28.dp
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -60,10 +74,10 @@ fun LoadingState(
         ) {
             // M3 Expressive loading indicator: a morphing shape inside a tonal container
             ContainedLoadingIndicator(
-                modifier = Modifier.size(96.dp),
+                modifier = Modifier.size(LoadingIndicatorSize),
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(Spacing24))
 
             Text(
                 text = stringResource(R.string.loading),
@@ -201,13 +215,13 @@ private fun FullStateLayout(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .padding(Spacing24),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(modifier = Modifier.weight(1f))
 
         Surface(
-            modifier = Modifier.size(96.dp),
+            modifier = Modifier.size(StateIconContainerSize),
             shape = iconContainerShape,
             color = iconContainerColor
         ) {
@@ -215,13 +229,13 @@ private fun FullStateLayout(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.size(StateIconSize),
                     tint = iconTint
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(Spacing24))
 
         Text(
             text = title,
@@ -231,7 +245,7 @@ private fun FullStateLayout(
         )
 
         if (description != null) {
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(Spacing12))
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodyMedium,
@@ -241,7 +255,7 @@ private fun FullStateLayout(
         }
 
         if (actionLabel != null && onAction != null) {
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(Spacing24))
             FilledTonalButton(onClick = onAction) {
                 Text(text = actionLabel)
             }
@@ -266,12 +280,12 @@ private fun CompactStateLayout(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = Spacing16, vertical = Spacing12),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Surface(
-            modifier = Modifier.size(56.dp),
+            modifier = Modifier.size(CompactStateIconContainerSize),
             shape = iconContainerShape,
             color = iconContainerColor
         ) {
@@ -279,13 +293,13 @@ private fun CompactStateLayout(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier.size(CompactStateIconSize),
                     tint = iconTint
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(Spacing10))
 
         Text(
             text = title,
@@ -296,7 +310,7 @@ private fun CompactStateLayout(
         )
 
         if (description != null) {
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(Spacing4))
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,
@@ -307,7 +321,7 @@ private fun CompactStateLayout(
         }
 
         if (actionLabel != null && onAction != null) {
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(Spacing6))
             TextButton(onClick = onAction) {
                 Text(text = actionLabel)
             }

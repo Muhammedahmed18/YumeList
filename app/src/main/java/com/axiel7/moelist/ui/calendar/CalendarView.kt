@@ -60,6 +60,11 @@ import com.axiel7.moelist.ui.composables.media.MediaItemVertical
 import com.axiel7.moelist.ui.composables.media.MediaItemVerticalPlaceholder
 import com.axiel7.moelist.ui.composables.posterSharedKey
 import com.axiel7.moelist.ui.composables.showAppSnackbar
+import com.axiel7.moelist.ui.theme.MinTouchTarget
+import com.axiel7.moelist.ui.theme.ScreenPadding
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.utils.SeasonCalendar
 import java.time.DayOfWeek
@@ -128,14 +133,14 @@ private fun CalendarContent(
                     columns = GridCells.Adaptive(minSize = MEDIA_POSTER_SMALL_WIDTH.dp),
                     modifier = Modifier.fillMaxHeight(),
                     contentPadding = PaddingValues(
-                        start = 8.dp,
-                        top = 8.dp,
-                        end = 8.dp,
+                        start = Spacing8,
+                        top = Spacing8,
+                        end = Spacing8,
                         bottom = WindowInsets.navigationBars.asPaddingValues()
                             .calculateBottomPadding()
                     ),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+                    verticalArrangement = Arrangement.spacedBy(Spacing16),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing8, Alignment.CenterHorizontally)
                 ) {
                     items(
                         items = uiState.weekAnime(weekday),
@@ -200,7 +205,7 @@ private fun CalendarDaySelector(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = ScreenPadding, vertical = Spacing8),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
     ) {
         days.forEachIndexed { index, day ->
@@ -224,7 +229,7 @@ private fun CalendarDaySelector(
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     )
                 } else ToggleButtonDefaults.colors(),
-                contentPadding = PaddingValues(horizontal = 2.dp),
+                contentPadding = PaddingValues(horizontal = Spacing2),
                 modifier = Modifier
                     .weight(1f)
                     .height(DaySelectorHeight)
@@ -244,8 +249,8 @@ private fun CalendarDaySelector(
                     if (isToday) {
                         Box(
                             modifier = Modifier
-                                .padding(top = 2.dp)
-                                .size(4.dp)
+                                .padding(top = Spacing2)
+                                .size(TodayDotSize)
                                 .background(LocalContentColor.current, CircleShape)
                         )
                     }
@@ -255,7 +260,10 @@ private fun CalendarDaySelector(
     }
 }
 
-private val DaySelectorHeight = 48.dp
+private val DaySelectorHeight = MinTouchTarget
+
+/** Dot under today's day in the selector. */
+private val TodayDotSize = 4.dp
 
 @Preview
 @Composable

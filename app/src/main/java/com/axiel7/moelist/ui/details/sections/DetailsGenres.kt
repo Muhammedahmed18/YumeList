@@ -10,9 +10,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.Genre
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing8
 
 /**
  * Genres as non-interactive, fully rounded pills in a horizontally scrolling row, inside a
@@ -25,11 +26,11 @@ fun DetailsGenres(
 ) {
     Column(modifier = modifier) {
         DetailsSectionTitle(text = stringResource(R.string.genres))
-        DetailsSectionCard(contentPadding = PaddingValues(vertical = 12.dp)) {
+        DetailsSectionCard(contentPadding = PaddingValues(vertical = Spacing12)) {
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = PaddingValues(horizontal = Spacing12),
+                horizontalArrangement = Arrangement.spacedBy(Spacing8)
             ) {
                 items(genres) { genre ->
                     DetailsPill(

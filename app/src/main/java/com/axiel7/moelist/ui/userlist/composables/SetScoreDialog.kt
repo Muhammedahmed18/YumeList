@@ -33,10 +33,17 @@ import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.composables.score.ScoreSlider
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.outlined.CheckCircle
+import com.axiel7.moelist.ui.theme.Spacing24
+import com.axiel7.moelist.ui.theme.Spacing20
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.ShapeExtraLarge
 import com.axiel7.moelist.utils.DateUtils.toLocalized
 import java.time.LocalDate
+
+private val DialogIconSize = 48.dp
 
 /**
  * M3 dialog shown right after an anime/manga entry moves to Completed
@@ -60,7 +67,7 @@ fun SetScoreDialog(
             ),
         ) {
             Column(
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier.padding(Spacing24),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(
@@ -68,8 +75,8 @@ fun SetScoreDialog(
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
-                        .size(48.dp)
-                        .padding(bottom = 8.dp)
+                        .size(DialogIconSize)
+                        .padding(bottom = Spacing8)
                 )
 
                 Text(
@@ -79,7 +86,7 @@ fun SetScoreDialog(
                     textAlign = TextAlign.Center,
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(Spacing4))
 
                 Text(
                     text = mediaTitle,
@@ -100,7 +107,7 @@ fun SetScoreDialog(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(Spacing20))
 
                 ScoreSlider(
                     score = score,
@@ -108,11 +115,11 @@ fun SetScoreDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(Spacing16))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing8),
                 ) {
                     TextButton(
                         onClick = onDismiss,

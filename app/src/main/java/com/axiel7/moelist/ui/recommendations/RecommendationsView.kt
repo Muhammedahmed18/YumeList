@@ -69,6 +69,15 @@ import com.axiel7.moelist.ui.recommendations.composables.RecommendationPosterCar
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 import androidx.compose.material3.TopAppBar
+import com.axiel7.moelist.ui.theme.SectionSpacing
+import com.axiel7.moelist.ui.theme.ScreenPadding
+import com.axiel7.moelist.ui.theme.Spacing20
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing10
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing4
 
 /** How many picks are shown as full cards before the "Because you liked" rows. */
 private const val TOP_PICKS = 10
@@ -256,8 +265,8 @@ private fun RecommendationsList(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                top = 8.dp,
-                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
+                top = Spacing8,
+                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + Spacing16
             ),
         ) {
             if (!result.isPersonal) {
@@ -352,7 +361,7 @@ private fun RecommendationsList(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = GridHorizontalPadding, vertical = 6.dp),
+                            .padding(horizontal = GridHorizontalPadding, vertical = Spacing6),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.Top,
                     ) {
@@ -383,12 +392,17 @@ private fun RecommendationsList(
 }
 
 /** Space around the poster rows and grid, and between posters. */
-private val GridHorizontalPadding = 16.dp
-private val GridSpacing = 12.dp
+private val GridHorizontalPadding = ScreenPadding
+private val GridSpacing = Spacing12
 
 /** Same spacing above and below every section title. */
-private val SectionTitleTop = 20.dp
-private val SectionTitleBottom = 10.dp
+private val SectionTitleTop = SectionSpacing
+private val SectionTitleBottom = Spacing10
+
+// Small poster of the title a recommendation group is based on
+private val SeedPosterWidth = 30.dp
+private val SeedPosterHeight = 45.dp
+private val SeedPosterCorner = 6.dp
 
 @Composable
 private fun ListSectionTitle(text: String) {
@@ -399,8 +413,8 @@ private fun ListSectionTitle(text: String) {
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(
-            start = 20.dp,
-            end = 20.dp,
+            start = Spacing20,
+            end = Spacing20,
             top = SectionTitleTop,
             bottom = SectionTitleBottom
         )
@@ -413,15 +427,15 @@ private fun GroupTitle(group: RecommendationGroup) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = SectionTitleTop, bottom = SectionTitleBottom),
+            .padding(start = Spacing20, end = Spacing20, top = SectionTitleTop, bottom = SectionTitleBottom),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing12),
     ) {
         MediaPoster(
             url = group.seedPicture,
             showShadow = false,
-            shape = RoundedCornerShape(6.dp),
-            modifier = Modifier.size(width = 30.dp, height = 45.dp)
+            shape = RoundedCornerShape(SeedPosterCorner),
+            modifier = Modifier.size(width = SeedPosterWidth, height = SeedPosterHeight)
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -448,13 +462,13 @@ private fun HintCard(
 ) {
     val modifier = Modifier
         .fillMaxWidth()
-        .padding(horizontal = 16.dp, vertical = 4.dp)
+        .padding(horizontal = ScreenPadding, vertical = Spacing4)
     val content = @Composable {
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier.padding(Spacing16)
         )
     }
     if (onClick != null) {

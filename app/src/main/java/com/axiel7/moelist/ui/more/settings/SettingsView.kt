@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.dropUnlessResumed
@@ -33,6 +32,8 @@ import com.axiel7.moelist.ui.icons.rounded.Explore
 import com.axiel7.moelist.ui.icons.rounded.OpenInBrowser
 import com.axiel7.moelist.ui.icons.rounded.Palette
 import com.axiel7.moelist.ui.icons.rounded.Tune
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.utils.ContextExtensions.isMalLinkHandlingEnabled
 import com.axiel7.moelist.utils.ContextExtensions.openByDefaultSettings
@@ -81,7 +82,7 @@ private fun SettingsViewContent(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             AppIntegrationSection()
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing8))
     }
 }
 
@@ -129,7 +130,7 @@ private fun AppIntegrationSection() {
                                 if (isActive) R.string.app_integration_active
                                 else R.string.app_integration_not_set_up
                             ),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = Spacing8, vertical = Spacing4),
                             style = MaterialTheme.typography.labelSmallEmphasized,
                         )
                     }

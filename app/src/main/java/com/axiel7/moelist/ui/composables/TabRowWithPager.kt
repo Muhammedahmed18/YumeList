@@ -36,8 +36,12 @@ import androidx.compose.ui.zIndex
 import kotlin.math.absoluteValue
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.base.TabRowItem
+import com.axiel7.moelist.ui.theme.BorderThin
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import kotlinx.coroutines.launch
+
+private val TabIndicatorHeight = 3.dp
+private val TabIndicatorCorner = 3.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,7 +63,7 @@ fun <T> TabRowWithPager(
 
     val divider = @Composable {
         HorizontalDivider(
-            thickness = 1.dp,
+            thickness = BorderThin,
             color = MaterialTheme.colorScheme.outlineVariant
         )
     }
@@ -135,10 +139,10 @@ fun <T> TabRowWithPager(
                             )
                         }
                     }
-                    .height(3.dp)
+                    .height(TabIndicatorHeight)
                     .background(
                         color = indicatorColor,
-                        shape = RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)
+                        shape = RoundedCornerShape(topStart = TabIndicatorCorner, topEnd = TabIndicatorCorner)
                     )
             )
         }

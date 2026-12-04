@@ -36,7 +36,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.BaseMediaNode
@@ -60,6 +59,7 @@ import com.axiel7.moelist.ui.icons.outlined.CloudOff
 import com.axiel7.moelist.ui.icons.outlined.Inbox
 import com.axiel7.moelist.ui.icons.outlined.PauseCircle
 import com.axiel7.moelist.ui.icons.outlined.PlayCircle
+import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.userlist.composables.SetScoreDialog
 import com.axiel7.moelist.ui.userlist.composables.StandardUserMediaListItem
@@ -230,7 +230,7 @@ fun UserMediaListView(
                                 start = contentPadding.calculateStartPadding(layoutDirection),
                                 top = contentPadding.calculateTopPadding(),
                                 end = contentPadding.calculateEndPadding(layoutDirection),
-                                bottom = contentPadding.calculateBottomPadding() + 8.dp
+                                bottom = contentPadding.calculateBottomPadding() + Spacing8
                             ),
                         ) {
                             itemsIndexed(
@@ -268,9 +268,9 @@ fun UserMediaListView(
                                 start = contentPadding.calculateStartPadding(layoutDirection),
                                 top = contentPadding.calculateTopPadding(),
                                 end = contentPadding.calculateEndPadding(layoutDirection),
-                                bottom = contentPadding.calculateBottomPadding() + 8.dp
+                                bottom = contentPadding.calculateBottomPadding() + Spacing8
                             ),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(Spacing8),
                         ) {
                             items(
                                 items = uiState.filteredMediaList,
@@ -322,7 +322,7 @@ fun LoadingPlaceholder(
             start = contentPadding.calculateStartPadding(layoutDirection),
             top = contentPadding.calculateTopPadding(),
             end = contentPadding.calculateEndPadding(layoutDirection),
-            bottom = contentPadding.calculateBottomPadding() + 8.dp
+            bottom = contentPadding.calculateBottomPadding() + Spacing8
         ),
         userScrollEnabled = false
     ) {

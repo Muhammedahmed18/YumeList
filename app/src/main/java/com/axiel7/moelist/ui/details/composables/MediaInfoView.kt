@@ -16,10 +16,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Movie
+import com.axiel7.moelist.ui.theme.IconSizeSmall
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.ShapeSmall
 
@@ -31,9 +34,9 @@ fun MediaInfoView(
     iconVector: ImageVector? = null
 ) {
     Row(
-        modifier = modifier.padding(vertical = 4.dp),
+        modifier = modifier.padding(vertical = Spacing4),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(Spacing12)
     ) {
         if (iconVector != null) {
             Surface(
@@ -44,8 +47,8 @@ fun MediaInfoView(
                     imageVector = iconVector,
                     contentDescription = null,
                     modifier = Modifier
-                        .padding(6.dp)
-                        .size(16.dp),
+                        .padding(Spacing6)
+                        .size(IconSizeSmall),
                     tint = MaterialTheme.colorScheme.onSecondaryContainer
                 )
             }

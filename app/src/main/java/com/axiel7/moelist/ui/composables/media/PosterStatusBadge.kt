@@ -10,6 +10,9 @@ import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.ui.theme.ShapeChip
 
+private val StatusBadgePadding = 5.dp
+private val StatusBadgeIconSize = 14.dp
+
 /**
  * List status over a poster: icon-only chip filled with the status colour.
  * Always placed at the top-end corner of the poster.
@@ -29,8 +32,8 @@ fun PosterStatusBadge(
             imageVector = status.icon,
             contentDescription = status.localized(),
             modifier = Modifier
-                .padding(5.dp)
-                .size(14.dp),
+                .padding(StatusBadgePadding)
+                .size(StatusBadgeIconSize),
         )
     }
 }

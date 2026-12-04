@@ -106,6 +106,13 @@ import com.axiel7.moelist.ui.icons.rounded.Tune
 import com.axiel7.moelist.ui.season.composables.SeasonChartFilterSheet
 import com.axiel7.moelist.ui.season.composables.SeasonChartFormatSheet
 import com.axiel7.moelist.ui.season.composables.SeasonChartSeasonSheet
+import com.axiel7.moelist.ui.theme.MinTouchTarget
+import com.axiel7.moelist.ui.theme.IconSizeSmall
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.Motion
 import kotlinx.coroutines.launch
@@ -359,13 +366,13 @@ private fun SeasonChartViewContent(
                                 columns = StaggeredGridCells.Adaptive(minSize = MEDIA_POSTER_SMALL_WIDTH.dp),
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(
-                                    start = 12.dp,
-                                    top = 8.dp,
-                                    end = 12.dp,
+                                    start = Spacing12,
+                                    top = Spacing8,
+                                    end = Spacing12,
                                     bottom = bottomBarPadding + ToolbarClearance
                                 ),
-                                verticalItemSpacing = 16.dp,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                verticalItemSpacing = Spacing16,
+                                horizontalArrangement = Arrangement.spacedBy(Spacing12)
                             ) {
                                 items(
                                     items = uiState.filteredAnimes,
@@ -485,7 +492,7 @@ private fun QuickAddButton(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(QuickAddInset)
-                .size(24.dp)
+                .size(QuickAddButtonSize)
                 .clip(ShapeMedium)
                 .indication(interactionSource, ripple()),
             shape = ShapeMedium,
@@ -505,16 +512,16 @@ private fun QuickAddButton(
                         null -> Icon(
                             imageVector = Icons.Rounded.Add,
                             contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(IconSizeSmall)
                         )
                         QuickAddState.ADDING -> LoadingIndicator(
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(QuickAddSpinnerSize),
                             color = MaterialTheme.colorScheme.onPrimary
                         )
                         QuickAddState.ADDED -> Icon(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(IconSizeSmall)
                         )
                     }
                 }
@@ -524,10 +531,18 @@ private fun QuickAddButton(
 }
 
 /** Tap area of the quick-add button (the 48dp accessibility minimum), anchored in the corner. */
-private val QuickAddTouchSize = 48.dp
+private val QuickAddTouchSize = MinTouchTarget
 
 /** Gap between the poster corner and the visible 24dp button inside the tap area. */
-private val QuickAddInset = 8.dp
+private val QuickAddInset = Spacing8
+
+/** The visible quick-add button, and the spinner shown in it while adding. */
+private val QuickAddButtonSize = 24.dp
+private val QuickAddSpinnerSize = 20.dp
+
+// Toolbar labels are capped so long names don't push the other controls off screen
+private val SeasonLabelMaxWidth = 120.dp
+private val FormatLabelMaxWidth = 72.dp
 
 /** Space under the grid so the last row can scroll above the floating toolbar. */
 private val ToolbarClearance = 96.dp
@@ -569,14 +584,14 @@ private fun SeasonChartToolbar(
         TextButton(
             onClick = onSeasonClick,
             shapes = ButtonDefaults.shapes(),
-            contentPadding = PaddingValues(horizontal = 8.dp),
+            contentPadding = PaddingValues(horizontal = Spacing8),
         ) {
             Text(
                 text = uiState.season.seasonYearText(),
                 style = MaterialTheme.typography.labelLargeEmphasized,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 120.dp)
+                modifier = Modifier.widthIn(max = SeasonLabelMaxWidth)
             )
         }
         IconButton(
@@ -590,20 +605,20 @@ private fun SeasonChartToolbar(
             )
         }
 
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(Spacing4))
 
         FilledTonalButton(
             onClick = onFormatClick,
             shapes = ButtonDefaults.shapes(),
-            contentPadding = PaddingValues(horizontal = 12.dp),
+            contentPadding = PaddingValues(horizontal = Spacing12),
         ) {
             Text(
                 text = formatText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 72.dp)
+                modifier = Modifier.widthIn(max = FormatLabelMaxWidth)
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(Spacing6))
             Surface(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primary,
@@ -612,12 +627,12 @@ private fun SeasonChartToolbar(
                 Text(
                     text = count.toString(),
                     style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                    modifier = Modifier.padding(horizontal = Spacing6, vertical = 1.dp)
                 )
             }
         }
 
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(Spacing4))
 
         FilledIconButton(
             onClick = onFiltersClick,

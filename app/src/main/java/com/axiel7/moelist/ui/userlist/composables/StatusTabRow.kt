@@ -13,10 +13,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.ui.base.TabRowItem
 import kotlinx.coroutines.launch
+import com.axiel7.moelist.ui.theme.ScreenPadding
+import com.axiel7.moelist.ui.theme.Spacing8
 
 /**
  * Status selector for the user list (Watching, Completed, On hold...), as a scrollable row of
@@ -44,8 +45,8 @@ fun StatusTabRow(
     LazyRow(
         state = rowState,
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = ScreenPadding),
+        horizontalArrangement = Arrangement.spacedBy(Spacing8),
     ) {
         itemsIndexed(
             items = tabs,

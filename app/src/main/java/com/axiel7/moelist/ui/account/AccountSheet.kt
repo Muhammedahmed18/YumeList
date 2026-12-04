@@ -69,7 +69,16 @@ import com.axiel7.moelist.utils.MAL_ANNOUNCEMENTS_URL
 import com.axiel7.moelist.utils.MAL_NEWS_URL
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+import com.axiel7.moelist.ui.theme.MinTouchTarget
+import com.axiel7.moelist.ui.theme.Spacing20
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.ShapeExtraLarge
+
+private val SignedInAvatarSize = 56.dp
+private val GuestAvatarSize = 48.dp
 
 /**
  * The Account sheet, opened from the avatar on Home. It replaces the old "More" tab:
@@ -132,15 +141,15 @@ fun AccountSheet(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 16.dp)
+                .padding(horizontal = Spacing16)
+                .padding(bottom = Spacing16)
         ) {
             // Header: title on the left, logout on the right
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .padding(start = 8.dp, bottom = 12.dp),
+                    .heightIn(min = MinTouchTarget)
+                    .padding(start = Spacing8, bottom = Spacing12),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -265,11 +274,11 @@ private fun ProfileCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(Spacing16),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AccountAvatar(url = pictureUrl, size = 56.dp)
-            Spacer(modifier = Modifier.width(16.dp))
+            AccountAvatar(url = pictureUrl, size = SignedInAvatarSize)
+            Spacer(modifier = Modifier.width(Spacing16))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = username ?: stringResource(R.string.title_profile),
@@ -305,12 +314,12 @@ private fun GuestCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier.padding(Spacing20),
+            verticalArrangement = Arrangement.spacedBy(Spacing4)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AccountAvatar(url = null, size = 48.dp)
-                Spacer(modifier = Modifier.width(12.dp))
+                AccountAvatar(url = null, size = GuestAvatarSize)
+                Spacer(modifier = Modifier.width(Spacing12))
                 Text(
                     text = stringResource(R.string.guest_profile_title),
                     style = MaterialTheme.typography.titleMediumEmphasized,
@@ -320,9 +329,9 @@ private fun GuestCard(
                 text = stringResource(R.string.guest_profile_desc),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp)
+                modifier = Modifier.padding(top = Spacing8)
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(Spacing12))
             LoginButton(
                 isLoading = isLoading,
                 onClick = onSignIn,

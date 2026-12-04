@@ -42,6 +42,13 @@ import com.axiel7.moelist.ui.icons.rounded.LiveTv
 import com.axiel7.moelist.ui.icons.rounded.Movie
 import com.axiel7.moelist.ui.icons.rounded.RssFeed
 import com.axiel7.moelist.utils.DateUtils.parseDateAndLocalize
+import com.axiel7.moelist.ui.theme.IconSizeCompact
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing2
+
+// Tonal container around an information entry icon
+private val InfoIconCorner = 10.dp
+private val InfoIconPadding = 7.dp
 
 /** One fact in the "More info" grid. */
 private data class InfoEntry(
@@ -150,12 +157,12 @@ private fun InfoTile(
             .defaultPlaceholder(visible = isLoading)
             // Read as one item by TalkBack: "Studios, Wit Studio"
             .clearAndSetSemantics { contentDescription = "${entry.title}, $value" }
-            .padding(12.dp),
+            .padding(Spacing12),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(Spacing12)
     ) {
         Surface(
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(InfoIconCorner),
             color = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ) {
@@ -163,11 +170,11 @@ private fun InfoTile(
                 imageVector = entry.icon,
                 contentDescription = null,
                 modifier = Modifier
-                    .padding(7.dp)
-                    .size(18.dp)
+                    .padding(InfoIconPadding)
+                    .size(IconSizeCompact)
             )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing2)) {
             Text(
                 text = entry.title,
                 style = MaterialTheme.typography.labelSmall,
