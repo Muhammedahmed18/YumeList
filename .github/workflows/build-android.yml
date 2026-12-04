@@ -73,7 +73,15 @@ jobs:
         run: sed -i -e '/isEnable/s/true/false/' app/build.gradle.kts
 
       - name: Set MAL Client ID
-        run: touch private.properties && echo 'CLIENT_ID="${{secrets.CLIENT_ID}}"' > private.properties
+        env:
+          CLIENT_ID: ${{secrets.CLIENT_ID}}
+        run: |
+          if [ -z "$CLIENT_ID" ]; then
+            echo "::error::The CLIENT_ID secret is not set."
+            exit 1
+          fi
+          # No quotes around the value: app/build.gradle.kts adds them.
+          printf 'CLIENT_ID=%s\n' "$CLIENT_ID" > private.properties
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew
