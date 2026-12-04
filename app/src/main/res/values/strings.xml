@@ -462,6 +462,23 @@
     <string name="empty_ptw_desc">Add anime you want to watch later.</string>
     <string name="empty_ptr_title">Your plan-to-read list is empty</string>
     <string name="empty_ptr_desc">Add manga you want to read later.</string>
+    <string name="empty_format_title">Nothing in this format</string>
+    <string name="empty_format_desc">No titles in this list match the selected format.</string>
+    <string name="show_all">Show all</string>
+
+    <!-- List progress -->
+    <string name="chapters_short">ch.</string>
+    <string name="volumes_short">vol.</string>
+    <string name="progress_episodes_description">%1$d of %2$d episodes</string>
+    <string name="progress_chapters_description">%1$d of %2$d chapters</string>
+    <string name="progress_volumes_description">%1$d of %2$d volumes</string>
+    <string name="progress_unknown_total_description">%1$s, total unknown</string>
+    <string name="add_one_episode">Add one episode</string>
+    <string name="remove_one_episode">Remove one episode</string>
+    <string name="add_one_chapter">Add one chapter</string>
+    <string name="remove_one_chapter">Remove one chapter</string>
+    <string name="add_one_volume">Add one volume</string>
+    <string name="remove_one_volume">Remove one volume</string>
     <string name="dates">Dates</string>
 
     <!-- About page -->

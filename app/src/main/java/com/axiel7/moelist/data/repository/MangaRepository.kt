@@ -90,7 +90,8 @@ class MangaRepository(
                     "recommendations{${AnimeRepository.RECOMMENDATION_NODE_FIELDS}}," +
                     "background,statistics{status}"
         private const val USER_MANGA_LIST_FIELDS =
-            "alternative_titles{en,ja},list_status{$LIST_STATUS_FIELDS},num_chapters,num_volumes,media_type,status"
+            "alternative_titles{en,ja},list_status{$LIST_STATUS_FIELDS},num_chapters,num_volumes,media_type,status," +
+                    "start_date"
         private const val SEARCH_FIELDS =
             "id,title,alternative_titles{en,ja},main_picture,mean,media_type,num_chapters,start_date," +
                     "my_list_status{status,score}"

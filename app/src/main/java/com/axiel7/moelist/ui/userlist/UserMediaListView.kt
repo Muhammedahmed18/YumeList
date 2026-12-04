@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -32,8 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.dropUnlessResumed
@@ -84,7 +83,6 @@ fun UserMediaListView(
     onShowEditSheet: (BaseUserMediaList<out BaseMediaNode>) -> Unit,
 ) {
     val layoutDirection = LocalLayoutDirection.current
-    val haptic = LocalHapticFeedback.current
     @Suppress("SpellCheckingInspection")
     val snackbarHostState = LocalSnackbarHostState.current
     val pullRefreshState = rememberPullToRefreshState()
@@ -94,9 +92,10 @@ fun UserMediaListView(
     val tabletGridState = rememberLazyGridState()
 
     val updatedLabel = stringResource(R.string.updated)
+    val retryLabel = stringResource(R.string.retry)
     // With nothing to list, a failed load takes the whole screen
     val showsErrorScreen =
-        uiState.isError && !uiState.isLoading && uiState.filteredMediaList.isEmpty()
+        uiState.isError && !uiState.isLoading && uiState.mediaList.isEmpty()
     LaunchedEffect(uiState.message, uiState.updatedTitle, showsErrorScreen) {
         when {
             uiState.updatedTitle != null -> {
@@ -109,8 +108,14 @@ fun UserMediaListView(
             }
             // The error screen shows the message itself, so it isn't used up by a snackbar
             uiState.message != null && !showsErrorScreen -> {
-                snackbarHostState.showAppSnackbar(uiState.message, type = SnackbarType.ERROR)
+                val result = snackbarHostState.showAppSnackbar(
+                    message = uiState.message,
+                    type = SnackbarType.ERROR,
+                    // A load that stopped part way can be started again
+                    actionLabel = retryLabel.takeIf { uiState.isError },
+                )
                 event?.onMessageDisplayed()
+                if (result == SnackbarResult.ActionPerformed) event?.refreshList()
             }
         }
     }
@@ -151,10 +156,8 @@ fun UserMediaListView(
             onLongClick = {
                 onShowEditSheet(item)
             },
-            onClickPlus = {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                event?.onUpdateProgress(item)
-            },
+            // The row gives the haptic feedback
+            onClickPlus = { event?.onUpdateProgress(item) },
             modifier = modifier
         )
     }
@@ -185,7 +188,9 @@ fun UserMediaListView(
         AnimatedContent(
             targetState = when {
                 uiState.filteredMediaList.isNotEmpty() -> 3
-                uiState.isLoading -> 0
+                uiState.isLoading || uiState.isLoadingMore -> 0
+                // The status has entries, just none of the picked format
+                uiState.selectedFormat != null && uiState.mediaList.isNotEmpty() -> 4
                 uiState.isError -> 1
                 !uiState.isLoading && uiState.isStatusLoaded(uiState.listStatus) -> 2
                 else -> 0
@@ -291,7 +296,16 @@ fun UserMediaListView(
                     }
                 }
 
-                else -> LoadingPlaceholder(uiState, contentPadding)
+                4 -> EmptyState(
+                    modifier = Modifier.padding(contentPadding),
+                    icon = Icons.Outlined.Inbox,
+                    title = stringResource(R.string.empty_format_title),
+                    description = stringResource(R.string.empty_format_desc),
+                    actionLabel = stringResource(R.string.show_all),
+                    onAction = { event?.onChangeFormat(null) }
+                )
+
+                else -> LoadingPlaceholder(isCompactScreen, contentPadding)
             }
         }
     }
@@ -313,22 +327,37 @@ fun UserMediaListView(
 
 @Composable
 fun LoadingPlaceholder(
-    uiState: UserMediaListUiState,
+    isCompactScreen: Boolean,
     contentPadding: PaddingValues
 ) {
     val layoutDirection = LocalLayoutDirection.current
-    LazyColumn(
-        contentPadding = PaddingValues(
-            start = contentPadding.calculateStartPadding(layoutDirection),
-            top = contentPadding.calculateTopPadding(),
-            end = contentPadding.calculateEndPadding(layoutDirection),
-            bottom = contentPadding.calculateBottomPadding() + Spacing8
-        ),
-        userScrollEnabled = false
-    ) {
-        items(LOADING_PLACEHOLDERS) { index ->
-            // Same segmented group as the loaded list
-            StandardUserMediaListItemPlaceholder(index, LOADING_PLACEHOLDERS)
+    val padding = PaddingValues(
+        start = contentPadding.calculateStartPadding(layoutDirection),
+        top = contentPadding.calculateTopPadding(),
+        end = contentPadding.calculateEndPadding(layoutDirection),
+        bottom = contentPadding.calculateBottomPadding() + Spacing8
+    )
+    if (isCompactScreen) {
+        LazyColumn(
+            contentPadding = padding,
+            userScrollEnabled = false
+        ) {
+            items(LOADING_PLACEHOLDERS) { index ->
+                // Same segmented group as the loaded list
+                StandardUserMediaListItemPlaceholder(index, LOADING_PLACEHOLDERS)
+            }
+        }
+    } else {
+        // Same grid as the loaded tablet list
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = MediaGridMinCellWidth),
+            contentPadding = padding,
+            verticalArrangement = Arrangement.spacedBy(Spacing8),
+            userScrollEnabled = false
+        ) {
+            items(LOADING_PLACEHOLDERS) {
+                StandardUserMediaListItemPlaceholder()
+            }
         }
     }
 }

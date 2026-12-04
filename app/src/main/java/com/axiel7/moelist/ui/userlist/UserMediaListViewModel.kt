@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -56,13 +57,16 @@ class UserMediaListViewModel(
         MediaType.MANGA -> MediaSort.MANGA_TITLE
     }
 
+    // listSort stays null until the saved one is read, so the first request already uses it
     override val mutableUiState = MutableStateFlow(
         UserMediaListUiState(
             mediaType = mediaType,
             listStatus = initialListStatus,
-            listSort = defaultSort
         )
     )
+
+    /** The repository list the shown entries were last built from. */
+    private val appliedList = MutableStateFlow<List<BaseUserMediaList<out BaseMediaNode>>?>(null)
 
     override fun onChangeStatus(value: ListStatus) {
         if (mutableUiState.value.listStatus == value) return
@@ -117,14 +121,9 @@ class UserMediaListViewModel(
     override fun onChangeFormat(value: MediaFormat?) {
         if (mutableUiState.value.selectedFormat == value) return
         mutableUiState.update { state ->
-            val filtered = if (value == null) {
-                state.mediaList
-            } else {
-                state.mediaList.filter { it.node.mediaFormat == value }
-            }
             state.copy(
                 selectedFormat = value,
-                filteredMediaList = filtered,
+                filteredMediaList = state.mediaList.filterByFormat(value),
                 scrollToTopTrigger = state.scrollToTopTrigger + 1
             )
         }
@@ -369,13 +368,67 @@ class UserMediaListViewModel(
 
     private fun sortMediaList(list: List<BaseUserMediaList<out BaseMediaNode>>, sort: MediaSort): List<BaseUserMediaList<out BaseMediaNode>> {
         return when (sort) {
-            MediaSort.ANIME_TITLE, MediaSort.MANGA_TITLE -> list.sortedBy { it.node.userPreferredTitle() }
+            MediaSort.ANIME_TITLE, MediaSort.MANGA_TITLE -> list.sortedWith(
+                compareBy(String.CASE_INSENSITIVE_ORDER) { it.node.userPreferredTitle() }
+            )
             MediaSort.SCORE -> list.sortedByDescending { it.listStatus?.score ?: 0 }
             MediaSort.UPDATED -> list.sortedByDescending { it.listStatus?.updatedAt ?: "" }
             MediaSort.ANIME_START_DATE, MediaSort.MANGA_START_DATE -> list.sortedByDescending { it.node.startDate }
             MediaSort.ANIME_NUM_USERS -> list.sortedByDescending { it.node.numListUsers }
             else -> list
         }
+    }
+
+    private fun List<BaseUserMediaList<out BaseMediaNode>>.filterByFormat(format: MediaFormat?) =
+        if (format == null) this else filter { it.node.mediaFormat == format }
+
+    /** The entries of one status, sorted, with how many there are of each format. */
+    private class ProcessedList(
+        val source: List<BaseUserMediaList<out BaseMediaNode>>,
+        val status: ListStatus?,
+        val sort: MediaSort?,
+        val entries: List<BaseUserMediaList<out BaseMediaNode>>,
+        val formatCounts: Map<MediaFormat?, Int>,
+    )
+
+    private fun processList(
+        source: List<BaseUserMediaList<out BaseMediaNode>>,
+        status: ListStatus?,
+        sort: MediaSort?,
+    ): ProcessedList {
+        val ofStatus = source.filter { it.listStatus?.status == status }
+        val counts: MutableMap<MediaFormat?, Int> = ofStatus
+            .groupingBy<BaseUserMediaList<out BaseMediaNode>, MediaFormat?> { it.node.mediaFormat }
+            .eachCount()
+            .toMutableMap()
+        counts[null] = ofStatus.size // All count
+        return ProcessedList(
+            source = source,
+            status = status,
+            sort = sort,
+            entries = sortMediaList(ofStatus, sort ?: defaultSort),
+            formatCounts = counts,
+        )
+    }
+
+    private fun applyList(list: ProcessedList) {
+        var isOutdated = false
+        mutableUiState.update { state ->
+            // Status or sort changed while this was processed: a newer result follows
+            isOutdated = state.listStatus != list.status || state.listSort != list.sort
+            if (isOutdated || list.status == null) state
+            else state.copy(
+                mediaList = list.entries,
+                // The format is read here, so a pick made while processing isn't undone
+                filteredMediaList = list.entries.filterByFormat(state.selectedFormat),
+                formatCounts = list.formatCounts,
+                // Update selected item for dialogs
+                selectedItem = state.selectedItem?.let { selected ->
+                    list.source.find { it.node.id == selected.node.id } ?: selected
+                },
+            )
+        }
+        if (!isOutdated) appliedList.value = list.source
     }
 
     init {
@@ -443,47 +496,12 @@ class UserMediaListViewModel(
             userListFlow,
             defaultPreferencesRepository.titleLang,
             statusAndSort,
-        ) { fullList, _, _ ->
-            fullList
+        ) { fullList, _, (status, sort) ->
+            processList(fullList, status, sort)
         }
-            .onEach { fullList ->
-                val currentStatus = mutableUiState.value.listStatus ?: return@onEach
-                val currentSort = mutableUiState.value.listSort ?: defaultSort
-                val currentFormat = mutableUiState.value.selectedFormat
-
-                // 1. Filter and Sort FIRST on background thread to ensure initial alignment
-                val statusFilteredList = fullList.filter { it.listStatus?.status == currentStatus }
-
-                // Calculate counts based on statusFilteredList
-                val counts = statusFilteredList.groupBy { it.node.mediaFormat }
-                    .mapValues { it.value.size }
-                    .toMutableMap() as MutableMap<MediaFormat?, Int>
-                counts[null] = statusFilteredList.size // All count
-
-                val targetList = sortMediaList(statusFilteredList, currentSort)
-                val filteredList = if (currentFormat == null) {
-                    targetList
-                } else {
-                    targetList.filter { it.node.mediaFormat == currentFormat }
-                }
-
-                withContext(Dispatchers.Main) {
-                    mutableUiState.update { it.copy(
-                        mediaList = targetList,
-                        filteredMediaList = filteredList,
-                        formatCounts = counts
-                    ) }
-                }
-
-                // Update selected item for dialogs
-                mutableUiState.value.selectedItem?.let { selected ->
-                    fullList.find { it.node.id == selected.node.id }?.let { updated ->
-                        if (updated != selected) {
-                            mutableUiState.update { state -> state.copy(selectedItem = updated) }
-                        }
-                    }
-                }
-            }
+            // Filtering and sorting large lists stays off the main thread
+            .flowOn(Dispatchers.Default)
+            .onEach { applyList(it) }
             .launchIn(viewModelScope)
 
         viewModelScope.launch(Dispatchers.IO) {
@@ -538,6 +556,7 @@ class UserMediaListViewModel(
                         } else {
                             // The status isn't marked as loaded: what's there may be incomplete.
                             // The screen shows the error only when it has no entries to show
+                            appliedList.first { it == userListFlow.value }
                             withContext(Dispatchers.Main) {
                                 mutableUiState.update { state ->
                                     state.copy(
@@ -558,6 +577,9 @@ class UserMediaListViewModel(
                     // After a failed page the missing entries may still be on the list
                     if (isComplete) {
                         finishRefresh(loadedIds)
+                        // Entries must be on screen before the status counts as loaded, or the
+                        // empty state flashes while they are still being processed
+                        appliedList.first { it == userListFlow.value }
                         withContext(Dispatchers.Main) {
                             mutableUiState.update { state ->
                                 state.copy(

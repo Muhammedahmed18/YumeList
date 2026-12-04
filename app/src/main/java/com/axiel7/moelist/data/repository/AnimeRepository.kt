@@ -104,7 +104,8 @@ class AnimeRepository(
                     "recommendations{$RECOMMENDATION_NODE_FIELDS}," +
                     "background,statistics"
         private const val USER_ANIME_LIST_FIELDS =
-            "alternative_titles{en,ja},list_status{$LIST_STATUS_FIELDS},num_episodes,media_type,status,broadcast,mean"
+            "alternative_titles{en,ja},list_status{$LIST_STATUS_FIELDS},num_episodes,media_type,status,broadcast,mean," +
+                    "start_date"
         private const val SEARCH_FIELDS =
             "id,title,alternative_titles{en,ja},main_picture,mean,media_type,num_episodes,start_season," +
                     "my_list_status{status,score}"

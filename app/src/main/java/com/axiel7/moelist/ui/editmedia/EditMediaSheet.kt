@@ -1,11 +1,11 @@
 package com.axiel7.moelist.ui.editmedia
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -59,7 +59,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -72,9 +71,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
@@ -109,6 +111,7 @@ import com.axiel7.moelist.ui.icons.rounded.Remove
 import com.axiel7.moelist.ui.theme.ButtonHeightLarge
 import com.axiel7.moelist.ui.theme.IconSizeMedium
 import com.axiel7.moelist.ui.theme.IconSizeSmall
+import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.SheetPadding
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
@@ -120,6 +123,7 @@ import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.theme.ShapeExtraLarge
 import com.axiel7.moelist.ui.theme.ShapeMedium
+import com.axiel7.moelist.ui.userlist.composables.ListProgressBar
 import com.axiel7.moelist.utils.DateUtils
 import com.axiel7.moelist.utils.DateUtils.toEpochMillis
 import com.axiel7.moelist.utils.DateUtils.toLocalized
@@ -134,6 +138,9 @@ private val HeaderPosterHeight = 90.dp
 
 /** Loading indicator that replaces the save button's content while saving. */
 private val SavingIndicatorSize = 32.dp
+
+/** Width of the selected status button, relative to each of the others. */
+private const val SelectedStatusWeight = 2.6f
 
 /**
  * Edit / add a list entry.
@@ -266,7 +273,7 @@ private fun EditMediaSheetContent(
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = SheetPadding),
-            verticalArrangement = Arrangement.spacedBy(Spacing12)
+            verticalArrangement = Arrangement.spacedBy(Spacing8)
         ) {
             SheetHeader(uiState = uiState)
             StatusSection(uiState = uiState, event = event)
@@ -343,7 +350,7 @@ private fun SheetHeader(uiState: EditMediaUiState) {
 
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(Spacing6)
+            verticalArrangement = Arrangement.spacedBy(Spacing4)
         ) {
             Text(
                 text = uiState.mediaInfo?.userPreferredTitle()
@@ -353,18 +360,13 @@ private fun SheetHeader(uiState: EditMediaUiState) {
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            // Quiet metadata line, as on the list rows
             uiState.mediaInfo?.mediaFormat?.let { format ->
-                Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    shape = CircleShape
-                ) {
-                    Text(
-                        text = format.localized(),
-                        style = MaterialTheme.typography.labelMediumEmphasized,
-                        modifier = Modifier.padding(horizontal = Spacing10, vertical = Spacing4)
-                    )
-                }
+                Text(
+                    text = format.localized(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
@@ -374,37 +376,21 @@ private fun SheetHeader(uiState: EditMediaUiState) {
 // Section card
 // ---------------------------------------------------------------------------------------------
 
-/** A titled card; [trailing] sits at the end of the title row (e.g. the selected status). */
 @Composable
 private fun SectionCard(
-    title: String,
-    trailing: @Composable (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceContainer,
         shape = ShapeExtraLarge
     ) {
         Column(
             modifier = Modifier.padding(Spacing16),
-            verticalArrangement = Arrangement.spacedBy(Spacing12)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f)
-                )
-                trailing?.invoke()
-            }
-            content()
-        }
+            verticalArrangement = Arrangement.spacedBy(Spacing12),
+            content = content,
+        )
     }
 }
 
@@ -426,9 +412,8 @@ private fun connectedShapes(index: Int, count: Int): ToggleButtonShapes = when {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Status as an M3 Expressive **connected button group**: one icon toggle per status, 2dp apart.
- * The selected one turns primary and morphs to a full pill; every button squishes on press.
- * The selected status name is shown in the card title, since the buttons are icon-only.
+ * Status as an M3 Expressive **connected button group**, 2dp apart. The selected button turns
+ * primary, widens and shows the status name next to its icon; the others are icon-only.
  */
 @Composable
 private fun StatusSection(
@@ -437,46 +422,53 @@ private fun StatusSection(
 ) {
     val haptic = LocalHapticFeedback.current
     val statusValues = remember(uiState.mediaType) { listStatusValues(uiState.mediaType) }
-    val labelFade = Motion.fastEffects<Float>()
 
-    SectionCard(
-        title = stringResource(R.string.status),
-        trailing = {
-            AnimatedContent(
-                targetState = uiState.status,
-                transitionSpec = { fadeIn(labelFade) togetherWith fadeOut(labelFade) },
-                label = "statusLabel"
-            ) { status ->
-                Text(
-                    text = status.localized(),
-                    style = MaterialTheme.typography.labelLargeEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-        }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-        ) {
-            statusValues.forEachIndexed { index, status ->
-                ToggleButton(
-                    checked = uiState.status == status,
-                    onCheckedChange = {
-                        if (uiState.status != status) {
-                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            event?.onChangeStatus(status)
-                        }
-                    },
-                    shapes = connectedShapes(index, statusValues.size),
-                    contentPadding = PaddingValues(0.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = ButtonHeightLarge)
-                ) {
-                    Icon(
-                        imageVector = status.icon,
-                        contentDescription = status.localized(),
+        statusValues.forEachIndexed { index, status ->
+            val isSelected = uiState.status == status
+            val widthWeight by animateFloatAsState(
+                targetValue = if (isSelected) SelectedStatusWeight else 1f,
+                animationSpec = Motion.fastSpatial(),
+                label = "statusWeight"
+            )
+            ToggleButton(
+                checked = isSelected,
+                onCheckedChange = {
+                    if (!isSelected) {
+                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        event?.onChangeStatus(status)
+                    }
+                },
+                shapes = connectedShapes(index, statusValues.size),
+                contentPadding = PaddingValues(horizontal = Spacing4),
+                modifier = Modifier
+                    // The spring can overshoot; a weight must stay positive
+                    .weight(widthWeight.coerceAtLeast(0.5f))
+                    .heightIn(min = ButtonHeightLarge)
+            ) {
+                Icon(
+                    imageVector = status.icon,
+                    // The selected button's text already names it
+                    contentDescription = if (isSelected) null else status.localized(),
+                    modifier = Modifier.size(IconSizeMedium),
+                )
+                if (isSelected) {
+                    Spacer(Modifier.size(Spacing6))
+                    val style = MaterialTheme.typography.labelLargeEmphasized
+                    Text(
+                        text = status.localized(),
+                        style = style,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        // Shrinks a little for long names rather than cutting them off
+                        autoSize = TextAutoSize.StepBased(
+                            minFontSize = 10.sp,
+                            maxFontSize = style.fontSize
+                        ),
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                 }
             }
@@ -488,77 +480,136 @@ private fun StatusSection(
 // Progress
 // ---------------------------------------------------------------------------------------------
 
-/**
- * Progress stepper: − / rolling number / +. Both buttons morph on press (round -> rounded
- * square). Manga gets a connected Chapters / Volumes switch. No progress bar: the number and
- * its "/ total" already say how far along the entry is.
- */
+/** What a progress stepper counts, with the texts that go with it. */
+private enum class ProgressUnit(
+    @field:StringRes val titleRes: Int,
+    @field:StringRes val addRes: Int,
+    @field:StringRes val removeRes: Int,
+    @field:StringRes val descriptionRes: Int,
+    @field:PluralsRes val countRes: Int,
+) {
+    EPISODES(
+        R.string.episodes, R.string.add_one_episode, R.string.remove_one_episode,
+        R.string.progress_episodes_description, R.plurals.num_episodes,
+    ),
+    CHAPTERS(
+        R.string.chapters, R.string.add_one_chapter, R.string.remove_one_chapter,
+        R.string.progress_chapters_description, R.plurals.num_chapters,
+    ),
+    VOLUMES(
+        R.string.volumes, R.string.add_one_volume, R.string.remove_one_volume,
+        R.string.progress_volumes_description, R.plurals.num_volumes,
+    ),
+}
+
+/** Episode progress, or chapter and volume progress together for manga. */
 @Composable
 private fun ProgressSection(
     uiState: EditMediaUiState,
     event: EditMediaEvent?,
 ) {
-    val haptic = LocalHapticFeedback.current
-    var selectedTabIndex by remember { mutableIntStateOf(0) }
     val isManga = uiState.mediaType == MediaType.MANGA
-    val isVolumeTab = isManga && selectedTabIndex == 1
-    val current = if (isVolumeTab) uiState.volumeProgress ?: 0 else uiState.progress ?: 0
-    val total = if (isVolumeTab) uiState.mediaInfo?.totalVolumes() else uiState.mediaInfo?.totalDuration()
+
+    SectionCard {
+        ProgressStepper(
+            unit = if (isManga) ProgressUnit.CHAPTERS else ProgressUnit.EPISODES,
+            current = uiState.progress ?: 0,
+            total = uiState.mediaInfo?.totalDuration(),
+            onChange = { event?.onChangeProgress(it) },
+        )
+        if (isManga) {
+            ProgressStepper(
+                unit = ProgressUnit.VOLUMES,
+                current = uiState.volumeProgress ?: 0,
+                total = uiState.mediaInfo?.totalVolumes(),
+                onChange = { event?.onChangeVolumeProgress(it) },
+            )
+        }
+    }
+}
+
+/**
+ * One counter: name and "current / total" on the left, − and + on the right, and a wavy bar
+ * underneath when the total is known. Tapping the number lets it be typed, for long series.
+ */
+@Composable
+private fun ProgressStepper(
+    unit: ProgressUnit,
+    current: Int,
+    total: Int?,
+    onChange: (Int) -> Unit,
+) {
+    val haptic = LocalHapticFeedback.current
+    val knownTotal = total?.takeIf { it > 0 }
+    // One sentence for screen readers instead of the separate rolling digits
+    val description = stringResource(unit.titleRes) + ": " + if (knownTotal != null) {
+        stringResource(unit.descriptionRes, current, knownTotal)
+    } else {
+        stringResource(
+            R.string.progress_unknown_total_description,
+            pluralStringResource(unit.countRes, current, current),
+        )
+    }
 
     fun change(value: Int) {
         haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-        if (isVolumeTab) event?.onChangeVolumeProgress(value)
-        else event?.onChangeProgress(value)
+        onChange(value)
     }
 
-    // Long series (hundreds of episodes / chapters): tap the number to type it instead of
-    // pressing +1 over and over
-    var showProgressInput by remember { mutableStateOf(false) }
-    if (showProgressInput) {
+    var showInput by remember { mutableStateOf(false) }
+    if (showInput) {
         ProgressInputDialog(
             initialValue = current,
             total = total,
             onConfirm = { value ->
-                showProgressInput = false
+                showInput = false
                 if (value != current) change(value)
             },
-            onDismiss = { showProgressInput = false },
+            onDismiss = { showInput = false },
         )
     }
 
-    SectionCard(
-        title = stringResource(
-            when {
-                isVolumeTab -> R.string.volumes
-                isManga -> R.string.chapters
-                else -> R.string.episodes
-            }
-        ),
-    ) {
-        if (isManga) {
-            val tabs = listOf(stringResource(R.string.chapters), stringResource(R.string.volumes))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-            ) {
-                tabs.forEachIndexed { index, label ->
-                    ToggleButton(
-                        checked = selectedTabIndex == index,
-                        onCheckedChange = { selectedTabIndex = index },
-                        shapes = connectedShapes(index, tabs.size),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing4)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing8),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable(
+                            onClickLabel = stringResource(R.string.edit_progress_count),
+                            role = Role.Button,
+                            onClick = { showInput = true }
+                        )
+                        .heightIn(min = MinTouchTarget)
+                        .padding(horizontal = Spacing4)
+                        .clearAndSetSemantics { contentDescription = description }
+                ) {
+                    Text(
+                        text = stringResource(unit.titleRes),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RollingNumberText(
+                            targetValue = current,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = " / ${total.toStringPositiveValueOrUnknown()}",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
                     }
                 }
             }
-        }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
             FilledTonalIconButton(
                 onClick = { change(current - 1) },
                 enabled = current > 0,
@@ -566,46 +617,26 @@ private fun ProgressSection(
                     shape = IconButtonDefaults.mediumRoundShape,
                     pressedShape = IconButtonDefaults.mediumPressedShape,
                 ),
-                modifier = Modifier.size(ButtonHeightLarge)
+                modifier = Modifier.size(MinTouchTarget)
             ) {
-                Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.minus_one))
-            }
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .clip(MaterialTheme.shapes.large)
-                    .clickable(
-                        onClickLabel = stringResource(R.string.edit_progress_count),
-                        role = Role.Button,
-                        onClick = { showProgressInput = true }
-                    )
-                    .padding(horizontal = Spacing16, vertical = Spacing4)
-            ) {
-                RollingNumberText(
-                    targetValue = current,
-                    style = MaterialTheme.typography.displayMedium,
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "/ ${total.toStringPositiveValueOrUnknown()}",
-                    style = MaterialTheme.typography.labelLargeEmphasized,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Icon(Icons.Rounded.Remove, contentDescription = stringResource(unit.removeRes))
             }
 
             FilledIconButton(
                 onClick = { change(current + 1) },
-                enabled = total == null || total <= 0 || current < total,
+                enabled = knownTotal == null || current < knownTotal,
                 shapes = IconButtonShapes(
                     shape = IconButtonDefaults.mediumRoundShape,
                     pressedShape = IconButtonDefaults.mediumPressedShape,
                 ),
-                modifier = Modifier.size(ButtonHeightLarge)
+                modifier = Modifier.size(MinTouchTarget)
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.plus_one))
+                Icon(Icons.Rounded.Add, contentDescription = stringResource(unit.addRes))
             }
+        }
+
+        if (knownTotal != null) {
+            ListProgressBar(progress = current / knownTotal.toFloat())
         }
     }
 }
@@ -619,7 +650,12 @@ private fun ScoreSection(
     uiState: EditMediaUiState,
     event: EditMediaEvent?,
 ) {
-    SectionCard(title = stringResource(R.string.edit_rating)) {
+    SectionCard {
+        Text(
+            text = stringResource(R.string.edit_rating),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         ScoreSlider(
             score = uiState.score,
             onValueChange = { event?.onChangeScore(it) },
@@ -638,35 +674,32 @@ private fun DatesSection(
     onStartDateClick: () -> Unit,
     onFinishDateClick: () -> Unit,
 ) {
-    SectionCard(title = stringResource(R.string.dates)) {
-        // Two tiles side by side (same height as before, no extra scrolling): the label on a
-        // small top line and the full date below it, so the date has the whole tile width.
-        // Clearing a date is done from the date picker ("Clear").
-        Row(
+    // Two tiles side by side. Each names itself, so there's no card or heading around them.
+    // Clearing a date is done from the date picker ("Clear").
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(Spacing8)
+    ) {
+        DateTile(
+            label = stringResource(R.string.start_date),
+            date = uiState.startDate,
+            icon = Icons.Rounded.CalendarToday,
+            onClick = onStartDateClick,
             modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(Spacing8)
-        ) {
-            DateTile(
-                label = stringResource(R.string.start_date),
-                date = uiState.startDate,
-                icon = Icons.Rounded.CalendarToday,
-                onClick = onStartDateClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-            )
-            DateTile(
-                label = stringResource(R.string.end_date),
-                date = uiState.finishDate,
-                icon = Icons.Rounded.EventAvailable,
-                onClick = onFinishDateClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-            )
-        }
+                .weight(1f)
+                .fillMaxHeight()
+        )
+        DateTile(
+            label = stringResource(R.string.end_date),
+            date = uiState.finishDate,
+            icon = Icons.Rounded.EventAvailable,
+            onClick = onFinishDateClick,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+        )
     }
 }
 

@@ -63,6 +63,7 @@ import com.axiel7.moelist.ui.userlist.composables.MediaListItemShimmer
 import com.axiel7.moelist.ui.userlist.composables.MediaListSortDialog
 import com.axiel7.moelist.ui.userlist.composables.StatusTabRow
 import com.axiel7.moelist.ui.userlist.composables.UserMediaListControlBar
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -115,7 +116,8 @@ fun UserMediaListWithTabsView(
     val systemBarsPadding = WindowInsets.systemBars.asPaddingValues()
 
     LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.settledPage }.collect {
+        // The first value is the page the screen opens on, not a change
+        snapshotFlow { pagerState.settledPage }.drop(1).collect {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         }
     }
@@ -235,7 +237,7 @@ fun UserMediaListWithTabsView(
                                     selected = isSelected,
                                     role = Role.RadioButton,
                                 ) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                    // The haptic comes when the pager settles on the new page
                                     scope.launch { pagerState.animateScrollToPage(index) }
                                     showStatusSheet = false
                                 }
@@ -323,7 +325,8 @@ fun UserMediaListWithTabsView(
                             }
                         }
                     }
-                    uiState.listSort != null -> {
+                    // Shows placeholders by itself while the saved sort is being read
+                    else -> {
                         UserMediaListView(
                             uiState = uiState,
                             event = viewModel,
@@ -331,7 +334,6 @@ fun UserMediaListWithTabsView(
                             isCompactScreen = isCompactScreen,
                             contentPadding = PaddingValues(top = Spacing8),
                             onShowEditSheet = { item ->
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 viewModel.onItemSelected(item)
                                 showEditSheet = true
                             },
