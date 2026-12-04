@@ -212,6 +212,7 @@ fun RecommendationPosterCard(
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 menuOpen = true
             },
+            onLongClickLabel = stringResource(R.string.more_options),
         )
         RecommendationMenu(
             expanded = menuOpen,

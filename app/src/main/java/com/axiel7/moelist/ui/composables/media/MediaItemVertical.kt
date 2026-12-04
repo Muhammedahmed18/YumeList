@@ -62,6 +62,8 @@ fun MediaItemVertical(
     minLines: Int = 1,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    // What a long press does, for screen readers
+    onLongClickLabel: String? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -84,6 +86,7 @@ fun MediaItemVertical(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick,
+                onLongClickLabel = onLongClickLabel,
                 onLongClick = onLongClick
             ),
         horizontalAlignment = Alignment.Start

@@ -17,6 +17,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,6 +30,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -39,6 +42,7 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,6 +53,9 @@ import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -65,12 +72,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -87,6 +97,7 @@ import com.axiel7.moelist.ui.composables.ErrorState
 import com.axiel7.moelist.ui.composables.PosterSection
 import com.axiel7.moelist.ui.composables.isSessionExpiredMessage
 import com.axiel7.moelist.ui.composables.media.MEDIA_ITEM_VERTICAL_HEIGHT
+import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_SMALL_HEIGHT
 import com.axiel7.moelist.ui.composables.media.MediaItemVertical
 import com.axiel7.moelist.ui.composables.media.MediaItemVerticalPlaceholder
 import com.axiel7.moelist.ui.composables.posterSharedKey
@@ -109,6 +120,7 @@ import com.axiel7.moelist.ui.icons.rounded.Close
 import com.axiel7.moelist.ui.icons.rounded.Search
 import com.axiel7.moelist.ui.search.SearchViewContent
 import com.axiel7.moelist.ui.search.SearchViewModel
+import com.axiel7.moelist.ui.theme.ContentMaxWidth
 import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.Spacing20
@@ -116,6 +128,7 @@ import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
+import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.utils.SeasonCalendar
 import kotlinx.coroutines.launch
@@ -131,6 +144,8 @@ private val PromptIconSize = 22.dp
 private val TileMinHeight = 72.dp
 private val TileIconContainerSize = 44.dp
 private val TileIconSize = 22.dp
+/** From this width the four shortcut tiles fit in one row. */
+private val FourTileMinWidth = 720.dp
 
 @Composable
 fun HomeView(
@@ -160,7 +175,6 @@ fun HomeView(
     // result's details screen opens, and would break the poster shared-element transition.
     val searchBarState = rememberSearchBarState()
     val textFieldState = rememberTextFieldState()
-    val query = textFieldState.text.toString()
     val expanded = searchBarState.targetValue == SearchBarValue.Expanded
     val scope = rememberCoroutineScope()
 
@@ -255,7 +269,7 @@ fun HomeView(
                         }
                     },
                     trailingIcon = {
-                        if (expanded && query.isNotEmpty()) {
+                        if (expanded && textFieldState.text.isNotEmpty()) {
                             IconButton(onClick = { textFieldState.clearText() }) {
                                 Icon(
                                     imageVector = Icons.Rounded.Close,
@@ -324,6 +338,8 @@ fun HomeView(
                     color = MaterialTheme.colorScheme.surface,
                     modifier = Modifier.fillMaxSize()
                 ) {
+                    // Read here, so typing doesn't recompose the whole of Home
+                    val query = textFieldState.text.toString()
                     HomeSearchResults(
                         query = query,
                         isCompactScreen = isCompactScreen,
@@ -386,7 +402,7 @@ private fun HomeSearchResults(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun HomeViewContent(
     uiState: HomeUiState,
@@ -396,12 +412,19 @@ private fun HomeViewContent(
 ) {
     val seasonalListState = rememberLazyListState()
 
-    // Full-screen (section) errors stay until Retry. Only when both sections already have
-    // content is a new error shown as a snackbar instead.
-    val loadError = rememberLoadErrorState(
+    // A section that couldn't load shows its own error (todayError / seasonError). What's left
+    // in message is a failed reload of something already on screen: always a snackbar.
+    rememberLoadErrorState(
         message = uiState.message,
-        hasContent = uiState.todayAnimes.isNotEmpty() && uiState.seasonalAnimes.isNotEmpty(),
+        hasContent = true,
         onMessageConsumed = { event?.onMessageDisplayed() },
+    )
+
+    // Here rather than in the For You item, so scrolling it away keeps the snackbar and its Undo
+    RecommendationActionSnackbar(
+        result = uiState.recommendationAction,
+        onShown = { event?.onRecommendationActionShown() },
+        onUndoHide = { event?.undoHideRecommendation(it) },
     )
 
     // Home is rebuilt every time you come back to it: only load when nothing is loaded yet
@@ -418,61 +441,65 @@ private fun HomeViewContent(
     // current anime season, so the tile updates automatically every season
     val seasonalIcon = ImageVector.vectorResource(SeasonCalendar.currentSeason.icon)
 
+    val seasonRowHeight = mediaRowHeight()
+
     @Composable
-    fun SectionError(height: androidx.compose.ui.unit.Dp) {
-        val sessionExpired = isSessionExpiredMessage(loadError.value)
+    fun SectionError(message: String?, height: Dp) {
+        val sessionExpired = isSessionExpiredMessage(message)
         ErrorState(
             modifier = Modifier
-                .fillMaxWidth()
+                .cappedWidth()
                 .heightIn(min = height),
             icon = if (sessionExpired) Icons.Outlined.LockReset else Icons.Outlined.CloudOff,
-            message = loadError.value,
+            message = message,
             actionLabel = if (sessionExpired) stringResource(R.string.sign_in_again)
             else stringResource(R.string.retry),
             onAction = {
                 if (sessionExpired) navActionManager.toLogin()
-                else {
-                    loadError.value = null
-                    event?.initRequestChain(isLoggedIn)
-                }
+                else event?.initRequestChain(isLoggedIn)
             },
             compact = true,
         )
     }
 
-    // Lazy root: sections are composed as they scroll into view (the old Column +
-    // verticalScroll built everything up front)
-    LazyColumn(
+    val pullRefreshState = rememberPullToRefreshState()
+    PullToRefreshBox(
+        isRefreshing = uiState.isRefreshing,
+        onRefresh = { event?.refresh(isLoggedIn) },
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = Spacing16),
-    ) {
-        item(key = "title", contentType = "title") {
-            Text(
-                text = stringResource(R.string.discover),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(
-                    start = ScreenPadding,
-                    end = ScreenPadding,
-                    top = Spacing4,
-                    bottom = Spacing12,
-                )
+        state = pullRefreshState,
+        indicator = {
+            PullToRefreshDefaults.LoadingIndicator(
+                state = pullRefreshState,
+                isRefreshing = uiState.isRefreshing,
+                modifier = Modifier.align(Alignment.TopCenter),
             )
-        }
-
-        item(key = "shortcuts", contentType = "shortcuts") {
-            Column(
-                modifier = Modifier.padding(horizontal = ScreenPadding),
-                verticalArrangement = Arrangement.spacedBy(Spacing8)
-            ) {
-                Row(
-                    // Tiles in a row share the taller one's height when a large font wraps text
+        },
+    ) {
+        // Lazy root: sections are composed as they scroll into view (the old Column +
+        // verticalScroll built everything up front)
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = Spacing16),
+        ) {
+            item(key = "title", contentType = "title") {
+                Text(
+                    text = stringResource(R.string.discover),
+                    style = MaterialTheme.typography.headlineSmallEmphasized,
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing8)
-                ) {
+                        .padding(
+                            start = ScreenPadding,
+                            end = ScreenPadding,
+                            top = Spacing4,
+                            bottom = Spacing12,
+                        )
+                        .semantics { heading() }
+                )
+            }
+
+            item(key = "shortcuts", contentType = "shortcuts") {
+                val animeRankingTile: @Composable (Modifier) -> Unit = { modifier ->
                     HomeNavTile(
                         title = stringResource(R.string.anime_ranking),
                         subtitle = stringResource(R.string.top_rated),
@@ -480,11 +507,13 @@ private fun HomeViewContent(
                         iconShape = MaterialShapes.Sunny.toShape(),
                         iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
                         iconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.weight(1f),
+                        modifier = modifier,
                         onClick = dropUnlessResumed {
                             navActionManager.toMediaRanking(MediaType.ANIME)
                         }
                     )
+                }
+                val seasonTile: @Composable (Modifier) -> Unit = { modifier ->
                     HomeNavTile(
                         title = stringResource(R.string.seasonal_chart),
                         subtitle = SeasonCalendar.currentStartSeason.seasonYearText(),
@@ -492,19 +521,13 @@ private fun HomeViewContent(
                         iconShape = MaterialShapes.Flower.toShape(),
                         iconContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
                         iconContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier = Modifier.weight(1f),
+                        modifier = modifier,
                         onClick = dropUnlessResumed {
                             navActionManager.toSeasonChart()
                         }
                     )
                 }
-                Row(
-                    // Tiles in a row share the taller one's height when a large font wraps text
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing8)
-                ) {
+                val calendarTile: @Composable (Modifier) -> Unit = { modifier ->
                     HomeNavTile(
                         title = stringResource(R.string.calendar),
                         subtitle = stringResource(R.string.weekly_schedule),
@@ -512,11 +535,13 @@ private fun HomeViewContent(
                         iconShape = MaterialShapes.Cookie4Sided.toShape(),
                         iconContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                         iconContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.weight(1f),
+                        modifier = modifier,
                         onClick = dropUnlessResumed {
                             navActionManager.toCalendar()
                         }
                     )
+                }
+                val mangaRankingTile: @Composable (Modifier) -> Unit = { modifier ->
                     HomeNavTile(
                         title = stringResource(R.string.manga_ranking),
                         subtitle = stringResource(R.string.top_manga),
@@ -524,175 +549,186 @@ private fun HomeViewContent(
                         iconShape = MaterialShapes.Clover4Leaf.toShape(),
                         iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
                         iconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.weight(1f),
+                        modifier = modifier,
                         onClick = dropUnlessResumed {
                             navActionManager.toMediaRanking(MediaType.MANGA)
                         }
                     )
                 }
+
+                BoxWithConstraints(modifier = Modifier.padding(horizontal = ScreenPadding)) {
+                    if (maxWidth >= FourTileMinWidth) {
+                        HomeNavTileRow(listOf(animeRankingTile, seasonTile, calendarTile, mangaRankingTile))
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing8)) {
+                            HomeNavTileRow(listOf(animeRankingTile, seasonTile))
+                            HomeNavTileRow(listOf(calendarTile, mangaRankingTile))
+                        }
+                    }
+                }
             }
-        }
 
-        item(key = "todayHeader", contentType = "header") {
-            SectionHeader(
-                title = stringResource(R.string.today),
-                onSeeAll = dropUnlessResumed { navActionManager.toCalendar() },
-                modifier = Modifier.padding(top = Spacing12)
-            )
-        }
-
-        item(key = "today", contentType = "today") {
-            val todayState = when {
-                !isLoggedIn -> TodaySectionState.LOGIN
-                loadError.value != null && uiState.todayAnimes.isEmpty() && !uiState.isLoadingToday ->
-                    TodaySectionState.ERROR
-                uiState.todayAnimes.isNotEmpty() -> TodaySectionState.CONTENT
-                // Skeleton only before the first successful load; a reload keeps what's shown
-                uiState.isLoadingToday && !uiState.todayLoaded -> TodaySectionState.LOADING
-                else -> TodaySectionState.EMPTY
+            item(key = "todayHeader", contentType = "header") {
+                SectionHeader(
+                    title = stringResource(R.string.today),
+                    onSeeAll = dropUnlessResumed { navActionManager.toCalendar() },
+                )
             }
-            // The states have different heights (carousel 260dp, empty / error 140dp), so the
-            // switch fades and resizes smoothly instead of snapping and jumping the list below
-            AnimatedContent(
-                targetState = todayState,
-                transitionSpec = {
-                    (fadeIn(todayFadeSpec) togetherWith fadeOut(todayFadeSpec))
-                        .using(SizeTransform(clip = false) { _, _ -> todaySizeSpec })
-                },
-                label = "todaySection",
-            ) { state ->
-                when (state) {
-                    TodaySectionState.LOGIN -> LoginPrompt(
-                        onClick = dropUnlessResumed { navActionManager.toLogin() },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = LoginSectionMinHeight)
-                            .padding(horizontal = ScreenPadding, vertical = Spacing4)
-                    )
 
-                    TodaySectionState.ERROR -> SectionError(height = SectionStateHeight)
+            item(key = "today", contentType = "today") {
+                val todayState = when {
+                    !isLoggedIn -> TodaySectionState.LOGIN
+                    uiState.todayError != null && !uiState.isLoadingToday -> TodaySectionState.ERROR
+                    uiState.todayAnimes.isNotEmpty() -> TodaySectionState.CONTENT
+                    // Skeleton only before the first successful load; a reload keeps what's shown
+                    uiState.isLoadingToday && !uiState.todayLoaded -> TodaySectionState.LOADING
+                    else -> TodaySectionState.EMPTY
+                }
+                // The states have different heights (carousel 260dp, empty / error 140dp), so the
+                // switch fades and resizes smoothly instead of snapping and jumping the list below
+                AnimatedContent(
+                    targetState = todayState,
+                    transitionSpec = {
+                        (fadeIn(todayFadeSpec) togetherWith fadeOut(todayFadeSpec))
+                            .using(SizeTransform(clip = false) { _, _ -> todaySizeSpec })
+                    },
+                    label = "todaySection",
+                ) { state ->
+                    when (state) {
+                        TodaySectionState.LOGIN -> LoginPrompt(
+                            onClick = dropUnlessResumed { navActionManager.toLogin() },
+                            modifier = Modifier
+                                .cappedWidth()
+                                .heightIn(min = LoginSectionMinHeight)
+                                .padding(horizontal = ScreenPadding, vertical = Spacing4)
+                        )
 
-                    TodaySectionState.EMPTY -> EmptyState(
+                        TodaySectionState.ERROR -> SectionError(
+                            message = uiState.todayError,
+                            height = SectionStateHeight,
+                        )
+
+                        TodaySectionState.EMPTY -> EmptyState(
+                            modifier = Modifier
+                                .cappedWidth()
+                                .heightIn(min = SectionStateHeight),
+                            icon = Icons.Outlined.EventBusy,
+                            title = stringResource(R.string.nothing_airing_today),
+                            description = stringResource(R.string.nothing_airing_today_desc),
+                            compact = true,
+                        )
+
+                        TodaySectionState.LOADING,
+                        TodaySectionState.CONTENT -> TodayCarousel(
+                            items = if (state == TodaySectionState.CONTENT) uiState.todayAnimes
+                            else emptyList(),
+                            isLoading = state == TodaySectionState.LOADING,
+                            hideScore = uiState.hideScore,
+                            posterKey = { posterSharedKey(PosterSection.HOME_TODAY, MediaType.ANIME, it.node.id) },
+                            onClick = { item, posterKey ->
+                                navActionManager.toMediaDetails(
+                                    MediaType.ANIME,
+                                    item.node.id,
+                                    posterUrl = item.node.mainPicture?.large ?: item.node.mainPicture?.medium,
+                                    posterKey = posterKey,
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+
+            item(key = "seasonHeader", contentType = "header") {
+                SectionHeader(
+                    title = stringResource(R.string.this_season),
+                    onSeeAll = dropUnlessResumed { navActionManager.toSeasonChart() },
+                )
+            }
+
+            item(key = "season", contentType = "season") {
+                when {
+                    uiState.seasonError != null && !uiState.isLoadingSeason ->
+                        SectionError(message = uiState.seasonError, height = seasonRowHeight)
+
+                    uiState.seasonalAnimes.isEmpty() &&
+                        (uiState.seasonLoaded || !uiState.isLoadingSeason) -> EmptyState(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = SectionStateHeight),
+                            .cappedWidth()
+                            .heightIn(min = seasonRowHeight),
                         icon = Icons.Outlined.EventBusy,
-                        title = stringResource(R.string.nothing_airing_today),
-                        description = stringResource(R.string.nothing_airing_today_desc),
+                        title = stringResource(R.string.no_anime_this_season),
+                        description = stringResource(R.string.no_anime_this_season_desc),
                         compact = true,
                     )
 
-                    TodaySectionState.LOADING,
-                    TodaySectionState.CONTENT -> TodayCarousel(
-                        items = if (state == TodaySectionState.CONTENT) uiState.todayAnimes
-                        else emptyList(),
-                        isLoading = state == TodaySectionState.LOADING,
-                        hideScore = uiState.hideScore,
-                        posterKey = { posterSharedKey(PosterSection.HOME_TODAY, MediaType.ANIME, it.node.id) },
-                        onClick = { item, posterKey ->
-                            navActionManager.toMediaDetails(
-                                MediaType.ANIME,
-                                item.node.id,
-                                posterUrl = item.node.mainPicture?.large ?: item.node.mainPicture?.medium,
+                    else -> LazyRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(seasonRowHeight),
+                        state = seasonalListState,
+                        contentPadding = PaddingValues(horizontal = ScreenPadding),
+                        flingBehavior = rememberSnapFlingBehavior(lazyListState = seasonalListState),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing12)
+                    ) {
+                        items(
+                            items = uiState.seasonalAnimes,
+                            key = { it.node.id },
+                            contentType = { "media" }
+                        ) {
+                            val score = it.node.mean
+                            val posterKey = posterSharedKey(PosterSection.HOME_SEASON, MediaType.ANIME, it.node.id)
+                            val posterUrl = it.node.mainPicture?.large ?: it.node.mainPicture?.medium
+                            MediaItemVertical(
+                                imageUrl = posterUrl,
                                 posterKey = posterKey,
+                                title = it.node.userPreferredTitle(),
+                                status = it.node.myListStatus?.status,
+                                score = score.takeUnless { uiState.hideScore },
+                                minLines = 2,
+                                onClick = dropUnlessResumed {
+                                    navActionManager.toMediaDetails(
+                                        MediaType.ANIME,
+                                        it.node.id,
+                                        posterUrl = posterUrl,
+                                        posterKey = posterKey,
+                                    )
+                                }
                             )
-                        },
+                        }
+                        // Placeholders only before the first successful load
+                        if (uiState.isLoadingSeason && !uiState.seasonLoaded) {
+                            items(5, contentType = { "placeholder" }) {
+                                MediaItemVerticalPlaceholder()
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (uiState.showForYou) {
+                item(key = "forYouHeader", contentType = "header") {
+                    val kind = uiState.forYou?.kind
+                        ?: if (isLoggedIn) ForYouResult.Kind.PERSONAL else ForYouResult.Kind.POPULAR
+                    SectionHeader(
+                        title = stringResource(
+                            when (kind) {
+                                ForYouResult.Kind.PERSONAL -> R.string.for_you
+                                ForYouResult.Kind.STARTER -> R.string.suggested_for_you
+                                ForYouResult.Kind.POPULAR -> R.string.popular_right_now
+                            }
+                        ),
+                        onSeeAll = dropUnlessResumed { navActionManager.toRecommendations(MediaType.ANIME) },
                     )
                 }
-            }
-        }
 
-        item(key = "seasonHeader", contentType = "header") {
-            SectionHeader(
-                title = stringResource(R.string.this_season),
-                onSeeAll = dropUnlessResumed { navActionManager.toSeasonChart() },
-                modifier = Modifier.padding(top = Spacing8)
-            )
-        }
-
-        item(key = "season", contentType = "season") {
-            when {
-                loadError.value != null && uiState.seasonalAnimes.isEmpty() && !uiState.isLoadingSeason ->
-                    SectionError(height = MEDIA_ITEM_VERTICAL_HEIGHT.dp)
-
-                uiState.seasonalAnimes.isEmpty() &&
-                    (uiState.seasonLoaded || !uiState.isLoadingSeason) -> EmptyState(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(MEDIA_ITEM_VERTICAL_HEIGHT.dp),
-                    icon = Icons.Outlined.EventBusy,
-                    title = stringResource(R.string.no_anime_this_season),
-                    description = stringResource(R.string.no_anime_this_season_desc),
-                    compact = true,
-                )
-
-                else -> LazyRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(MEDIA_ITEM_VERTICAL_HEIGHT.dp),
-                    state = seasonalListState,
-                    contentPadding = PaddingValues(horizontal = ScreenPadding),
-                    flingBehavior = rememberSnapFlingBehavior(lazyListState = seasonalListState),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing12)
-                ) {
-                    items(
-                        items = uiState.seasonalAnimes,
-                        key = { it.node.id },
-                        contentType = { "media" }
-                    ) {
-                        val score = it.node.mean
-                        val posterKey = posterSharedKey(PosterSection.HOME_SEASON, MediaType.ANIME, it.node.id)
-                        MediaItemVertical(
-                            imageUrl = it.node.mainPicture?.large,
-                            posterKey = posterKey,
-                            title = it.node.userPreferredTitle(),
-                            status = it.node.myListStatus?.status,
-                            score = score.takeUnless { uiState.hideScore },
-                            minLines = 2,
-                            onClick = dropUnlessResumed {
-                                navActionManager.toMediaDetails(
-                                    MediaType.ANIME,
-                                    it.node.id,
-                                    posterUrl = it.node.mainPicture?.large,
-                                    posterKey = posterKey,
-                                )
-                            }
-                        )
-                    }
-                    // Placeholders only before the first successful load
-                    if (uiState.isLoadingSeason && !uiState.seasonLoaded) {
-                        items(5, contentType = { "placeholder" }) {
-                            MediaItemVerticalPlaceholder()
-                        }
-                    }
+                item(key = "forYou", contentType = "forYou") {
+                    ForYouSection(
+                        uiState = uiState,
+                        event = event,
+                        isLoggedIn = isLoggedIn,
+                        navActionManager = navActionManager,
+                    )
                 }
-            }
-        }
-
-        if (uiState.showForYou) {
-            item(key = "forYouHeader", contentType = "header") {
-                val kind = uiState.forYou?.kind
-                    ?: if (isLoggedIn) ForYouResult.Kind.PERSONAL else ForYouResult.Kind.POPULAR
-                SectionHeader(
-                    title = stringResource(
-                        when (kind) {
-                            ForYouResult.Kind.PERSONAL -> R.string.for_you
-                            ForYouResult.Kind.STARTER -> R.string.suggested_for_you
-                            ForYouResult.Kind.POPULAR -> R.string.popular_right_now
-                        }
-                    ),
-                    onSeeAll = dropUnlessResumed { navActionManager.toRecommendations(MediaType.ANIME) },
-                    modifier = Modifier.padding(top = Spacing8)
-                )
-            }
-
-            item(key = "forYou", contentType = "forYou") {
-                ForYouSection(
-                    uiState = uiState,
-                    event = event,
-                    isLoggedIn = isLoggedIn,
-                    navActionManager = navActionManager,
-                )
             }
         }
     }
@@ -713,37 +749,42 @@ private fun ForYouSection(
     val forYouListState = rememberLazyListState()
     val result = uiState.forYou
     val picks = result?.items.orEmpty()
-
-    RecommendationActionSnackbar(
-        result = uiState.recommendationAction,
-        onShown = { event?.onRecommendationActionShown() },
-        onUndoHide = { event?.undoHideRecommendation(it) },
-    )
+    // One height for every state, so the section doesn't jump when the picks arrive
+    val rowHeight = mediaRowHeight(withReason = true)
 
     Column {
         if (result != null && !result.isPersonal && picks.isNotEmpty()) {
-            Text(
-                text = stringResource(
-                    if (result.kind == ForYouResult.Kind.POPULAR) R.string.for_you_login_hint
-                    else R.string.for_you_starter_hint
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .padding(start = ScreenPadding, end = ScreenPadding, bottom = Spacing8)
-                    .then(
-                        if (result.kind == ForYouResult.Kind.POPULAR) {
-                            Modifier.clickable { navActionManager.toLogin() }
-                        } else Modifier
+            if (result.kind == ForYouResult.Kind.POPULAR) {
+                TextButton(
+                    onClick = dropUnlessResumed { navActionManager.toLogin() },
+                    shapes = ButtonDefaults.shapes(),
+                    // The button's own 12dp padding brings the text to the screen padding
+                    modifier = Modifier.padding(horizontal = Spacing4),
+                ) {
+                    Text(
+                        text = stringResource(R.string.for_you_login_hint),
+                        style = MaterialTheme.typography.bodySmall,
                     )
-            )
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.for_you_starter_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(
+                        start = ScreenPadding,
+                        end = ScreenPadding,
+                        bottom = Spacing8,
+                    )
+                )
+            }
         }
 
         when {
             picks.isNotEmpty() -> LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(RECOMMENDATION_ROW_HEIGHT.dp),
+                    .height(rowHeight),
                 state = forYouListState,
                 contentPadding = PaddingValues(horizontal = ScreenPadding),
                 flingBehavior = rememberSnapFlingBehavior(lazyListState = forYouListState),
@@ -777,8 +818,8 @@ private fun ForYouSection(
 
             uiState.forYouError != null && !uiState.isLoadingForYou -> ErrorState(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(MEDIA_ITEM_VERTICAL_HEIGHT.dp),
+                    .cappedWidth()
+                    .heightIn(min = rowHeight),
                 icon = Icons.Outlined.CloudOff,
                 title = stringResource(R.string.recommendations_error),
                 message = uiState.forYouError,
@@ -788,8 +829,8 @@ private fun ForYouSection(
 
             uiState.forYouLoaded && !uiState.isLoadingForYou -> EmptyState(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(MEDIA_ITEM_VERTICAL_HEIGHT.dp),
+                    .cappedWidth()
+                    .heightIn(min = rowHeight),
                 icon = Icons.Rounded.AutoAwesome,
                 title = stringResource(R.string.no_recommendations),
                 description = stringResource(R.string.no_recommendations_desc),
@@ -800,7 +841,7 @@ private fun ForYouSection(
             else -> LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(MEDIA_ITEM_VERTICAL_HEIGHT.dp),
+                    .height(rowHeight),
                 contentPadding = PaddingValues(horizontal = ScreenPadding),
                 horizontalArrangement = Arrangement.spacedBy(Spacing12),
                 userScrollEnabled = false,
@@ -814,9 +855,46 @@ private fun ForYouSection(
 }
 
 /**
+ * Height of a row of poster cards. It grows with the font size, so the two title lines (and the
+ * recommendation reason) aren't clipped.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun mediaRowHeight(withReason: Boolean = false): Dp {
+    val typography = MaterialTheme.typography
+    val textHeight = with(LocalDensity.current) {
+        val title = typography.labelLargeEmphasized.lineHeight.toDp() * 2
+        if (withReason) title + typography.labelSmall.lineHeight.toDp() * 2 else title
+    }
+    val needed = MEDIA_POSTER_SMALL_HEIGHT.dp + Spacing8 + Spacing2 + textHeight
+    val usual = if (withReason) RECOMMENDATION_ROW_HEIGHT else MEDIA_ITEM_VERTICAL_HEIGHT
+    return maxOf(needed, usual.dp)
+}
+
+/** Full width up to [ContentMaxWidth], centred beyond that (cards on large screens). */
+private fun Modifier.cappedWidth() = fillMaxWidth()
+    .wrapContentWidth(Alignment.CenterHorizontally)
+    .widthIn(max = ContentMaxWidth)
+    .fillMaxWidth()
+
+/** Shortcut tiles side by side, all as tall as the tallest when a large font wraps text. */
+@Composable
+private fun HomeNavTileRow(tiles: List<@Composable (Modifier) -> Unit>) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(Spacing8)
+    ) {
+        tiles.forEach { tile -> tile(Modifier.weight(1f)) }
+    }
+}
+
+/**
  * Shortcut tile. The icon sits in an M3 Expressive shape (sunny, flower, cookie, clover), each
  * tile with its own, and the tile's corners tighten while pressed (Expressive pressed shape).
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun HomeNavTile(
     title: String,
@@ -870,10 +948,9 @@ private fun HomeNavTile(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.labelLargeEmphasized,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
@@ -892,6 +969,7 @@ private fun HomeNavTile(
 private val TileCorner = 24.dp
 private val TilePressedCorner = 12.dp
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SectionHeader(
     title: String,
@@ -902,14 +980,15 @@ private fun SectionHeader(
         modifier = modifier
             .fillMaxWidth()
             // 16dp: same start as the rows below and the other screens' sections
-            .padding(start = Spacing16, end = Spacing8),
+            .padding(start = Spacing16, top = Spacing12, end = Spacing8),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleMediumEmphasized,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() }
         )
         TextButton(onClick = onSeeAll, shapes = ButtonDefaults.shapes()) {
             Text(text = stringResource(R.string.see_all))

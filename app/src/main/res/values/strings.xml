@@ -280,6 +280,7 @@
     <string name="empty_notifications_title">No notifications set</string>
     <string name="empty_notifications_desc">Tap the bell on an airing anime to get reminded when new episodes air.</string>
     <string name="more_options">More options</string>
+    <string name="poster">Poster</string>
     <string name="about_support">Support &amp; feedback</string>
     <string name="about_explore">Explore YumeList</string>
     <string name="about_credits_legal">Credits &amp; legal</string>

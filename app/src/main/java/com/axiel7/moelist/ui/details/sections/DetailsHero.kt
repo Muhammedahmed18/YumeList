@@ -80,6 +80,7 @@ fun DetailsHero(
         ),
         horizontalArrangement = Arrangement.spacedBy(Spacing16)
     ) {
+        val posterDescription = stringResource(R.string.poster)
         MediaPoster(
             url = details?.mainPicture?.large ?: initialPosterUrl,
             // The image tapped on the previous screen stays underneath until the large
@@ -104,6 +105,7 @@ fun DetailsHero(
                     role = Role.Image,
                     onClick = dropUnlessResumed { onPosterClick() }
                 )
+                .semantics { contentDescription = posterDescription }
         )
 
         Column(

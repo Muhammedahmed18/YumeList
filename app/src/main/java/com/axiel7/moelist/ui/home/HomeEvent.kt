@@ -7,6 +7,9 @@ interface HomeEvent : UiEvent {
     /** Loads both sections now (first load, Retry). */
     fun initRequestChain(isLoggedIn: Boolean)
 
+    /** Pull to refresh: asks MAL again for every section, For You included. */
+    fun refresh(isLoggedIn: Boolean) = initRequestChain(isLoggedIn)
+
     /**
      * Loads only if needed: Home is rebuilt every time you come back to it, and this skips the
      * reload when both sections already loaded for the same login state.

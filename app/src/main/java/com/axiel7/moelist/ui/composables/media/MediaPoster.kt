@@ -82,7 +82,9 @@ fun MediaPoster(
         }
         AsyncImage(
             model = url,
-            contentDescription = "poster",
+            // Decorative: the title is next to it. A caller where the poster is a control on its
+            // own describes it itself
+            contentDescription = null,
             // Transparent while loading when the low-res image is underneath
             placeholder = if (hasLowRes) null else emptyPainter,
             error = if (hasLowRes) null else emptyPainter,

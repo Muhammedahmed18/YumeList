@@ -13,6 +13,8 @@ import com.axiel7.moelist.ui.recommendations.composables.RecommendationActionRes
  * - `isLoading…`: a request for that section is running
  * - `…Loaded`: that section has loaded successfully at least once. After that, a reload keeps
  *   what's on screen (cards or the empty card) instead of going back to the skeleton.
+ * - `…Error`: the section couldn't load and has nothing to keep on screen. A failed reload of a
+ *   loaded section goes to [message] (snackbar) instead.
  */
 @Immutable
 data class HomeUiState(
@@ -23,6 +25,10 @@ data class HomeUiState(
     val isLoadingSeason: Boolean = true,
     val todayLoaded: Boolean = false,
     val seasonLoaded: Boolean = false,
+    val todayError: String? = null,
+    val seasonError: String? = null,
+    /** True while a pull to refresh is running (drives its indicator only). */
+    val isRefreshing: Boolean = false,
     // For You: its own flags and error, so a failure here never turns Today / Season into an error
     val showForYou: Boolean = true,
     val forYou: ForYouResult? = null,

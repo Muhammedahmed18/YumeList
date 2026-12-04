@@ -23,15 +23,20 @@ import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.axiel7.moelist.data.model.anime.AnimeRanking
 import com.axiel7.moelist.ui.composables.LocalNavAnimatedVisibilityScope
 import com.axiel7.moelist.ui.composables.defaultPlaceholder
@@ -81,6 +86,9 @@ fun TodayCarousel(
     val showSkeleton = isLoading && items.isEmpty()
     val itemCount = if (showSkeleton) SKELETON_COUNT else items.size
     val state = rememberCarouselState { itemCount }
+    // Goes up on each resume, so the cards work out "Airing in …" again
+    var resumeCount by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumeCount++ }
 
     HorizontalMultiBrowseCarousel(
         state = state,
@@ -104,6 +112,7 @@ fun TodayCarousel(
                 item = item,
                 hideScore = hideScore,
                 posterKey = posterKey(item),
+                resumeCount = resumeCount,
                 onClick = onClick,
             )
         }
@@ -117,6 +126,7 @@ private fun CarouselItemScope.TodayCard(
     item: AnimeRanking,
     hideScore: Boolean,
     posterKey: String,
+    resumeCount: Int,
     onClick: (item: AnimeRanking, posterKey: String?) -> Unit,
 ) {
     val info = carouselItemDrawInfo
@@ -142,7 +152,7 @@ private fun CarouselItemScope.TodayCard(
             // Same shape as every other poster (and the details hero), so a shared flight
             // keeps its corners
             .maskClip(ShapePoster)
-            .clickable { onClick(item, sharedKey) }
+            .clickable(role = Role.Button) { onClick(item, sharedKey) }
     ) {
         MediaPoster(
             url = item.node.mainPicture?.large ?: item.node.mainPicture?.medium,
@@ -169,7 +179,10 @@ private fun CarouselItemScope.TodayCard(
         }
 
         // Local airing time ("5:25 PM") as a pill in the top corner: short, so it always fits
-        item.node.broadcast?.localStartTime()?.let { time ->
+        val startTime = remember(item.node.broadcast, resumeCount) {
+            item.node.broadcast?.localStartTime()
+        }
+        startTime?.let { time ->
             Surface(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primaryContainer,
