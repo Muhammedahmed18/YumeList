@@ -2,13 +2,28 @@ name: Android Build APK
 
 on:
   push:
+    # Version tags build and attach APKs to the GitHub Release. This covers both
+    # `git push origin v1.2.3` and publishing a release with a new tag on GitHub.
+    tags:
+      - 'v*'
+    # Version bumps on any branch still produce a build artifact.
+    branches:
+      - '**'
     paths:
-      - 'version.properties'
+      - 'version.properties' # not evaluated for tag pushes
   workflow_dispatch:
     inputs:
       single_apk:
         description: 'Build only the universal apk'
         type: boolean
+
+permissions:
+  contents: read
+
+# One run at a time per tag; other runs are never grouped together.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref_type == 'tag' && github.ref || github.run_id }}
+  cancel-in-progress: false
 
 env:
   BRANCH_NAME: ${{ github.base_ref || github.ref_name }}
@@ -18,14 +33,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check that the tag matches version.properties
+        if: ${{ github.ref_type == 'tag' }}
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(sed -n 's/^[[:space:]]*name[[:space:]]*=//p' version.properties | tr -d '[:space:]')
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Tag '$TAG' does not match version.properties name '$version' (expected tag 'v$version')."
+            exit 1
+          fi
 
       - name: Decode Keystore File
-        uses: timheuer/base64-to-file@v1
         id: android_keystore
-        with:
-          fileName: "android_keystore.keystore"
-          encodedString: ${{secrets.KEYSTORE_FILE}}
-      
+        env:
+          ENCODED_KEYSTORE: ${{secrets.KEYSTORE_FILE}}
+        run: |
+          if [ -z "$ENCODED_KEYSTORE" ]; then
+            echo "::error::The KEYSTORE_FILE secret is not set."
+            exit 1
+          fi
+          keystore="$RUNNER_TEMP/android_keystore.keystore"
+          printf '%s' "$ENCODED_KEYSTORE" | base64 --decode --ignore-garbage > "$keystore"
+          echo "filePath=$keystore" >> "$GITHUB_OUTPUT"
+
       - name: Accept Android SDK license
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
@@ -35,7 +69,7 @@ jobs:
           java-version: 17
           distribution: adopt
 
-      - if: ${{ inputs.single_apk == true || env.BRANCH_NAME == 'develop' }}
+      - if: ${{ github.ref_type != 'tag' && (inputs.single_apk == true || env.BRANCH_NAME == 'develop') }}
         run: sed -i -e '/isEnable/s/true/false/' app/build.gradle.kts
 
       - name: Set MAL Client ID
@@ -52,8 +86,67 @@ jobs:
           KEY_ALIAS: ${{secrets.KEY_ALIAS}}
           KEY_PASSWORD: ${{secrets.KEY_PASSWORD}}
 
+      - name: Verify release APKs
+        if: ${{ github.ref_type == 'tag' }}
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          for abi in armeabi-v7a arm64-v8a x86 x86_64 universal; do
+            apk="app/build/outputs/apk/release/yumelist-$TAG-$abi-release.apk"
+            if [ ! -f "$apk" ]; then
+              echo "::error::Missing APK: $apk"
+              exit 1
+            fi
+            "$apksigner" verify "$apk"
+          done
+
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: assets
           path: ${{github.workspace}}/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: ${{ github.event_name == 'push' && github.ref_type == 'tag' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: assets
+          path: apks
+
+      - name: Attach APKs to the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if release=$(gh release view "$TAG" --json isDraft,assets); then
+            # The release was created on GitHub (or left as a draft by a failed run).
+            # Its title, description and "latest" setting are left as they are.
+            is_draft=$(jq -r '.isDraft' <<< "$release")
+            missing=0
+            for apk in apks/*.apk; do
+              jq -e --arg name "$(basename "$apk")" 'any(.assets[]; .name == $name and .state == "uploaded")' <<< "$release" > /dev/null || missing=1
+            done
+            if [ "$is_draft" = "false" ] && [ "$missing" = "0" ]; then
+              echo "::error::Release '$TAG' already has these APKs. Nothing was overwritten."
+              exit 1
+            fi
+            # --clobber only replaces leftovers from an earlier, incomplete upload.
+            gh release upload "$TAG" apks/*.apk --clobber
+          else
+            # Tag pushed from git with no release yet: stay a draft until every APK is attached.
+            gh release create "$TAG" apks/*.apk --verify-tag --draft --title "$TAG" --generate-notes
+            is_draft=true
+          fi
+
+          if [ "$is_draft" = "true" ]; then
+            gh release edit "$TAG" --draft=false
+          fi
