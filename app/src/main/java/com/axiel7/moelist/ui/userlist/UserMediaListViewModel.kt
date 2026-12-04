@@ -192,7 +192,7 @@ class UserMediaListViewModel(
                         success = true
                         if (newStatus == ListStatus.COMPLETED && result.score == 0) {
                             val dismissedIds =
-                                defaultPreferencesRepository.dismissedScoreReminderIds.first()
+                                defaultPreferencesRepository.dismissedScoreReminderIds(mediaType).first()
                             if (item.node.id.toString() !in dismissedIds) {
                                 mutableUiState.update { state ->
                                     state.copy(
@@ -315,7 +315,7 @@ class UserMediaListViewModel(
         }
         if (item != null) {
             viewModelScope.launch(Dispatchers.IO) {
-                defaultPreferencesRepository.addDismissedScoreReminderId(item.node.id)
+                defaultPreferencesRepository.addDismissedScoreReminderId(mediaType, item.node.id)
             }
         }
     }

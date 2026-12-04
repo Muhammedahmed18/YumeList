@@ -497,7 +497,7 @@ class AnimeRepository(
         animeId: Int
     ): AnimeDetails? {
         return try {
-            api.getAnimeDetails(animeId, fields = "id,status")
+            api.getAnimeDetails(animeId, fields = "id,status,broadcast,start_date")
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

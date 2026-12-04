@@ -56,15 +56,23 @@ class RecommendationRepository(
     /** When the list was last compared with the cached result, per type. */
     private val lastChecked = ConcurrentHashMap<MediaType, Long>()
 
-    /** Logged-out results ("Popular right now"), kept in memory only. */
-    private val popularMemory = ConcurrentHashMap<MediaType, ForYouResult>()
+    /** Logged-out results ("Popular right now") per type and NSFW setting, in memory only. */
+    private val popularMemory = ConcurrentHashMap<Pair<MediaType, Boolean>, ForYouResult>()
+
+    private val memoryLock = Any()
+
+    /** Goes up on each [clearMemory]: results read or built before it aren't remembered. */
+    @Volatile
+    private var memoryGeneration = 0
 
     /**
      * The saved result, without hidden titles, for showing something before [getForYou]
      * finishes. Null when there's none (or it isn't a personal one and [isLoggedIn]).
      */
     suspend fun peekForYou(mediaType: MediaType, isLoggedIn: Boolean): ForYouResult? {
-        val result = if (isLoggedIn) cached(mediaType) else popularMemory[mediaType]
+        val showNsfw = defaultPreferencesRepository.nsfw.first()
+        val result = if (isLoggedIn) cached(mediaType)?.takeIf { it.isAllowed(showNsfw) }
+        else popularMemory[mediaType to showNsfw]
         return result?.without(hiddenIds(mediaType))
     }
 
@@ -83,9 +91,15 @@ class RecommendationRepository(
             if (!isLoggedIn) return@withLock popular(mediaType, hidden, forceRefresh)
 
             val sessionId = defaultPreferencesRepository.currentSessionId()
+            val showNsfw = defaultPreferencesRepository.nsfw.first()
             val now = System.currentTimeMillis()
+            val generation = memoryGeneration
             val saved = cached(mediaType)
-            if (!forceRefresh && saved != null) {
+            // What can stand in when nothing newer can be built
+            val fallback = saved?.takeIf { it.isAllowed(showNsfw) }
+            if (!forceRefresh && saved != null &&
+                (saved.showNsfw == null || saved.showNsfw == showNsfw)
+            ) {
                 val age = now - saved.computedAt
                 val checkedAgo = now - (lastChecked[mediaType] ?: saved.computedAt)
                 if (age < MAX_AGE_MS && checkedAgo < CHECK_INTERVAL_MS) {
@@ -96,31 +110,37 @@ class RecommendationRepository(
             val listResponse = loadUserList(mediaType, forceRefresh)
             val list = listResponse.data
             if (list == null) {
-                return@withLock if (saved != null) Response(data = saved.without(hidden))
+                return@withLock if (fallback != null) Response(data = fallback.without(hidden))
                 else Response(error = listResponse.error, message = listResponse.message)
             }
             lastChecked[mediaType] = now
 
-            val showNsfw = defaultPreferencesRepository.nsfw.first()
             val fingerprint = RecommendationEngine.fingerprint(list, showNsfw)
             if (!forceRefresh && saved != null && saved.fingerprint == fingerprint &&
                 now - saved.computedAt < MAX_AGE_MS
             ) {
+                // The fingerprint covers the NSFW setting, so an older cache's is now known
+                remember(mediaType, saved.copy(showNsfw = showNsfw), generation)
                 return@withLock Response(data = saved.without(hidden))
             }
 
             val built = build(mediaType, list, hidden, showNsfw)
             if (built == null) {
-                return@withLock if (saved != null) Response(data = saved.without(hidden))
+                return@withLock if (fallback != null) Response(data = fallback.without(hidden))
                 else Response(message = "Couldn't load recommendations")
             }
-            val result = built.copy(computedAt = now, fingerprint = fingerprint)
-            save(sessionId, mediaType, result)
+            val result = built.copy(
+                computedAt = now,
+                fingerprint = fingerprint,
+                showNsfw = showNsfw,
+            )
+            save(sessionId, mediaType, result, generation)
             Response(data = result.without(hidden))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            val fallback = cached(mediaType)
+            val showNsfw = defaultPreferencesRepository.nsfw.first()
+            val fallback = cached(mediaType)?.takeIf { it.isAllowed(showNsfw) }
             if (fallback != null) Response(data = fallback.without(hiddenIds(mediaType)))
             else Response(message = e.message)
         }
@@ -250,7 +270,8 @@ class RecommendationRepository(
         forceRefresh: Boolean,
     ): Response<ForYouResult> {
         val now = System.currentTimeMillis()
-        val cached = popularMemory[mediaType]
+        val key = mediaType to defaultPreferencesRepository.nsfw.first()
+        val cached = popularMemory[key]
         if (!forceRefresh && cached != null && now - cached.computedAt < POPULAR_MAX_AGE_MS) {
             return Response(data = cached.without(hidden))
         }
@@ -265,7 +286,7 @@ class RecommendationRepository(
             items = nodes.map { RecommendedMedia.from(it) },
             computedAt = now,
         )
-        popularMemory[mediaType] = result
+        popularMemory[key] = result
         return Response(data = result.without(hidden))
     }
 
@@ -342,18 +363,25 @@ class RecommendationRepository(
 
     private suspend fun cached(mediaType: MediaType): ForYouResult? {
         memory[mediaType]?.let { return it }
+        val generation = memoryGeneration
         val json = defaultPreferencesRepository.getForYouCache(mediaType) ?: return null
         val result = runCatching {
             NetworkJson.decodeFromString(ForYouResult.serializer(), json)
         }.getOrNull()
-            // A starter list is only a placeholder: try again for a personal one
+            // Popular titles are for guests, never an account's saved result
             ?.takeIf { it.kind != ForYouResult.Kind.POPULAR }
-        if (result != null) memory[mediaType] = result
-        return result
+            ?: return null
+        // Cleared while reading: it may belong to the login that just ended
+        return result.takeIf { remember(mediaType, it, generation) }
     }
 
     /** Keeps [result] unless the login it was built for ([sessionId]) has ended meanwhile. */
-    private suspend fun save(sessionId: String?, mediaType: MediaType, result: ForYouResult) {
+    private suspend fun save(
+        sessionId: String?,
+        mediaType: MediaType,
+        result: ForYouResult,
+        generation: Int,
+    ) {
         val sameSession = runCatching {
             defaultPreferencesRepository.setForYouCache(
                 sessionId,
@@ -363,14 +391,26 @@ class RecommendationRepository(
             // If saving itself failed, still keep it in memory
         }.onFailure { if (it is CancellationException) throw it }
             .getOrDefault(true)
-        if (sameSession) memory[mediaType] = result
+        if (sameSession) remember(mediaType, result, generation)
     }
+
+    /** @return false when the memory was cleared after [generation], so [result] wasn't kept */
+    private fun remember(mediaType: MediaType, result: ForYouResult, generation: Int): Boolean =
+        synchronized(memoryLock) {
+            (generation == memoryGeneration).also { if (it) memory[mediaType] = result }
+        }
 
     /** Forget the cached results (e.g. after logging out or switching account). */
     fun clearMemory() {
-        memory.clear()
-        lastChecked.clear()
+        synchronized(memoryLock) {
+            memoryGeneration++
+            memory.clear()
+            lastChecked.clear()
+        }
     }
+
+    /** False for a result built with NSFW titles on, once they're turned off. */
+    private fun ForYouResult.isAllowed(showNsfwNow: Boolean) = showNsfwNow || showNsfw != true
 
     private suspend fun hiddenIds(mediaType: MediaType) =
         defaultPreferencesRepository.hiddenRecommendationIds(mediaType).first()

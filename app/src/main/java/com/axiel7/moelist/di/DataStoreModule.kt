@@ -3,9 +3,11 @@ package com.axiel7.moelist.di
 import android.content.Context
 import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.axiel7.moelist.data.repository.DefaultPreferencesRepository
 import kotlinx.coroutines.flow.map
@@ -36,7 +38,11 @@ private fun provideDataStore(
     context: Context,
     name: String,
     migrations: List<DataMigration<Preferences>> = emptyList(),
-) = PreferenceDataStoreFactory.create(migrations = migrations) {
+) = PreferenceDataStoreFactory.create(
+    // A damaged file can't be read ever again: start it over rather than fail on every read
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+    migrations = migrations,
+) {
     context.preferencesDataStoreFile(name)
 }
 

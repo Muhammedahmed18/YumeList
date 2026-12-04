@@ -1,5 +1,6 @@
 package com.axiel7.moelist.di
 
+import com.axiel7.moelist.worker.NotificationRestoreWorker
 import com.axiel7.moelist.worker.NotificationWorker
 import com.axiel7.moelist.worker.NotificationWorkerManager
 import org.koin.android.ext.koin.androidApplication
@@ -14,4 +15,5 @@ val workerModule = module {
             dataStore = get(named(NOTIFICATIONS_DATA_STORE)))
     }
     workerOf(::NotificationWorker)
+    workerOf(::NotificationRestoreWorker)
 }

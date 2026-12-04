@@ -34,7 +34,12 @@ import com.axiel7.moelist.data.repository.AnimeRepository
 import com.axiel7.moelist.ui.main.MainActivity
 import com.axiel7.moelist.utils.BroadcastSchedule
 import com.axiel7.moelist.utils.DateUtils
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -61,14 +66,13 @@ class NotificationWorker(
         val status = animeRepository.getAnimeAiringStatus(animeId)?.status
             ?: return Result.retry()
 
-        inputData.getString("type")?.let { type ->
-            if (type == "start")
-                notificationWorkerManager.removeStartAiringAnimeNotification(animeId)
-        }
-
-        // remove periodic worker if anime ended
-        if (status != MediaStatus.AIRING) {
-            notificationWorkerManager.removeAiringAnimeNotification(animeId)
+        val isStartReminder = inputData.getString("type") == "start"
+        if (isStartReminder) {
+            // MAL doesn't have it as started yet (or it was postponed): ask again later
+            if (status == MediaStatus.NOT_AIRED) return Result.retry()
+        } else if (status != MediaStatus.AIRING) {
+            // remove periodic worker if anime ended
+            notificationWorkerManager.removeWeeklyNotification(animeId)
             return Result.success()
         }
 
@@ -106,6 +110,8 @@ class NotificationWorker(
             }
             notify(animeId, builder.build())
         }
+        // Only forgotten once it has been shown
+        if (isStartReminder) notificationWorkerManager.removeStartAiringAnimeNotification(animeId)
 
         return Result.success()
     }
@@ -116,6 +122,40 @@ class NotificationWorkerManager(
     private val dataStore: DataStore<Preferences>,
 ) {
     private val workManager get() = WorkManager.getInstance(context)
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * Reminders restored from a backup are saved but have no job, so queue one that schedules
+     * them again. Call once when the app starts.
+     */
+    fun restoreMissingNotifications() {
+        scope.launch {
+            runCatching {
+                if (unscheduledReminders().isEmpty()) return@runCatching
+                workManager.enqueueUniqueWork(
+                    RESTORE_WORK_NAME,
+                    ExistingWorkPolicy.KEEP,
+                    OneTimeWorkRequestBuilder<NotificationRestoreWorker>()
+                        .setConstraints(networkConstraints)
+                        .build()
+                )
+            }
+        }
+    }
+
+    /** The saved reminders that have no job waiting or running. */
+    suspend fun unscheduledReminders(): List<SavedReminder> =
+        dataStore.data.first().asMap()
+            .mapNotNull { (key, value) -> SavedReminder.of(key.name, value as? String) }
+            .filterNot { reminder ->
+                workManager.getWorkInfosForUniqueWorkFlow(reminder.workName).first()
+                    .any { !it.state.isFinished }
+            }
+
+    /** False once the user removed [reminder]. */
+    suspend fun isSaved(reminder: SavedReminder): Boolean =
+        dataStore.data.first().contains(stringPreferencesKey(reminder.key))
 
     /** The worker asks MAL whether the show is still airing, so it waits for a connection. */
     private val networkConstraints
@@ -161,22 +201,31 @@ class NotificationWorkerManager(
                 .build()
 
         workManager.enqueueUniquePeriodicWork(
-            "notification_$animeId",
+            weeklyWorkName(animeId),
             ExistingPeriodicWorkPolicy.UPDATE,
             notificationWorkRequest
         )
     }
 
+    /** Turns off every reminder of [animeId]: the weekly one and the "starts airing" one. */
     suspend fun removeAiringAnimeNotification(animeId: Int) {
-        workManager.cancelUniqueWork("notification_$animeId")
+        removeStartAiringAnimeNotification(animeId)
+        workManager.cancelUniqueWork(startWorkName(animeId))
+        removeWeeklyNotification(animeId)
+    }
+
+    suspend fun removeWeeklyNotification(animeId: Int) {
+        // Forgotten first: the weekly worker calls this, and cancelling stops it
         dataStore.edit {
             it.remove(stringPreferencesKey(animeId.toString()))
         }
+        workManager.cancelUniqueWork(weeklyWorkName(animeId))
     }
 
+    /** Forgets the "starts airing" reminder without touching its job. */
     suspend fun removeStartAiringAnimeNotification(animeId: Int) {
         dataStore.edit {
-            it.remove(stringPreferencesKey("start_$animeId"))
+            it.remove(stringPreferencesKey(startKey(animeId)))
         }
     }
 
@@ -200,7 +249,7 @@ class NotificationWorkerManager(
 
         //store start notification setting
         dataStore.edit {
-            it[stringPreferencesKey("start_$animeId")] = title
+            it[stringPreferencesKey(startKey(animeId))] = title
         }
 
         val notificationWorkRequest = OneTimeWorkRequestBuilder<NotificationWorker>()
@@ -210,14 +259,16 @@ class NotificationWorkerManager(
             .build()
 
         workManager.enqueueUniqueWork(
-            "notification_start_$animeId",
+            startWorkName(animeId),
             ExistingWorkPolicy.REPLACE,
             notificationWorkRequest
         )
     }
 
     suspend fun removeAllNotifications() {
-        workManager.cancelAllWork()
+        workManager.cancelUniqueWork(RESTORE_WORK_NAME)
+        // WorkManager tags every job with its worker's class name; other work is left alone
+        workManager.cancelAllWorkByTag(NotificationWorker::class.java.name)
         dataStore.edit {
             it.clear()
         }
@@ -228,11 +279,38 @@ class NotificationWorkerManager(
     }
 
     fun getStartNotification(mediaId: Int) = dataStore.data.map {
-        it[stringPreferencesKey("start_$mediaId")]
+        it[stringPreferencesKey(startKey(mediaId))]
     }
 }
 
 const val AIRING_ANIME_CHANNEL_ID = "airing_notifications"
+
+/** Marks the saved key of a "starts airing" reminder; a weekly one is just the anime id. */
+private const val START_KEY_PREFIX = "start_"
+private const val RESTORE_WORK_NAME = "notification_restore"
+
+private fun startKey(animeId: Int) = "$START_KEY_PREFIX$animeId"
+private fun weeklyWorkName(animeId: Int) = "notification_$animeId"
+private fun startWorkName(animeId: Int) = "notification_start_$animeId"
+
+/** A reminder as saved in the notifications DataStore. */
+data class SavedReminder(
+    val animeId: Int,
+    val isStart: Boolean,
+    val title: String,
+) {
+    val key get() = if (isStart) startKey(animeId) else animeId.toString()
+    val workName get() = if (isStart) startWorkName(animeId) else weeklyWorkName(animeId)
+
+    companion object {
+        fun animeIdOf(key: String): Int? = key.removePrefix(START_KEY_PREFIX).toIntOrNull()
+
+        fun of(key: String, title: String?): SavedReminder? {
+            val animeId = animeIdOf(key) ?: return null
+            return SavedReminder(animeId, key.startsWith(START_KEY_PREFIX), title.orEmpty())
+        }
+    }
+}
 
 @RequiresApi(Build.VERSION_CODES.O)
 fun createAiringAnimeNotificationChannel(context: Context) {

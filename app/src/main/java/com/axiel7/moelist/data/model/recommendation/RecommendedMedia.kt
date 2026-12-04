@@ -97,6 +97,7 @@ data class RecommendationGroup(
  *
  * @param kind [Kind.PERSONAL] when built from the user's list, otherwise a labelled fallback
  * @param fingerprint hash of the list it was built from, to tell when the list changed
+ * @param showNsfw the NSFW setting it was built with; null when unknown (saved by an older version)
  */
 @Immutable
 @Serializable
@@ -107,6 +108,7 @@ data class ForYouResult(
     val groups: List<RecommendationGroup> = emptyList(),
     val computedAt: Long = 0,
     val fingerprint: Int = 0,
+    val showNsfw: Boolean? = null,
 ) {
     @Serializable
     enum class Kind {

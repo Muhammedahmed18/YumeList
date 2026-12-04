@@ -18,6 +18,7 @@ import com.axiel7.moelist.di.networkModule
 import com.axiel7.moelist.di.repositoryModule
 import com.axiel7.moelist.di.viewModelModule
 import com.axiel7.moelist.di.workerModule
+import com.axiel7.moelist.worker.NotificationWorkerManager
 import okhttp3.OkHttpClient
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
@@ -36,6 +37,7 @@ class App : Application(), KoinComponent, KoinStartup, SingletonImageLoader.Fact
         super.onCreate()
         instance = this
         get<SessionCleaner>().start()
+        get<NotificationWorkerManager>().restoreMissingNotifications()
     }
 
     override fun onKoinStartup() = koinConfiguration {

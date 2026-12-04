@@ -34,6 +34,7 @@ import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.NotificationsOff
 import com.axiel7.moelist.ui.theme.Spacing48
 import com.axiel7.moelist.ui.theme.MoeListTheme
+import com.axiel7.moelist.worker.SavedReminder
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -100,11 +101,12 @@ private fun NotificationsViewContent(
         } else {
             SettingsSection {
                 keys.forEach { key ->
+                    val animeId = SavedReminder.animeIdOf(key.name)
                     item {
                         SettingsNavItem(
                             title = (uiState.notifications?.get(key) as? String).orEmpty(),
                             onClick = dropUnlessResumed {
-                                key.toString().toIntOrNull()?.let { id ->
+                                animeId?.let { id ->
                                     navActionManager.toMediaDetails(
                                         mediaType = MediaType.ANIME,
                                         id = id
@@ -114,7 +116,7 @@ private fun NotificationsViewContent(
                             trailingContent = {
                                 IconButton(
                                     onClick = {
-                                        event?.removeNotification(key.name.toIntOrNull() ?: 0)
+                                        animeId?.let { event?.removeNotification(it) }
                                     }
                                 ) {
                                     Icon(

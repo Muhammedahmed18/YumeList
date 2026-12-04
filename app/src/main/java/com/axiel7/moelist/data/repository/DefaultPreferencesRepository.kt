@@ -22,11 +22,19 @@ import com.axiel7.moelist.ui.base.StartTab
 import com.axiel7.moelist.ui.base.TabletMode
 import com.axiel7.moelist.ui.base.ThemeStyle
 import com.axiel7.moelist.utils.NumExtensions.toInt
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.util.UUID
+
+// A DataStore emits on a write to any of its keys: only pass on changes to the one read
+private fun <T> DataStore<Preferences>.distinctValue(key: Preferences.Key<T>) =
+    getValue(key).distinctUntilChanged()
+
+private fun <T> DataStore<Preferences>.distinctValue(key: Preferences.Key<T>, default: T) =
+    getValue(key, default).distinctUntilChanged()
 
 /**
  * The stored sign-in, read in one go. [id] changes with every login and survives token refreshes;
@@ -50,7 +58,7 @@ class DefaultPreferencesRepository(
     private val dataStore: DataStore<Preferences>,
     private val accountStore: DataStore<Preferences>,
 ) {
-    val accessToken = accountStore.getValue(ACCESS_TOKEN_KEY)
+    val accessToken = accountStore.distinctValue(ACCESS_TOKEN_KEY)
 
     val session = accountStore.data.map {
         MalSession(it[SESSION_ID_KEY], it[ACCESS_TOKEN_KEY], it[REFRESH_TOKEN_KEY])
@@ -124,7 +132,7 @@ class DefaultPreferencesRepository(
     }
 
     /** True after MAL ended the session, until the user signs in again or dismisses the prompt. */
-    val sessionExpired = accountStore.data.map { it[SESSION_EXPIRED_KEY] ?: false }
+    val sessionExpired = accountStore.distinctValue(SESSION_EXPIRED_KEY, false)
 
     /**
      * Signs out because MAL rejected [rejectedRefreshToken]. Does nothing if another refresh or
@@ -199,13 +207,13 @@ class DefaultPreferencesRepository(
         return consumed
     }
 
-    val nsfw = dataStore.getValue(NSFW_KEY, false)
+    val nsfw = dataStore.distinctValue(NSFW_KEY, false)
     suspend fun nsfwInt() = nsfw.first().toInt()
     suspend fun setNsfw(value: Boolean) {
         dataStore.setValue(NSFW_KEY, value)
     }
 
-    val hideScores = dataStore.getValue(HIDE_SCORES_KEY, false)
+    val hideScores = dataStore.distinctValue(HIDE_SCORES_KEY, false)
     suspend fun setHideScores(value: Boolean) {
         dataStore.setValue(HIDE_SCORES_KEY, value)
     }
@@ -214,18 +222,27 @@ class DefaultPreferencesRepository(
      * IDs of media entries for which the user explicitly skipped the
      * "set score on finish" reminder dialog. Once skipped, the reminder
      * should never be shown again for that entry.
+     *
+     * Anime and manga IDs overlap, so each type has its own set. Older versions saved both in
+     * what is now the anime set, so manga reads that one too.
      */
-    val dismissedScoreReminderIds = dataStore.getValue(DISMISSED_SCORE_REMINDER_IDS_KEY, emptySet())
+    fun dismissedScoreReminderIds(mediaType: MediaType): Flow<Set<String>> {
+        val anime = dataStore.distinctValue(DISMISSED_SCORE_REMINDER_IDS_KEY, emptySet())
+        if (mediaType == MediaType.ANIME) return anime
+        val manga = dataStore.distinctValue(DISMISSED_MANGA_SCORE_REMINDER_IDS_KEY, emptySet())
+        return combine(anime, manga) { shared, own -> shared + own }
+    }
 
-    suspend fun addDismissedScoreReminderId(mediaId: Int) {
+    suspend fun addDismissedScoreReminderId(mediaType: MediaType, mediaId: Int) {
+        val key = if (mediaType == MediaType.ANIME) DISMISSED_SCORE_REMINDER_IDS_KEY
+        else DISMISSED_MANGA_SCORE_REMINDER_IDS_KEY
         dataStore.edit { prefs ->
-            val current = prefs[DISMISSED_SCORE_REMINDER_IDS_KEY] ?: emptySet()
-            prefs[DISMISSED_SCORE_REMINDER_IDS_KEY] = current + mediaId.toString()
+            prefs[key] = (prefs[key] ?: emptySet()) + mediaId.toString()
         }
     }
 
     /** The theme name as saved: one of [ThemeStyle], or [LEGACY_AMOLED] from older versions. */
-    private val savedThemeName = dataStore.getValue(THEME_KEY, ThemeStyle.FOLLOW_SYSTEM.name)
+    private val savedThemeName = dataStore.distinctValue(THEME_KEY, ThemeStyle.FOLLOW_SYSTEM.name)
 
     /**
      * Theme mode: System / Light / Dark. The old AMOLED mode is now Dark + [pureBlack], so a saved
@@ -250,9 +267,9 @@ class DefaultPreferencesRepository(
      * Pure black backgrounds whenever the app is dark (Dark mode, or System at night).
      * Never set yet -> on if the old AMOLED mode was saved.
      */
-    val pureBlack = combine(savedThemeName, dataStore.getValue(PURE_BLACK_KEY)) { saved, pureBlack ->
+    val pureBlack = combine(savedThemeName, dataStore.distinctValue(PURE_BLACK_KEY)) { saved, pureBlack ->
         pureBlack ?: (saved == LEGACY_AMOLED)
-    }
+    }.distinctUntilChanged()
 
     suspend fun setPureBlack(value: Boolean) {
         dataStore.edit { prefs ->
@@ -261,13 +278,13 @@ class DefaultPreferencesRepository(
         }
     }
 
-    val colorPalette = dataStore.getValue(COLOR_PALETTE_KEY, ColorPalette.DYNAMIC.name)
+    val colorPalette = dataStore.distinctValue(COLOR_PALETTE_KEY, ColorPalette.DYNAMIC.name)
         .map { ColorPalette.valueOfOrNull(it) ?: ColorPalette.DYNAMIC }
     suspend fun setColorPalette(value: ColorPalette) {
         dataStore.setValue(COLOR_PALETTE_KEY, value.name)
     }
 
-    val isOnboardingCompleted = dataStore.getValue(ONBOARDING_COMPLETED_KEY, false)
+    val isOnboardingCompleted = dataStore.distinctValue(ONBOARDING_COMPLETED_KEY, false)
     suspend fun setOnboardingCompleted(value: Boolean) {
         dataStore.setValue(ONBOARDING_COMPLETED_KEY, value)
     }
@@ -276,23 +293,23 @@ class DefaultPreferencesRepository(
      * True for someone who finished onboarding as a guest. When they log in later, the
      * "your stats" and "make it yours" steps are shown once, then this is cleared.
      */
-    val welcomePending = dataStore.getValue(WELCOME_PENDING_KEY, false)
+    val welcomePending = dataStore.distinctValue(WELCOME_PENDING_KEY, false)
     suspend fun setWelcomePending(value: Boolean) {
         dataStore.setValue(WELCOME_PENDING_KEY, value)
     }
 
-    val lastTab = dataStore.getValue(LAST_TAB_KEY, 0)
+    val lastTab = dataStore.distinctValue(LAST_TAB_KEY, 0)
     suspend fun setLastTab(value: Int) {
         dataStore.setValue(LAST_TAB_KEY, value)
     }
 
-    val pinnedNavBar = dataStore.getValue(PINNED_NAV_BAR_KEY, false)
+    val pinnedNavBar = dataStore.distinctValue(PINNED_NAV_BAR_KEY, false)
     suspend fun setPinnedNavBar(value: Boolean) {
         dataStore.setValue(PINNED_NAV_BAR_KEY, value)
     }
 
-    val profilePicture = accountStore.getValue(PROFILE_PICTURE_KEY)
-    val username = accountStore.getValue(USERNAME_KEY)
+    val profilePicture = accountStore.distinctValue(PROFILE_PICTURE_KEY)
+    val username = accountStore.distinctValue(USERNAME_KEY)
 
     /** Saves the profile fetched during [sessionId]; null values are left as they were. */
     suspend fun saveProfile(sessionId: String?, picture: String?, name: String?) {
@@ -302,148 +319,149 @@ class DefaultPreferencesRepository(
         }
     }
 
-    val animeListStatus = dataStore.getValue(ANIME_LIST_STATUS_KEY, ListStatus.WATCHING.name)
-        .map { ListStatus.valueOf(it) }
+    val animeListStatus = dataStore.distinctValue(ANIME_LIST_STATUS_KEY, ListStatus.WATCHING.name)
+        .map { name -> ListStatus.entries.find { it.name == name } ?: ListStatus.WATCHING }
 
     suspend fun setAnimeListStatus(value: ListStatus) {
         dataStore.setValue(ANIME_LIST_STATUS_KEY, value.name)
     }
 
-    val mangaListStatus = dataStore.getValue(MANGA_LIST_STATUS_KEY, ListStatus.READING.name)
-        .map { ListStatus.valueOf(it) }
+    val mangaListStatus = dataStore.distinctValue(MANGA_LIST_STATUS_KEY, ListStatus.READING.name)
+        .map { name -> ListStatus.entries.find { it.name == name } ?: ListStatus.READING }
 
     suspend fun setMangaListStatus(value: ListStatus) {
         dataStore.setValue(MANGA_LIST_STATUS_KEY, value.name)
     }
 
-    val animeListSort = dataStore.getValue(ANIME_LIST_SORT_KEY, MediaSort.ANIME_TITLE.value)
+    val animeListSort = dataStore.distinctValue(ANIME_LIST_SORT_KEY, MediaSort.ANIME_TITLE.value)
         .map { MediaSort.valueOf(malValue = it) ?: MediaSort.ANIME_TITLE }
 
     suspend fun setAnimeListSort(value: MediaSort) {
         dataStore.setValue(ANIME_LIST_SORT_KEY, value.value)
     }
 
-    val mangaListSort = dataStore.getValue(MANGA_LIST_SORT_KEY, MediaSort.MANGA_TITLE.value)
+    val mangaListSort = dataStore.distinctValue(MANGA_LIST_SORT_KEY, MediaSort.MANGA_TITLE.value)
         .map { MediaSort.valueOf(malValue = it) ?: MediaSort.MANGA_TITLE }
 
     suspend fun setMangaListSort(value: MediaSort) {
         dataStore.setValue(MANGA_LIST_SORT_KEY, value.value)
     }
 
-    val animeWatchingSort = dataStore.getValue(ANIME_WATCHING_SORT_KEY, MediaSort.ANIME_TITLE.value)
+    val animeWatchingSort = dataStore.distinctValue(ANIME_WATCHING_SORT_KEY, MediaSort.ANIME_TITLE.value)
         .map { MediaSort.valueOf(malValue = it) ?: MediaSort.ANIME_TITLE }
 
     suspend fun setAnimeWatchingSort(value: MediaSort) {
         dataStore.setValue(ANIME_WATCHING_SORT_KEY, value.value)
     }
 
-    val animePlannedSort = dataStore.getValue(ANIME_PLANNED_SORT_KEY, MediaSort.ANIME_TITLE.value)
+    val animePlannedSort = dataStore.distinctValue(ANIME_PLANNED_SORT_KEY, MediaSort.ANIME_TITLE.value)
         .map { MediaSort.valueOf(malValue = it) ?: MediaSort.ANIME_TITLE }
 
     suspend fun setAnimePlannedSort(value: MediaSort) {
         dataStore.setValue(ANIME_PLANNED_SORT_KEY, value.value)
     }
 
-    val animeCompletedSort = dataStore.getValue(ANIME_COMPLETED_SORT_KEY, MediaSort.ANIME_TITLE.value)
+    val animeCompletedSort = dataStore.distinctValue(ANIME_COMPLETED_SORT_KEY, MediaSort.ANIME_TITLE.value)
         .map { MediaSort.valueOf(malValue = it) ?: MediaSort.ANIME_TITLE }
 
     suspend fun setAnimeCompletedSort(value: MediaSort) {
         dataStore.setValue(ANIME_COMPLETED_SORT_KEY, value.value)
     }
 
-    val animePausedSort = dataStore.getValue(ANIME_PAUSED_SORT_KEY, MediaSort.ANIME_TITLE.value)
+    val animePausedSort = dataStore.distinctValue(ANIME_PAUSED_SORT_KEY, MediaSort.ANIME_TITLE.value)
         .map { MediaSort.valueOf(malValue = it) ?: MediaSort.ANIME_TITLE }
 
     suspend fun setAnimePausedSort(value: MediaSort) {
         dataStore.setValue(ANIME_PAUSED_SORT_KEY, value.value)
     }
 
-    val animeDroppedSort = dataStore.getValue(ANIME_DROPPED_SORT_KEY, MediaSort.ANIME_TITLE.value)
+    val animeDroppedSort = dataStore.distinctValue(ANIME_DROPPED_SORT_KEY, MediaSort.ANIME_TITLE.value)
         .map { MediaSort.valueOf(malValue = it) ?: MediaSort.ANIME_TITLE }
 
     suspend fun setAnimeDroppedSort(value: MediaSort) {
         dataStore.setValue(ANIME_DROPPED_SORT_KEY, value.value)
     }
 
-    val mangaReadingSort = dataStore.getValue(MANGA_READING_SORT_KEY, MediaSort.MANGA_TITLE.value)
+    val mangaReadingSort = dataStore.distinctValue(MANGA_READING_SORT_KEY, MediaSort.MANGA_TITLE.value)
         .map { MediaSort.valueOf(malValue = it) ?: MediaSort.MANGA_TITLE }
 
     suspend fun setMangaReadingSort(value: MediaSort) {
         dataStore.setValue(MANGA_READING_SORT_KEY, value.value)
     }
 
-    val mangaPlannedSort = dataStore.getValue(MANGA_PLANNED_SORT_KEY, MediaSort.MANGA_TITLE.value)
+    val mangaPlannedSort = dataStore.distinctValue(MANGA_PLANNED_SORT_KEY, MediaSort.MANGA_TITLE.value)
         .map { MediaSort.valueOf(malValue = it) ?: MediaSort.MANGA_TITLE }
 
     suspend fun setMangaPlannedSort(value: MediaSort) {
         dataStore.setValue(MANGA_PLANNED_SORT_KEY, value.value)
     }
 
-    val mangaCompletedSort = dataStore.getValue(MANGA_COMPLETED_SORT_KEY, MediaSort.MANGA_TITLE.value)
+    val mangaCompletedSort = dataStore.distinctValue(MANGA_COMPLETED_SORT_KEY, MediaSort.MANGA_TITLE.value)
         .map { MediaSort.valueOf(malValue = it) ?: MediaSort.MANGA_TITLE }
 
     suspend fun setMangaCompletedSort(value: MediaSort) {
         dataStore.setValue(MANGA_COMPLETED_SORT_KEY, value.value)
     }
 
-    val mangaPausedSort = dataStore.getValue(MANGA_PAUSED_SORT_KEY, MediaSort.MANGA_TITLE.value)
+    val mangaPausedSort = dataStore.distinctValue(MANGA_PAUSED_SORT_KEY, MediaSort.MANGA_TITLE.value)
         .map { MediaSort.valueOf(malValue = it) ?: MediaSort.MANGA_TITLE }
 
     suspend fun setMangaPausedSort(value: MediaSort) {
         dataStore.setValue(MANGA_PAUSED_SORT_KEY, value.value)
     }
 
-    val mangaDroppedSort = dataStore.getValue(MANGA_DROPPED_SORT_KEY, MediaSort.MANGA_TITLE.value)
+    val mangaDroppedSort = dataStore.distinctValue(MANGA_DROPPED_SORT_KEY, MediaSort.MANGA_TITLE.value)
         .map { MediaSort.valueOf(malValue = it) ?: MediaSort.MANGA_TITLE }
 
     suspend fun setMangaDroppedSort(value: MediaSort) {
         dataStore.setValue(MANGA_DROPPED_SORT_KEY, value.value)
     }
 
-    val startTab = dataStore.getValue(START_TAB_KEY, StartTab.LAST_USED.value)
+    val startTab = dataStore.distinctValue(START_TAB_KEY, StartTab.LAST_USED.value)
         .map { StartTab.valueOf(tabName = it) }
     suspend fun setStartTab(value: StartTab) {
         dataStore.setValue(START_TAB_KEY, value.value)
     }
 
-    val tabletMode = dataStore.getValue(TABLET_MODE_KEY, TabletMode.AUTO.name)
-        .map { TabletMode.valueOf(it) }
+    val tabletMode = dataStore.distinctValue(TABLET_MODE_KEY, TabletMode.AUTO.name)
+        .map { name -> TabletMode.entries.find { it.name == name } ?: TabletMode.AUTO }
     suspend fun setTabletMode(value: TabletMode) {
         dataStore.setValue(TABLET_MODE_KEY, value.name)
     }
 
-    val titleLang = dataStore.getValue(TITLE_LANG_KEY, TitleLanguage.ROMAJI.name)
-        .map { TitleLanguage.valueOf(it) }
+    val titleLang = dataStore.distinctValue(TITLE_LANG_KEY, TitleLanguage.ROMAJI.name)
+        .map { name -> TitleLanguage.entries.find { it.name == name } ?: TitleLanguage.ROMAJI }
 
     suspend fun setTitleLang(value: TitleLanguage) {
-        dataStore.setValue(TITLE_LANG_KEY, value.name)
+        // Set first, so whoever reacts to the saved value already formats titles with it
         App.titleLanguage = value
+        dataStore.setValue(TITLE_LANG_KEY, value.name)
     }
 
-    val useListTabs = dataStore.getValue(USE_LIST_TABS_KEY, false)
+    val useListTabs = dataStore.distinctValue(USE_LIST_TABS_KEY, false)
     suspend fun setUseListTabs(value: Boolean) {
         dataStore.setValue(USE_LIST_TABS_KEY, value)
     }
 
-    val loadCharacters = dataStore.getValue(LOAD_CHARACTERS_KEY, false)
+    val loadCharacters = dataStore.distinctValue(LOAD_CHARACTERS_KEY, false)
     suspend fun setLoadCharacters(value: Boolean) {
         dataStore.setValue(LOAD_CHARACTERS_KEY, value)
     }
 
-    val randomListEntryEnabled = dataStore.getValue(RANDOM_LIST_ENTRY_KEY, false)
+    val randomListEntryEnabled = dataStore.distinctValue(RANDOM_LIST_ENTRY_KEY, false)
     suspend fun setRandomListEntryEnabled(value: Boolean) {
         dataStore.setValue(RANDOM_LIST_ENTRY_KEY, value)
     }
 
     /** Show the "For You" section on Home. */
-    val showForYou = dataStore.getValue(SHOW_FOR_YOU_KEY, true)
+    val showForYou = dataStore.distinctValue(SHOW_FOR_YOU_KEY, true)
     suspend fun setShowForYou(value: Boolean) {
         dataStore.setValue(SHOW_FOR_YOU_KEY, value)
     }
 
     /** Last "For You" result as JSON (see RecommendationRepository), null if none yet. */
     suspend fun getForYouCache(mediaType: MediaType): String? =
-        accountStore.getValue(forYouCacheKey(mediaType)).first()
+        accountStore.distinctValue(forYouCacheKey(mediaType)).first()
 
     /** @return false when [sessionId] is no longer the current login, so nothing was saved */
     suspend fun setForYouCache(sessionId: String?, mediaType: MediaType, json: String): Boolean =
@@ -451,8 +469,9 @@ class DefaultPreferencesRepository(
 
     /** Titles the user marked "Not interested": never recommended again. */
     fun hiddenRecommendationIds(mediaType: MediaType) =
-        dataStore.getValue(hiddenRecommendationsKey(mediaType), emptySet())
+        dataStore.distinctValue(hiddenRecommendationsKey(mediaType), emptySet())
             .map { ids -> ids.mapNotNull { it.toIntOrNull() }.toSet() }
+            .distinctUntilChanged()
 
     suspend fun addHiddenRecommendation(mediaType: MediaType, id: Int) {
         dataStore.edit { prefs ->
@@ -496,6 +515,8 @@ class DefaultPreferencesRepository(
         private val HIDE_SCORES_KEY = booleanPreferencesKey("hide_scores")
         private val DISMISSED_SCORE_REMINDER_IDS_KEY =
             stringSetPreferencesKey("dismissed_score_reminder_ids")
+        private val DISMISSED_MANGA_SCORE_REMINDER_IDS_KEY =
+            stringSetPreferencesKey("dismissed_score_reminder_ids_manga")
         private val THEME_KEY = stringPreferencesKey("theme")
         private val COLOR_PALETTE_KEY = stringPreferencesKey("color_palette")
         private val ONBOARDING_COMPLETED_KEY = booleanPreferencesKey("onboarding_completed")

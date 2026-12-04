@@ -9,7 +9,7 @@ object DatabaseConverters {
     @TypeConverter
     fun timestampToLocalDateTime(value: Long?): LocalDateTime? {
         return value?.let {
-            Instant.ofEpochMilli(it)
+            Instant.ofEpochSecond(it)
                 .atZone(ZoneId.systemDefault())
                 .toLocalDateTime()
         }
