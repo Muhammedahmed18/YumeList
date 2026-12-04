@@ -428,6 +428,14 @@
     <string name="no_matches_for_query">No matches found</string>
     <string name="try_different_keywords">Try different keywords for \"%1$s\".</string>
 
+    <!-- Search history -->
+    <string name="recent_searches">Recent searches</string>
+    <string name="no_recent_searches">No recent searches</string>
+    <string name="no_recent_searches_desc">Your searches will appear here.</string>
+    <string name="no_matching_recent_searches">No matching recent searches</string>
+    <string name="submit_search_hint">Press search on the keyboard to look up \"%1$s\".</string>
+    <string name="remove_keyword_from_history">Remove %1$s from history</string>
+
     <!-- Season / Ranking empty -->
     <string name="no_anime_found">No anime found</string>
     <string name="no_anime_found_desc">Try adjusting your filters.</string>

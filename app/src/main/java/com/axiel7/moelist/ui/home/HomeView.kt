@@ -97,6 +97,7 @@ import com.axiel7.moelist.ui.recommendations.composables.RECOMMENDATION_ROW_HEIG
 import com.axiel7.moelist.ui.recommendations.composables.RecommendationActionSnackbar
 import com.axiel7.moelist.ui.recommendations.composables.RecommendationPosterCard
 import com.axiel7.moelist.ui.icons.Icons
+import com.axiel7.moelist.ui.icons.automirrored.rounded.ArrowBack
 import com.axiel7.moelist.ui.icons.automirrored.rounded.MenuBook
 import com.axiel7.moelist.ui.icons.automirrored.rounded.TrendingUp
 import com.axiel7.moelist.ui.icons.outlined.CloudOff
@@ -229,19 +230,23 @@ fun HomeView(
                     },
                     placeholder = { Text(text = stringResource(R.string.search)) },
                     leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Rounded.Search,
-                            contentDescription = null
-                        )
+                        if (expanded) {
+                            IconButton(onClick = { collapse() }) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = stringResource(R.string.back),
+                                )
+                            }
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Search,
+                                contentDescription = null
+                            )
+                        }
                     },
                     trailingIcon = {
-                        if (expanded) {
-                            IconButton(
-                                onClick = {
-                                    if (query.isNotEmpty()) textFieldState.clearText()
-                                    else collapse()
-                                }
-                            ) {
+                        if (expanded && query.isNotEmpty()) {
+                            IconButton(onClick = { textFieldState.clearText() }) {
                                 Icon(
                                     imageVector = Icons.Rounded.Close,
                                     contentDescription = stringResource(R.string.clear),

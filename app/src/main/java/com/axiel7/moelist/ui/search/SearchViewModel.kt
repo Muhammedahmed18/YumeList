@@ -1,5 +1,6 @@
 package com.axiel7.moelist.ui.search
 
+import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.viewModelScope
 import com.axiel7.moelist.data.model.SearchHistory
 import com.axiel7.moelist.data.model.anime.AnimeList
@@ -45,24 +46,28 @@ class SearchViewModel(
     }
 
     override fun search(query: String) {
-        mutableUiState.update {
-            it.copy(
-                query = query,
-                performSearch = true,
-                nextPage = null
-            )
-        }
+        mutableUiState.update { it.copy(query = query).restarted() }
     }
 
     override fun onChangeMediaType(value: MediaType) {
-        mutableUiState.update {
-            it.copy(
-                mediaType = value,
-                performSearch = true,
-                nextPage = null
-            )
-        }
+        if (value == mutableUiState.value.mediaType) return
+        mutableUiState.update { it.copy(mediaType = value).restarted() }
     }
+
+    /**
+     * The state at the start of a new search: nothing left over from the previous one, and loading
+     * from now on (not only once the debounce has passed). The result list is a new instance, which
+     * is also how a response to an earlier search is recognised and dropped.
+     */
+    private fun SearchUiState.restarted() = copy(
+        mediaList = mutableStateListOf(),
+        performSearch = query.isNotBlank(),
+        isLoading = query.isNotBlank(),
+        loadMore = false,
+        nextPage = null,
+        noResults = false,
+        message = null
+    )
 
     override fun onSaveSearchHistory(query: String) {
         if (query.isBlank()) return
@@ -88,6 +93,7 @@ class SearchViewModel(
                             && old.loadMore == new.loadMore
                             && old.mediaType == new.mediaType
                             && old.query == new.query
+                            && old.mediaList === new.mediaList
                 }
                 .filter { it.query.isNotBlank() && (it.performSearch || it.loadMore) }
                 .collectLatest { uiState ->
@@ -107,14 +113,18 @@ class SearchViewModel(
                         )
                     }
 
+                    // A newer search started while this one was in flight
+                    if (mutableUiState.value.mediaList !== uiState.mediaList) return@collectLatest
+
                     if (result.data != null) {
-                        if (uiState.performSearch) uiState.mediaList.clear()
-                        uiState.mediaList.addAll(result.data)
+                        // Pages can overlap, and the list is keyed by ID
+                        val knownIds = uiState.mediaList.mapTo(HashSet()) { it.node.id }
+                        uiState.mediaList.addAll(result.data.filter { knownIds.add(it.node.id) })
 
                         mutableUiState.update {
                             it.copy(
                                 performSearch = false,
-                                noResults = result.data.isEmpty(),
+                                noResults = uiState.mediaList.isEmpty(),
                                 loadMore = false,
                                 nextPage = result.paging?.next,
                                 isLoading = false
@@ -155,10 +165,7 @@ class SearchViewModel(
         defaultPreferencesRepository.loginChanges
             .drop(1)
             .onEach {
-                mutableUiState.value.mediaList.clear()
-                mutableUiState.update {
-                    it.copy(performSearch = it.query.isNotBlank(), nextPage = null, noResults = false)
-                }
+                mutableUiState.update { it.restarted() }
             }
             .launchIn(viewModelScope)
 
