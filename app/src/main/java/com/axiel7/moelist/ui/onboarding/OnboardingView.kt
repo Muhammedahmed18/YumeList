@@ -1,37 +1,24 @@
 package com.axiel7.moelist.ui.onboarding
 
 import android.os.Build
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.runtime.CompositionLocalProvider
 import com.axiel7.moelist.ui.composables.GroupLabel
-import com.axiel7.moelist.ui.composables.preferences.ColorPalettePicker
-import com.axiel7.moelist.ui.composables.preferences.ThemeModePicker
-import com.axiel7.moelist.ui.composables.preferences.PureBlackChip
-import com.axiel7.moelist.ui.composables.preferences.ListStylePicker
-import com.axiel7.moelist.ui.icons.rounded.Tab
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -57,12 +44,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -106,24 +91,14 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.axiel7.moelist.R
-import com.axiel7.moelist.ui.base.ColorPalette
-import com.axiel7.moelist.ui.base.StartTab
-import com.axiel7.moelist.ui.base.ThemeStyle
-import com.axiel7.moelist.data.model.media.TitleLanguage
-import com.axiel7.moelist.ui.composables.preferences.SettingsSection
-import com.axiel7.moelist.ui.composables.preferences.SettingsSwitchItem
-import com.axiel7.moelist.ui.composables.preferences.StartTabPicker
-import com.axiel7.moelist.ui.composables.preferences.TitleLanguagePicker
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.automirrored.rounded.MenuBook
 import com.axiel7.moelist.ui.icons.filled.Tv
 import com.axiel7.moelist.ui.icons.rounded.Check
-import com.axiel7.moelist.ui.icons.rounded.Contrast
 import com.axiel7.moelist.ui.icons.rounded.Info
 import com.axiel7.moelist.ui.icons.rounded.LiveTv
 import com.axiel7.moelist.ui.icons.rounded.PlayCircle
 import com.axiel7.moelist.ui.icons.rounded.PriorityHigh
-import com.axiel7.moelist.ui.icons.rounded.Remove
 import com.axiel7.moelist.ui.login.LoginButton
 import com.axiel7.moelist.ui.login.openLoginUrl
 import com.axiel7.moelist.ui.main.MainViewModel
@@ -131,7 +106,6 @@ import com.axiel7.moelist.ui.main.SessionStatus
 import com.axiel7.moelist.ui.theme.ButtonHeightLarge
 import com.axiel7.moelist.ui.theme.IconSizeMedium
 import com.axiel7.moelist.ui.theme.IconSizeCompact
-import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.Spacing32
 import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.theme.Spacing20
@@ -139,7 +113,6 @@ import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing10
 import com.axiel7.moelist.ui.theme.Spacing8
-import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.Motion
@@ -147,6 +120,23 @@ import com.axiel7.moelist.utils.ContextExtensions.openCustomTab
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+import com.axiel7.moelist.utils.UNKNOWN_CHAR
+import com.axiel7.moelist.ui.theme.connectedRowShape
+import com.axiel7.moelist.ui.theme.IconTextSpacing
+import com.axiel7.moelist.ui.theme.IconSizeDefault
+import com.axiel7.moelist.ui.theme.IconContainerSize
+import com.axiel7.moelist.ui.theme.ConnectedGap
+import com.axiel7.moelist.ui.theme.CardPadding
+import com.axiel7.moelist.ui.composables.defaultPlaceholder
+import com.axiel7.moelist.ui.composables.LargeActionButton
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.shape.CornerSize
 import java.text.NumberFormat
 import com.axiel7.moelist.ui.theme.ShapeExtraLarge
 import com.axiel7.moelist.ui.theme.ShapeLargeIncreased
@@ -324,7 +314,9 @@ private fun OnboardingLoading() {
  */
 @Composable
 private fun Modifier.revealOnEnter(index: Int): Modifier {
-    val progress = remember { Animatable(0f) }
+    // Previews don't run the animation: show everything there
+    val isPreview = LocalInspectionMode.current
+    val progress = remember { Animatable(if (isPreview) 1f else 0f) }
     val spec = Motion.spatial<Float>()
     LaunchedEffect(Unit) {
         delay(120L + index * 90L)
@@ -338,7 +330,7 @@ private fun Modifier.revealOnEnter(index: Int): Modifier {
 
 /** Centred, width-capped column for tablets and landscape. */
 @Composable
-private fun CenteredColumn(
+internal fun CenteredColumn(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -605,12 +597,33 @@ private fun CollageCard(
 
 // ── Step 2: Your stats ────────────────────────────────────────────────────────
 
+/** Content height from which the stats step opens up its header and gaps. */
+private val StatsRoomyHeight = 720.dp
+private val StatsHeaderHeight = 168.dp
+private val StatsHeaderHeightRoomy = 232.dp
+/** Width from which the four stat tiles fit in a single row. */
+private val StatsSingleRowWidth = 480.dp
+private const val STATS_SINGLE_ROW_MAX_FONT_SCALE = 1.3f
+private val AvatarSize = 80.dp
+private val AvatarRing = 3.dp
+
+/** How the import as a whole stands, read from the rows. */
+private enum class ImportOutcome { IMPORTING, COMPLETE, PARTIAL, FAILED }
+
+private val ImportState.rows get() = listOf(animeList, mangaList, watching, airing)
+
+private val ImportState.outcome: ImportOutcome
+    get() = when {
+        !isFinished -> ImportOutcome.IMPORTING
+        rows.all { it.status == ImportRowStatus.DONE } -> ImportOutcome.COMPLETE
+        rows.any { it.status == ImportRowStatus.DONE } -> ImportOutcome.PARTIAL
+        else -> ImportOutcome.FAILED
+    }
+
 /**
- * Sized to fit one phone screen: a short blurred header with the avatar and name side by side,
- * a compact import card and one row of stat tiles. Scrolling is only a fallback for very small
- * screens or very large fonts.
+ * A short blurred header with the avatar and name, the import card and the anime stats, with
+ * Continue pinned below. Tall screens get a roomier layout; small screens and large fonts scroll.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun StatsStep(
     username: String?,
@@ -632,102 +645,92 @@ private fun StatsStep(
                     .navigationBarsPadding()
                     .padding(horizontal = Spacing24, vertical = Spacing12),
             ) {
-                Row(
-                    modifier = Modifier.padding(bottom = Spacing10),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Info,
-                        contentDescription = null,
-                        tint = colors.onSurfaceVariant,
-                        modifier = Modifier.size(IconSizeCompact),
-                    )
-                    Spacer(Modifier.width(Spacing10))
-                    Text(
-                        text = stringResource(R.string.onboarding_background_refresh),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
-                    )
-                }
-                Button(
+                LargeActionButton(
+                    text = stringResource(
+                        if (finished) R.string.onboarding_continue else R.string.onboarding_syncing
+                    ),
                     onClick = onContinue,
                     enabled = finished,
-                    shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = ButtonHeightLarge),
-                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeightLarge),
-                ) {
-                    AnimatedContent(targetState = finished, label = "statsButton") { done ->
-                        Text(
-                            text = stringResource(
-                                if (done) R.string.onboarding_continue else R.string.onboarding_syncing
-                            ),
-                            style = ButtonDefaults.textStyleFor(ButtonHeightLarge),
-                        )
-                    }
-                }
+                )
             }
         },
     ) { padding ->
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState()),
+                .padding(padding),
         ) {
-            StatsHeader(
-                heroImage = importState.heroImage,
-                username = username,
-                profilePicture = profilePicture,
-                pulsing = !finished,
-            )
+            val roomy = maxHeight >= StatsRoomyHeight
+            val sectionGap = if (roomy) Spacing20 else Spacing12
 
-            CenteredColumn(modifier = Modifier.padding(horizontal = Spacing24)) {
-                Text(
-                    text = stringResource(R.string.onboarding_import_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier.revealOnEnter(2),
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                StatsHeader(
+                    heroImage = importState.heroImage,
+                    username = username,
+                    profilePicture = profilePicture,
+                    minHeight = if (roomy) StatsHeaderHeightRoomy else StatsHeaderHeight,
                 )
-                Spacer(Modifier.height(14.dp))
-                ImportCard(
-                    state = importState,
-                    modifier = Modifier.revealOnEnter(3),
-                )
-                Spacer(Modifier.height(Spacing12))
-                StatsStrip(
-                    stats = importState.stats,
-                    finished = finished,
-                    modifier = Modifier.revealOnEnter(4),
-                )
-                Spacer(Modifier.height(Spacing12))
+
+                CenteredColumn(modifier = Modifier.padding(horizontal = Spacing24)) {
+                    Spacer(Modifier.height(sectionGap))
+                    Text(
+                        text = stringResource(
+                            when (importState.outcome) {
+                                ImportOutcome.IMPORTING -> R.string.onboarding_import_desc
+                                ImportOutcome.COMPLETE -> R.string.onboarding_import_done_desc
+                                ImportOutcome.PARTIAL -> R.string.onboarding_import_partial_desc
+                                ImportOutcome.FAILED -> R.string.onboarding_import_failed_desc
+                            }
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.revealOnEnter(2),
+                    )
+                    Spacer(Modifier.height(Spacing12))
+                    ImportCard(
+                        state = importState,
+                        rowPadding = if (roomy) Spacing8 else Spacing4,
+                        modifier = Modifier.revealOnEnter(3),
+                    )
+                    Spacer(Modifier.height(if (roomy) Spacing8 else Spacing4))
+                    StatsGrid(
+                        stats = importState.stats,
+                        isLoading = importState.animeList.status == ImportRowStatus.WAITING ||
+                                importState.animeList.status == ImportRowStatus.LOADING,
+                        modifier = Modifier.revealOnEnter(4),
+                    )
+                    Spacer(Modifier.height(sectionGap))
+                    BackgroundRefreshNote(modifier = Modifier.revealOnEnter(5))
+                    Spacer(Modifier.height(Spacing12))
+                }
             }
         }
     }
 }
 
 /**
- * The user's top cover, blurred, fading into the background (a gradient if there's none), with
- * the avatar and "Okaeri, name" sitting on its lower edge.
+ * The cover of an airing show from the user's list, blurred, fading into the background (a plain
+ * tint if there's none), with the avatar and "Okaeri, name" sitting on its lower edge. Grows past
+ * [minHeight] when large fonts need it.
  */
 @Composable
 private fun StatsHeader(
     heroImage: String?,
     username: String?,
     profilePicture: String?,
-    pulsing: Boolean,
+    minHeight: Dp,
 ) {
     val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(196.dp)
-            .background(
-                Brush.linearGradient(
-                    listOf(colors.primaryContainer, colors.tertiaryContainer, colors.secondaryContainer)
-                )
-            ),
+            .heightIn(min = minHeight)
+            .background(colors.primaryContainer),
+        contentAlignment = Alignment.BottomCenter,
     ) {
         if (heroImage != null) {
             AsyncImage(
@@ -738,7 +741,7 @@ private fun StatsHeader(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .fillMaxSize()
+                    .matchParentSize()
                     // Blur needs Android 12+; older versions get the dimmed picture
                     .blur(28.dp)
                     .graphicsLayer {
@@ -748,7 +751,7 @@ private fun StatsHeader(
         }
         Box(
             modifier = Modifier
-                .fillMaxSize()
+                .matchParentSize()
                 .background(
                     Brush.verticalGradient(
                         0f to colors.background.copy(alpha = 0.15f),
@@ -759,17 +762,22 @@ private fun StatsHeader(
         )
         CenteredColumn(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(horizontal = Spacing24),
+                .statusBarsPadding()
+                .padding(start = Spacing24, end = Spacing24, top = Spacing16),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ProfileAvatar(
                     picture = profilePicture,
-                    pulsing = pulsing,
                     modifier = Modifier.revealOnEnter(0),
                 )
-                Spacer(Modifier.width(14.dp))
-                Column(modifier = Modifier.revealOnEnter(1)) {
+                Spacer(Modifier.width(Spacing16))
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .revealOnEnter(1)
+                        // Read as one greeting
+                        .semantics(mergeDescendants = true) { heading() },
+                ) {
                     Text(
                         text = stringResource(R.string.onboarding_okaeri),
                         style = MaterialTheme.typography.titleMediumEmphasized,
@@ -779,9 +787,9 @@ private fun StatsHeader(
                         // The name can arrive a moment after the token
                         text = username?.takeIf { it.isNotBlank() }
                             ?: stringResource(R.string.onboarding_welcome_back),
-                        style = MaterialTheme.typography.headlineMediumEmphasized,
+                        style = MaterialTheme.typography.headlineSmallEmphasized,
                         color = colors.onBackground,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -790,126 +798,152 @@ private fun StatsHeader(
     }
 }
 
-/** Avatar in a 12-sided cookie with a soft glow ring that pulses while the import runs. */
+/** Avatar in a 12-sided cookie with a thin primary ring. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ProfileAvatar(
     picture: String?,
-    pulsing: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = MaterialShapes.Cookie12Sided.toShape()
-    val transition = rememberInfiniteTransition(label = "avatarPulse")
-    val pulse by transition.animateFloat(
-        initialValue = 0.92f,
-        targetValue = 1.08f,
-        animationSpec = infiniteRepeatable(tween(1100), RepeatMode.Reverse),
-        label = "avatarPulseScale",
-    )
-    val glowScale by animateFloatAsState(
-        targetValue = if (pulsing) pulse else 1f,
-        animationSpec = Motion.effects(),
-        label = "avatarGlow",
-    )
 
-    Box(modifier = modifier.size(88.dp), contentAlignment = Alignment.Center) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = glowScale
-                    scaleY = glowScale
-                }
-                .background(
-                    Brush.radialGradient(
-                        listOf(colors.primary.copy(alpha = 0.45f), Color.Transparent)
-                    ),
-                    CircleShape,
-                )
+    Box(
+        modifier = modifier
+            .size(AvatarSize)
+            .clip(shape)
+            .background(colors.primary)
+            .padding(AvatarRing)
+            .clip(shape)
+            .background(colors.primaryContainer),
+    ) {
+        AsyncImage(
+            model = ImageRequest.Builder(LocalContext.current)
+                .data(picture)
+                .crossfade(true)
+                .build(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            placeholder = painterResource(R.drawable.ic_round_person_24),
+            error = painterResource(R.drawable.ic_round_person_24),
+            modifier = Modifier.fillMaxSize(),
         )
-        Box(
-            modifier = Modifier
-                .size(72.dp)
-                .clip(shape)
-                .background(colors.primary)
-                .padding(3.dp)
-                .clip(shape)
-                .background(colors.primaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(picture)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                placeholder = painterResource(R.drawable.ic_round_person_24),
-                error = painterResource(R.drawable.ic_round_person_24),
-                modifier = Modifier.fillMaxSize(),
+    }
+}
+
+/** The import's outcome, one progress segment per row, and a row for each part of the account. */
+@Composable
+private fun ImportCard(
+    state: ImportState,
+    rowPadding: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val outcome = state.outcome
+    val rows = state.rows
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = ShapeExtraLarge,
+        color = colors.surfaceContainer,
+    ) {
+        Column(modifier = Modifier.padding(CardPadding)) {
+            Text(
+                text = stringResource(
+                    when (outcome) {
+                        ImportOutcome.IMPORTING -> R.string.onboarding_import_title
+                        ImportOutcome.COMPLETE -> R.string.onboarding_import_done_title
+                        ImportOutcome.PARTIAL -> R.string.onboarding_import_partial_title
+                        ImportOutcome.FAILED -> R.string.onboarding_import_failed_title
+                    }
+                ),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                color = if (outcome == ImportOutcome.FAILED) colors.error else colors.onSurface,
+                modifier = Modifier.semantics {
+                    heading()
+                    liveRegion = LiveRegionMode.Polite
+                },
+            )
+            Text(
+                text = stringResource(
+                    R.string.onboarding_import_ready,
+                    rows.count { it.status == ImportRowStatus.DONE },
+                    rows.size,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(Spacing12))
+            ImportProgressBar(rows = rows)
+            Spacer(Modifier.height(Spacing8))
+            ImportRowItem(
+                icon = Icons.Filled.Tv,
+                label = stringResource(R.string.onboarding_import_anime),
+                row = state.animeList,
+                valueText = { pluralStringResource(R.plurals.import_entries, it, it) },
+                verticalPadding = rowPadding,
+            )
+            ImportRowItem(
+                icon = Icons.AutoMirrored.Rounded.MenuBook,
+                label = stringResource(R.string.onboarding_import_manga),
+                row = state.mangaList,
+                valueText = { pluralStringResource(R.plurals.import_entries, it, it) },
+                verticalPadding = rowPadding,
+            )
+            ImportRowItem(
+                icon = Icons.Rounded.PlayCircle,
+                label = stringResource(R.string.onboarding_import_watching),
+                row = state.watching,
+                valueText = { pluralStringResource(R.plurals.import_shows, it, it) },
+                verticalPadding = rowPadding,
+            )
+            ImportRowItem(
+                icon = Icons.Rounded.LiveTv,
+                label = stringResource(R.string.onboarding_import_airing),
+                row = state.airing,
+                valueText = { pluralStringResource(R.plurals.import_shows, it, it) },
+                verticalPadding = rowPadding,
             )
         }
     }
 }
 
-/** "Bringing your list over": one row per part of the account, plus a wavy progress line. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * One connected segment per row, coloured by that row's real status, so a failed part never reads
+ * as progress. Decorative for TalkBack: the count and the rows say the same in words.
+ */
 @Composable
-private fun ImportCard(
-    state: ImportState,
-    modifier: Modifier = Modifier,
-) {
-    val rows = listOf(state.animeList, state.mangaList, state.watching, state.airing)
-    val settled = rows.count {
-        it.status == ImportRowStatus.DONE || it.status == ImportRowStatus.FAILED
-    }
-    val progress by animateFloatAsState(
-        targetValue = if (state.isFinished) 1f else settled / (rows.size + 1f),
-        animationSpec = Motion.slowEffects(),
-        label = "importProgress",
-    )
-
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = ShapeExtraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+private fun ImportProgressBar(rows: List<ImportRow>) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics {},
+        horizontalArrangement = Arrangement.spacedBy(ConnectedGap),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
-            Text(
-                text = stringResource(R.string.onboarding_import_title),
-                style = MaterialTheme.typography.labelLargeEmphasized,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        rows.forEachIndexed { index, row ->
+            val color by animateColorAsState(
+                targetValue = when (row.status) {
+                    ImportRowStatus.DONE -> colors.primary
+                    ImportRowStatus.FAILED -> colors.error
+                    ImportRowStatus.LOADING -> colors.primaryContainer
+                    ImportRowStatus.WAITING -> colors.surfaceContainerHighest
+                },
+                animationSpec = Motion.effects(),
+                label = "importSegment",
             )
-            Spacer(Modifier.height(Spacing4))
-            ImportRowItem(
-                icon = { Icon(Icons.Filled.Tv, contentDescription = null) },
-                label = stringResource(R.string.onboarding_import_anime),
-                row = state.animeList,
-                valueText = { pluralStringResource(R.plurals.import_entries, it, it) },
-            )
-            ImportRowItem(
-                icon = { Icon(Icons.AutoMirrored.Rounded.MenuBook, contentDescription = null) },
-                label = stringResource(R.string.onboarding_import_manga),
-                row = state.mangaList,
-                valueText = { pluralStringResource(R.plurals.import_entries, it, it) },
-            )
-            ImportRowItem(
-                icon = { Icon(Icons.Rounded.PlayCircle, contentDescription = null) },
-                label = stringResource(R.string.onboarding_import_watching),
-                row = state.watching,
-                valueText = { pluralStringResource(R.plurals.import_shows, it, it) },
-            )
-            ImportRowItem(
-                icon = { Icon(Icons.Rounded.LiveTv, contentDescription = null) },
-                label = stringResource(R.string.onboarding_import_airing),
-                row = state.airing,
-                valueText = { pluralStringResource(R.plurals.import_this_week, it, it) },
-            )
-            Spacer(Modifier.height(Spacing10))
-            LinearWavyProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxWidth(),
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(Spacing8)
+                    .clip(
+                        connectedRowShape(
+                            isFirst = index == 0,
+                            isLast = index == rows.lastIndex,
+                            outer = CornerSize(50),
+                        )
+                    )
+                    .background(color),
             )
         }
     }
@@ -918,18 +952,14 @@ private fun ImportCard(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ImportRowItem(
-    icon: @Composable () -> Unit,
+    icon: ImageVector,
     label: String,
     row: ImportRow,
     valueText: @Composable (Int) -> String,
+    verticalPadding: Dp,
 ) {
     val colors = MaterialTheme.colorScheme
-    // Numbers count up when their row finishes
-    val shown by animateIntAsState(
-        targetValue = if (row.status == ImportRowStatus.DONE) row.value else 0,
-        animationSpec = tween(durationMillis = 900),
-        label = "importCount",
-    )
+    val failed = row.status == ImportRowStatus.FAILED
     val iconContainer by animateColorAsState(
         targetValue = when (row.status) {
             ImportRowStatus.DONE -> colors.primaryContainer
@@ -943,129 +973,157 @@ private fun ImportRowItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 5.dp),
+            .padding(vertical = verticalPadding)
+            // Read as one item by TalkBack: "Anime list, 784 entries, Imported"
+            .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(34.dp)
+                .size(IconContainerSize)
                 .clip(CircleShape)
                 .background(iconContainer),
             contentAlignment = Alignment.Center,
         ) {
-            AnimatedContent(targetState = row.status, label = "importIcon") { status ->
-                Box(modifier = Modifier.size(34.dp), contentAlignment = Alignment.Center) {
-                    when (status) {
-                        ImportRowStatus.LOADING -> LoadingIndicator(modifier = Modifier.size(28.dp))
-                        ImportRowStatus.DONE -> Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = null,
-                            tint = colors.onPrimaryContainer,
-                            modifier = Modifier.size(IconSizeMedium),
-                        )
-                        ImportRowStatus.FAILED -> Icon(
-                            imageVector = Icons.Rounded.Remove,
-                            contentDescription = null,
-                            tint = colors.onErrorContainer,
-                            modifier = Modifier.size(IconSizeMedium),
-                        )
-                        ImportRowStatus.WAITING -> Box(Modifier.size(IconSizeMedium)) {
-                            CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) {
-                                icon()
-                            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = when (row.status) {
+                    ImportRowStatus.DONE -> colors.onPrimaryContainer
+                    ImportRowStatus.FAILED -> colors.onErrorContainer
+                    else -> colors.onSurfaceVariant
+                },
+                modifier = Modifier.size(IconSizeMedium),
+            )
+        }
+        Spacer(Modifier.width(Spacing12))
+        // Label above its value, so neither gets squeezed by large fonts or long translations
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.onSurface,
+            )
+            Text(
+                text = when (row.status) {
+                    ImportRowStatus.WAITING -> stringResource(R.string.onboarding_import_waiting)
+                    ImportRowStatus.LOADING -> stringResource(R.string.onboarding_import_loading)
+                    ImportRowStatus.DONE -> valueText(row.value)
+                    ImportRowStatus.FAILED -> stringResource(R.string.onboarding_import_row_failed)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (failed) colors.error else colors.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(Spacing8))
+        Box(modifier = Modifier.size(IconSizeDefault), contentAlignment = Alignment.Center) {
+            when (row.status) {
+                ImportRowStatus.LOADING -> LoadingIndicator(
+                    modifier = Modifier
+                        .size(IconSizeDefault)
+                        .clearAndSetSemantics {},
+                )
+                ImportRowStatus.DONE -> Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = stringResource(R.string.onboarding_import_row_done),
+                    tint = colors.primary,
+                )
+                ImportRowStatus.FAILED -> Icon(
+                    imageVector = Icons.Rounded.PriorityHigh,
+                    // The row's text already says it failed
+                    contentDescription = null,
+                    tint = colors.error,
+                )
+                ImportRowStatus.WAITING -> Unit
+            }
+        }
+    }
+}
+
+/**
+ * Days watched, episodes, mean score and completed, two by two, or in one row when there's room.
+ * The space is there from the start, so nothing jumps when the numbers arrive.
+ */
+@Composable
+private fun StatsGrid(
+    stats: QuickStats?,
+    isLoading: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val number = remember { NumberFormat.getIntegerInstance() }
+    val locale = java.util.Locale.getDefault()
+    val tiles = listOf(
+        stringResource(R.string.days) to
+                stats?.let { String.format(locale, "%.1f", it.daysWatched) },
+        stringResource(R.string.episodes) to
+                stats?.let { number.format(it.episodes) },
+        stringResource(R.string.mean_score) to
+                stats?.takeIf { it.meanScore > 0f }
+                    ?.let { String.format(locale, "%.2f", it.meanScore) },
+        stringResource(R.string.completed) to
+                stats?.let { number.format(it.completed) },
+    )
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        GroupLabel(text = stringResource(R.string.onboarding_anime_stats))
+        BoxWithConstraints {
+            val singleRow = maxWidth >= StatsSingleRowWidth &&
+                    LocalDensity.current.fontScale <= STATS_SINGLE_ROW_MAX_FONT_SCALE
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing8)) {
+                tiles.chunked(if (singleRow) tiles.size else 2).forEach { rowTiles ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing8),
+                    ) {
+                        rowTiles.forEach { (label, value) ->
+                            StatTile(
+                                value = value,
+                                label = label,
+                                isLoading = isLoading,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                            )
                         }
                     }
                 }
             }
         }
-        Spacer(Modifier.width(Spacing12))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = colors.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = when (row.status) {
-                ImportRowStatus.DONE -> valueText(shown)
-                ImportRowStatus.FAILED -> "—"
-                else -> ""
-            },
-            style = MaterialTheme.typography.bodyLarge,
-            color = colors.onSurfaceVariant,
-        )
-    }
-}
-
-/**
- * Four small tiles in one row: days watched, episodes, mean score and completed. The space is
- * there from the start (showing "—"), so nothing jumps when the numbers arrive.
- */
-@Composable
-private fun StatsStrip(
-    stats: QuickStats?,
-    finished: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val number = remember { NumberFormat.getIntegerInstance() }
-    val show = finished && stats != null
-    val locale = java.util.Locale.getDefault()
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Max),
-        horizontalArrangement = Arrangement.spacedBy(Spacing8),
-    ) {
-        StatTile(
-            value = if (show) String.format(locale, "%.1f", stats!!.daysWatched) else "—",
-            label = stringResource(R.string.days),
-            modifier = Modifier.weight(1f).fillMaxHeight(),
-        )
-        StatTile(
-            value = if (show) number.format(stats!!.episodes) else "—",
-            label = stringResource(R.string.episodes),
-            modifier = Modifier.weight(1f).fillMaxHeight(),
-        )
-        StatTile(
-            value = if (show && stats!!.meanScore > 0f) String.format(locale, "%.2f", stats.meanScore) else "—",
-            label = stringResource(R.string.mean_score),
-            modifier = Modifier.weight(1f).fillMaxHeight(),
-        )
-        StatTile(
-            value = if (show) number.format(stats!!.completed) else "—",
-            label = stringResource(R.string.completed),
-            modifier = Modifier.weight(1f).fillMaxHeight(),
-        )
     }
 }
 
 @Composable
 private fun StatTile(
-    value: String,
+    value: String?,
     label: String,
+    isLoading: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val shown = value ?: UNKNOWN_CHAR
+    val spoken = if (isLoading) stringResource(R.string.loading) else shown
     Surface(
-        modifier = modifier,
+        modifier = modifier.clearAndSetSemantics { contentDescription = "$label, $spoken" },
         shape = ShapeLargeIncreased,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = Spacing6, vertical = Spacing10),
+            modifier = Modifier.padding(horizontal = Spacing8, vertical = Spacing12),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            AnimatedContent(targetState = value, label = "statValue") { text ->
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    maxLines = 1,
-                )
-            }
+            Text(
+                text = shown,
+                style = MaterialTheme.typography.headlineSmallEmphasized,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                modifier = Modifier.defaultPlaceholder(visible = isLoading),
+            )
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -1074,170 +1132,26 @@ private fun StatTile(
     }
 }
 
-// ── Step 3: Make it yours ─────────────────────────────────────────────────────
-
-/** A compact section title, so the whole step fits on one screen. */
 @Composable
-private fun StepSectionTitle(text: String) {
-    GroupLabel(
-        text = text,
-        contentPadding = PaddingValues(start = Spacing8, top = Spacing10, bottom = Spacing6),
-    )
-}
-
-/**
- * Theme, colours, start tab, title language, pure black and list tabs, sized to fit one phone
- * screen (scrolling is only a fallback for very small screens or very large fonts).
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun PersonalizeStep(
-    theme: ThemeStyle,
-    pureBlack: Boolean,
-    colorPalette: ColorPalette,
-    startTab: StartTab,
-    titleLanguage: TitleLanguage,
-    titleSample: TitleSample?,
-    useListTabs: Boolean,
-    nsfw: Boolean,
-    onThemeChange: (ThemeStyle) -> Unit,
-    onPureBlackChange: (Boolean) -> Unit,
-    onColorPaletteChange: (ColorPalette) -> Unit,
-    onStartTabChange: (StartTab) -> Unit,
-    onTitleLanguageChange: (TitleLanguage) -> Unit,
-    onUseListTabsChange: (Boolean) -> Unit,
-    onNsfwChange: (Boolean) -> Unit,
-    onBack: () -> Unit,
-    onDone: () -> Unit,
-) {
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            CenteredColumn(
-                modifier = Modifier
-                    .background(MaterialTheme.colorScheme.background)
-                    .navigationBarsPadding()
-                    .padding(horizontal = Spacing16, vertical = Spacing10),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onBack, shapes = ButtonDefaults.shapes()) {
-                        Text(text = stringResource(R.string.back))
-                    }
-                    Spacer(Modifier.weight(1f))
-                    Button(
-                        onClick = onDone,
-                        shapes = ButtonDefaults.shapes(),
-                        modifier = Modifier.heightIn(min = ButtonHeightLarge),
-                        contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeightLarge, hasEndIcon = true),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.onboarding_looks_good),
-                            style = ButtonDefaults.textStyleFor(ButtonHeightLarge),
-                        )
-                        Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(ButtonHeightLarge)))
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(ButtonDefaults.iconSizeFor(ButtonHeightLarge)),
-                        )
-                    }
-                }
-            }
-        },
-    ) { padding ->
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-        ) {
-            // On short phones the two one-line explanations step aside so everything still fits
-            val roomy = maxHeight >= 620.dp
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    // Only a fallback for very small screens or very large fonts
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                CenteredColumn(modifier = Modifier.padding(horizontal = ScreenPadding)) {
-                    Spacer(Modifier.height(Spacing8))
-                    Text(
-                        text = stringResource(R.string.onboarding_make_it_yours),
-                        style = MaterialTheme.typography.headlineSmallEmphasized,
-                        modifier = Modifier
-                            .padding(horizontal = Spacing8)
-                            .revealOnEnter(0),
-                    )
-
-                    Column(modifier = Modifier.revealOnEnter(1)) {
-                        // Theme, with the Pure black chip on the title line (dark / system only)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 40.dp),
-                            verticalAlignment = Alignment.Bottom,
-                        ) {
-                            StepSectionTitle(stringResource(R.string.theme_section))
-                            Spacer(Modifier.weight(1f))
-                            PureBlackChip(
-                                theme = theme,
-                                pureBlack = pureBlack,
-                                onPureBlackChange = onPureBlackChange,
-                            )
-                        }
-                        ThemeModePicker(selected = theme, onSelect = onThemeChange)
-
-                        StepSectionTitle(stringResource(R.string.colors_section))
-                        ColorPalettePicker(selected = colorPalette, onSelect = onColorPaletteChange)
-                    }
-
-                    Column(modifier = Modifier.revealOnEnter(2)) {
-                        StepSectionTitle(stringResource(R.string.start_on))
-                        StartTabPicker(selected = startTab, onSelect = onStartTabChange)
-
-                        StepSectionTitle(stringResource(R.string.title_language))
-                        if (titleSample != null) {
-                            TitleLanguagePicker(
-                                selected = titleLanguage,
-                                onSelect = onTitleLanguageChange,
-                                romajiSample = titleSample.romaji,
-                                englishSample = titleSample.english,
-                                japaneseSample = titleSample.japanese,
-                                showSample = roomy,
-                            )
-                        } else {
-                            TitleLanguagePicker(
-                                selected = titleLanguage,
-                                onSelect = onTitleLanguageChange,
-                                showSample = roomy,
-                            )
-                        }
-                    }
-
-                    Column(modifier = Modifier.revealOnEnter(3)) {
-                        StepSectionTitle(stringResource(R.string.list_switch_title))
-                        ListStylePicker(
-                            useListTabs = useListTabs,
-                            onUseListTabsChange = onUseListTabsChange,
-                            showDescription = roomy,
-                        )
-                    }
-
-                    Spacer(Modifier.height(Spacing12))
-                    SettingsSection(modifier = Modifier.revealOnEnter(4)) {
-                        item {
-                            SettingsSwitchItem(
-                                title = stringResource(R.string.show_nsfw),
-                                subtitle = stringResource(R.string.nsfw_onboarding_summary),
-                                icon = Icons.Rounded.PriorityHigh,
-                                checked = nsfw,
-                                onCheckedChange = onNsfwChange,
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(Spacing8))
-                }
-            }
-        }
+private fun BackgroundRefreshNote(modifier: Modifier = Modifier) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Info,
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(IconSizeCompact),
+        )
+        Spacer(Modifier.width(IconTextSpacing))
+        Text(
+            text = stringResource(R.string.onboarding_background_refresh),
+            style = MaterialTheme.typography.bodySmall,
+            color = color,
+        )
     }
 }
 
@@ -1257,47 +1171,85 @@ private fun LoginStepPreview() {
     }
 }
 
-@Preview(showSystemUi = true)
 @Composable
-private fun StatsStepPreview() {
-    MoeListTheme(darkTheme = true) {
+private fun StatsStepSample(
+    importState: ImportState,
+    darkTheme: Boolean,
+    pureBlack: Boolean = false,
+) {
+    MoeListTheme(darkTheme = darkTheme, useBlackColors = pureBlack) {
         StatsStep(
             username = "ahmed02050",
             profilePicture = null,
-            importState = ImportState(
-                animeList = ImportRow(ImportRowStatus.DONE, 784),
-                mangaList = ImportRow(ImportRowStatus.DONE, 96),
-                watching = ImportRow(ImportRowStatus.DONE, 14),
-                airing = ImportRow(ImportRowStatus.LOADING),
-                stats = QuickStats(daysWatched = 128.4f, episodes = 6812, meanScore = 7.8f, completed = 412),
-            ),
+            importState = importState,
             onContinue = {},
         )
     }
 }
 
-@Preview(showSystemUi = true)
+private val PreviewStats =
+    QuickStats(daysWatched = 128.4f, episodes = 6812, meanScore = 7.8f, completed = 412)
+
+@Preview(name = "Importing", showSystemUi = true)
 @Composable
-private fun PersonalizeStepPreview() {
-    MoeListTheme {
-        PersonalizeStep(
-            theme = ThemeStyle.FOLLOW_SYSTEM,
-            pureBlack = false,
-            colorPalette = ColorPalette.YUME,
-            startTab = StartTab.LAST_USED,
-            titleLanguage = TitleLanguage.ROMAJI,
-            titleSample = null,
-            useListTabs = false,
-            nsfw = false,
-            onThemeChange = {},
-            onPureBlackChange = {},
-            onColorPaletteChange = {},
-            onStartTabChange = {},
-            onTitleLanguageChange = {},
-            onUseListTabsChange = {},
-            onNsfwChange = {},
-            onBack = {},
-            onDone = {},
-        )
-    }
+private fun StatsStepImportingPreview() {
+    StatsStepSample(
+        importState = ImportState(
+            animeList = ImportRow(ImportRowStatus.DONE, 784),
+            mangaList = ImportRow(ImportRowStatus.LOADING),
+            watching = ImportRow(ImportRowStatus.DONE, 14),
+            airing = ImportRow(ImportRowStatus.LOADING),
+            stats = PreviewStats,
+        ),
+        darkTheme = true,
+    )
+}
+
+@Preview(name = "Complete, light", showSystemUi = true)
+@Preview(name = "Complete, tablet", device = "spec:width=1280dp,height=800dp,dpi=240")
+@Composable
+private fun StatsStepCompletePreview() {
+    StatsStepSample(
+        importState = ImportState(
+            animeList = ImportRow(ImportRowStatus.DONE, 784),
+            mangaList = ImportRow(ImportRowStatus.DONE, 96),
+            watching = ImportRow(ImportRowStatus.DONE, 14),
+            airing = ImportRow(ImportRowStatus.DONE, 9),
+            stats = PreviewStats,
+            isFinished = true,
+        ),
+        darkTheme = false,
+    )
+}
+
+@Preview(name = "Partial, pure black", showSystemUi = true)
+@Composable
+private fun StatsStepPartialPreview() {
+    StatsStepSample(
+        importState = ImportState(
+            animeList = ImportRow(ImportRowStatus.DONE, 784),
+            mangaList = ImportRow(ImportRowStatus.FAILED),
+            watching = ImportRow(ImportRowStatus.DONE, 14),
+            airing = ImportRow(ImportRowStatus.FAILED),
+            stats = PreviewStats,
+            isFinished = true,
+        ),
+        darkTheme = true,
+        pureBlack = true,
+    )
+}
+
+@Preview(name = "Failed, small screen, large font", device = "spec:width=320dp,height=640dp", fontScale = 1.5f)
+@Composable
+private fun StatsStepFailedPreview() {
+    StatsStepSample(
+        importState = ImportState(
+            animeList = ImportRow(ImportRowStatus.FAILED),
+            mangaList = ImportRow(ImportRowStatus.FAILED),
+            watching = ImportRow(ImportRowStatus.FAILED),
+            airing = ImportRow(ImportRowStatus.FAILED),
+            isFinished = true,
+        ),
+        darkTheme = true,
+    )
 }

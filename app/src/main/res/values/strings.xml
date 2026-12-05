@@ -581,7 +581,19 @@
     <string name="onboarding_import_manga">Manga list</string>
     <string name="onboarding_import_watching">Currently watching</string>
     <string name="onboarding_import_airing">Airing this week</string>
-    <string name="onboarding_background_refresh">Everything after this refreshes quietly in the background.</string>
+    <string name="onboarding_background_refresh">The rest of your list loads as you browse.</string>
+    <string name="onboarding_import_done_title">Import complete</string>
+    <string name="onboarding_import_partial_title">Partly imported</string>
+    <string name="onboarding_import_failed_title">Import didn\'t work</string>
+    <string name="onboarding_import_done_desc">Here\'s your MyAnimeList account at a glance.</string>
+    <string name="onboarding_import_partial_desc">Some parts couldn\'t load. You can still continue.</string>
+    <string name="onboarding_import_failed_desc">Nothing could be loaded. You can still continue.</string>
+    <string name="onboarding_import_ready">%1$d of %2$d ready</string>
+    <string name="onboarding_import_waiting">Waiting</string>
+    <string name="onboarding_import_loading">Loading…</string>
+    <string name="onboarding_import_row_done">Imported</string>
+    <string name="onboarding_import_row_failed">Couldn\'t load</string>
+    <string name="onboarding_anime_stats">Anime stats</string>
     <string name="onboarding_continue">Continue</string>
     <string name="onboarding_make_it_yours">Make it yours</string>
     <string name="onboarding_make_it_yours_desc">Pick a look. You can change it later in Settings.</string>
@@ -594,10 +606,6 @@
     <plurals name="import_shows">
         <item quantity="one">%d show</item>
         <item quantity="other">%d shows</item>
-    </plurals>
-    <plurals name="import_this_week">
-        <item quantity="one">%d episode</item>
-        <item quantity="other">%d episodes</item>
     </plurals>
     <string name="stat_days_watched">%1$s days watched</string>
     <plurals name="stat_episodes">

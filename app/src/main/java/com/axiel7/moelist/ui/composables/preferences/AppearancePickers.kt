@@ -8,8 +8,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
@@ -19,6 +17,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -50,7 +51,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -70,7 +70,6 @@ import com.axiel7.moelist.ui.icons.rounded.Contrast
 import com.axiel7.moelist.ui.icons.rounded.History
 import com.axiel7.moelist.ui.icons.rounded.Home
 import com.axiel7.moelist.ui.icons.rounded.Tab
-import com.axiel7.moelist.ui.icons.rounded.KeyboardArrowDown
 import com.axiel7.moelist.ui.theme.ButtonHeightLarge
 import com.axiel7.moelist.ui.theme.IconSizeInline
 import com.axiel7.moelist.ui.theme.MinTouchTarget
@@ -92,10 +91,17 @@ private val SwatchRingWidth = 3.dp
 private val SwatchInset = 2.dp
 private val SwatchSelectedInset = 5.dp
 private val SwatchBadgeSize = 24.dp
+/** Column width of a swatch when they wrap, so the rows line up. */
+private val SwatchCellWidth = 72.dp
+
+/** Shown by the title language pickers when there's no title from the user's list. */
+internal const val EXAMPLE_TITLE_ROMAJI = "Shingeki no Kyojin"
+internal const val EXAMPLE_TITLE_ENGLISH = "Attack on Titan"
+internal const val EXAMPLE_TITLE_JAPANESE = "進撃の巨人"
 
 /*
- * Pickers shared by the onboarding "Make it yours" step and the Appearance settings, so the
- * two always look and behave the same:
+ * Pickers for the Appearance and Navigation settings. The onboarding "Make it yours" step
+ * shares the colour picker, icons, labels and choices:
  *
  * - [ThemeModePicker] + [PureBlackOption]: Follow system / Light / Dark as an M3 connected
  *   button group, with a "Pure black" chip under it while the app can be dark.
@@ -150,7 +156,7 @@ private fun <T> LabeledChoiceGroup(
 private val ThemeModes = listOf(ThemeStyle.FOLLOW_SYSTEM, ThemeStyle.LIGHT, ThemeStyle.DARK)
 
 /** "Follow system" spelled out here (the setting value itself is still called System). */
-private val ThemeStyle.pickerLabel: Int
+internal val ThemeStyle.pickerLabel: Int
     get() = when (this) {
         ThemeStyle.FOLLOW_SYSTEM -> R.string.follow_system
         ThemeStyle.LIGHT -> R.string.theme_light
@@ -228,39 +234,6 @@ fun PureBlackOption(
     }
 }
 
-/**
- * Just the "Pure black" chip, for placing on a section title line (the onboarding step, where
- * height is tight). Same rule as [PureBlackOption]: only shown while the app can be dark.
- */
-@Composable
-fun PureBlackChip(
-    theme: ThemeStyle,
-    pureBlack: Boolean,
-    onPureBlackChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    AnimatedVisibility(
-        visible = theme != ThemeStyle.LIGHT,
-        modifier = modifier,
-        enter = fadeIn(Motion.effects()) + scaleIn(Motion.fastSpatial(), initialScale = 0.8f),
-        exit = fadeOut(Motion.effects()) + scaleOut(Motion.fastSpatial(), targetScale = 0.8f),
-    ) {
-        FilterChip(
-            selected = pureBlack,
-            onClick = { onPureBlackChange(!pureBlack) },
-            label = { Text(text = stringResource(R.string.pure_black_chip)) },
-            leadingIcon = {
-                Icon(
-                    imageVector = if (pureBlack) Icons.Rounded.Check else Icons.Rounded.Contrast,
-                    contentDescription = null,
-                    modifier = Modifier.size(FilterChipDefaults.IconSize),
-                )
-            },
-            shape = CircleShape,
-        )
-    }
-}
-
 // ── Colour palette ────────────────────────────────────────────────────────────
 
 /**
@@ -268,12 +241,17 @@ fun PureBlackChip(
  * colours) first, then Yume Blue and the built-in palettes. Each swatch shows the palette's
  * real primary / secondary / tertiary colours in the current light or dark mode.
  * Below Android 12 there are no wallpaper colours, so Dynamic isn't offered there.
+ *
+ * @param wrap false = one row that scrolls sideways; true = wraps onto more rows, so every
+ * palette is visible at once
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ColorPalettePicker(
     selected: ColorPalette,
     onSelect: (ColorPalette) -> Unit,
     modifier: Modifier = Modifier,
+    wrap: Boolean = false,
 ) {
     val context = LocalContext.current
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
@@ -286,13 +264,7 @@ fun ColorPalettePicker(
     val current = if (!dynamicAvailable && selected == ColorPalette.DYNAMIC) ColorPalette.YUME
     else selected
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(Spacing4),
-    ) {
+    val swatches: @Composable (Modifier) -> Unit = { swatchModifier ->
         palettes.forEach { palette ->
             val scheme = remember(palette, isDark) { colorSchemeFor(palette, isDark, context) }
             PaletteSwatch(
@@ -303,7 +275,30 @@ fun ColorPalettePicker(
                 isDynamic = palette == ColorPalette.DYNAMIC,
                 selected = current == palette,
                 onClick = { onSelect(palette) },
+                modifier = swatchModifier,
             )
+        }
+    }
+
+    if (wrap) {
+        FlowRow(
+            modifier = modifier
+                .fillMaxWidth()
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing4, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(Spacing8),
+        ) {
+            swatches(Modifier.widthIn(min = SwatchCellWidth))
+        }
+    } else {
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing4),
+        ) {
+            swatches(Modifier)
         }
     }
 }
@@ -321,6 +316,7 @@ private fun PaletteSwatch(
     isDynamic: Boolean,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val ringWidth by animateDpAsState(
@@ -341,7 +337,7 @@ private fun PaletteSwatch(
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
+        modifier = modifier
             .clip(ShapeLarge)
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
             .padding(horizontal = 5.dp, vertical = Spacing4),
@@ -447,9 +443,9 @@ fun TitleLanguagePicker(
     selected: TitleLanguage,
     onSelect: (TitleLanguage) -> Unit,
     modifier: Modifier = Modifier,
-    romajiSample: String = "Shingeki no Kyojin",
-    englishSample: String = "Attack on Titan",
-    japaneseSample: String = "進撃の巨人",
+    romajiSample: String = EXAMPLE_TITLE_ROMAJI,
+    englishSample: String = EXAMPLE_TITLE_ENGLISH,
+    japaneseSample: String = EXAMPLE_TITLE_JAPANESE,
     showSample: Boolean = true,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
