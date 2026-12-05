@@ -3,6 +3,7 @@ package com.axiel7.moelist.ui.details.composables
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.base.Localizable
+import com.axiel7.moelist.ui.composables.SheetHeader
 import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.MoeListTheme
@@ -87,11 +89,10 @@ fun MusicStreamingSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = Spacing24 + bottomPadding)
         ) {
-            Text(
-                text = stringResource(R.string.music_themes),
-                modifier = Modifier.padding(horizontal = Spacing24, vertical = Spacing16),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+            SheetHeader(
+                title = stringResource(R.string.music_themes),
+                contentPadding = PaddingValues(horizontal = Spacing24, vertical = Spacing16),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
             )
             
             MusicStreaming.entries.forEachIndexed { index, service ->

@@ -19,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
@@ -43,7 +42,7 @@ import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.model.media.MediaFormat
 import com.axiel7.moelist.data.model.media.MediaStatus
 import com.axiel7.moelist.ui.composables.RollingNumberText
-import com.axiel7.moelist.ui.composables.defaultPlaceholder
+import com.axiel7.moelist.ui.composables.SkeletonBox
 import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_MEDIUM_HEIGHT
 import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_MEDIUM_WIDTH
 import com.axiel7.moelist.ui.composables.media.MediaPoster
@@ -54,7 +53,6 @@ import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.ShapeFull
 import com.axiel7.moelist.ui.theme.ShapePoster
-import com.axiel7.moelist.ui.theme.ShapeSmall
 import com.axiel7.moelist.utils.NumExtensions.toStringPositiveValueOrUnknown
 
 /** Gap between the poster and the info column; the placeholder row mirrors it. */
@@ -283,12 +281,11 @@ fun StandardUserMediaListItemPlaceholder(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Poster placeholder
-            Box(
+            SkeletonBox(
                 modifier = Modifier
                     .height(MEDIA_POSTER_MEDIUM_HEIGHT.dp)
-                    .width(MEDIA_POSTER_MEDIUM_WIDTH.dp)
-                    .clip(ShapePoster)
-                    .defaultPlaceholder(visible = true)
+                    .width(MEDIA_POSTER_MEDIUM_WIDTH.dp),
+                shape = ShapePoster,
             )
 
             // Info column placeholder — mirrors real item structure
@@ -299,34 +296,28 @@ fun StandardUserMediaListItemPlaceholder(
                     .fillMaxHeight()
             ) {
                 // Title line
-                Box(
+                SkeletonBox(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(18.dp)
-                        .clip(ShapeSmall)
-                        .defaultPlaceholder(visible = true)
                 )
 
                 Spacer(modifier = Modifier.height(Spacing4))
 
                 // Second title line (short)
-                Box(
+                SkeletonBox(
                     modifier = Modifier
                         .fillMaxWidth(0.6f)
                         .height(18.dp)
-                        .clip(ShapeSmall)
-                        .defaultPlaceholder(visible = true)
                 )
 
                 Spacer(modifier = Modifier.height(Spacing8))
 
                 // Metadata line placeholder
-                Box(
+                SkeletonBox(
                     modifier = Modifier
                         .width(120.dp)
                         .height(14.dp)
-                        .clip(ShapeSmall)
-                        .defaultPlaceholder(visible = true)
                 )
 
                 Spacer(modifier = Modifier.weight(1f))
@@ -339,31 +330,27 @@ fun StandardUserMediaListItemPlaceholder(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Box(
+                    SkeletonBox(
                         modifier = Modifier
                             .width(64.dp)
                             .height(20.dp)
-                            .clip(ShapeSmall)
-                            .defaultPlaceholder(visible = true)
                     )
-                    Box(
+                    SkeletonBox(
                         modifier = Modifier
                             .width(72.dp)
-                            .height(PlusOneButtonHeight)
-                            .clip(ShapeFull)
-                            .defaultPlaceholder(visible = true)
+                            .height(PlusOneButtonHeight),
+                        shape = ShapeFull,
                     )
                 }
 
                 Spacer(modifier = Modifier.height(Spacing4))
 
                 // Progress bar placeholder — inside info column, same as real item
-                Box(
+                SkeletonBox(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(10.dp)
-                        .clip(ShapeFull)
-                        .defaultPlaceholder(visible = true)
+                        .height(10.dp),
+                    shape = ShapeFull,
                 )
             }
         }

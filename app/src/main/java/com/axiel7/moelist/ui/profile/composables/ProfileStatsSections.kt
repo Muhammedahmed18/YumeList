@@ -18,22 +18,19 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.model.media.MediaType
+import com.axiel7.moelist.ui.composables.ErrorState
 import com.axiel7.moelist.ui.composables.RollingNumberText
 import com.axiel7.moelist.ui.composables.defaultPlaceholder
 import com.axiel7.moelist.ui.icons.Icons
@@ -46,8 +43,6 @@ import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.Motion
-
-private val UnavailableIconSize = 32.dp
 
 /*
  * Profile list statuses as cards (replaces the old stacked bar + legend and the Activity tiles):
@@ -311,26 +306,13 @@ private fun StatusCardsError(
             .fillMaxWidth()
             .heightIn(min = height),
     ) {
-        Column(
-            modifier = Modifier.padding(Spacing16),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing8, Alignment.CenterVertically)
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.CloudOff,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(UnavailableIconSize)
+        // Centred in the card, which keeps the height of the five cards it replaces
+        Box(contentAlignment = Alignment.Center) {
+            ErrorState(
+                icon = Icons.Outlined.CloudOff,
+                onAction = onRetry,
+                compact = true,
             )
-            Text(
-                text = stringResource(R.string.something_went_wrong),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            TextButton(onClick = onRetry) {
-                Text(text = stringResource(R.string.retry))
-            }
         }
     }
 }

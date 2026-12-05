@@ -53,9 +53,6 @@ import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -95,6 +92,8 @@ import com.axiel7.moelist.ui.base.navigation.NavActionManager
 import com.axiel7.moelist.ui.composables.EmptyState
 import com.axiel7.moelist.ui.composables.ErrorState
 import com.axiel7.moelist.ui.composables.PosterSection
+import com.axiel7.moelist.ui.composables.SectionHeader
+import com.axiel7.moelist.ui.composables.YumeListPullToRefreshBox
 import com.axiel7.moelist.ui.composables.isSessionExpiredMessage
 import com.axiel7.moelist.ui.composables.media.MEDIA_ITEM_VERTICAL_HEIGHT
 import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_SMALL_HEIGHT
@@ -461,19 +460,10 @@ private fun HomeViewContent(
         )
     }
 
-    val pullRefreshState = rememberPullToRefreshState()
-    PullToRefreshBox(
+    YumeListPullToRefreshBox(
         isRefreshing = uiState.isRefreshing,
         onRefresh = { event?.refresh(isLoggedIn) },
         modifier = Modifier.fillMaxSize(),
-        state = pullRefreshState,
-        indicator = {
-            PullToRefreshDefaults.LoadingIndicator(
-                state = pullRefreshState,
-                isRefreshing = uiState.isRefreshing,
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
-        },
     ) {
         // Lazy root: sections are composed as they scroll into view (the old Column +
         // verticalScroll built everything up front)
@@ -568,7 +558,7 @@ private fun HomeViewContent(
             }
 
             item(key = "todayHeader", contentType = "header") {
-                SectionHeader(
+                HomeSectionHeader(
                     title = stringResource(R.string.today),
                     onSeeAll = dropUnlessResumed { navActionManager.toCalendar() },
                 )
@@ -638,7 +628,7 @@ private fun HomeViewContent(
             }
 
             item(key = "seasonHeader", contentType = "header") {
-                SectionHeader(
+                HomeSectionHeader(
                     title = stringResource(R.string.this_season),
                     onSeeAll = dropUnlessResumed { navActionManager.toSeasonChart() },
                 )
@@ -708,7 +698,7 @@ private fun HomeViewContent(
                 item(key = "forYouHeader", contentType = "header") {
                     val kind = uiState.forYou?.kind
                         ?: if (isLoggedIn) ForYouResult.Kind.PERSONAL else ForYouResult.Kind.POPULAR
-                    SectionHeader(
+                    HomeSectionHeader(
                         title = stringResource(
                             when (kind) {
                                 ForYouResult.Kind.PERSONAL -> R.string.for_you
@@ -970,29 +960,20 @@ private val TilePressedCorner = 12.dp
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SectionHeader(
+private fun HomeSectionHeader(
     title: String,
     onSeeAll: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            // 16dp: same start as the rows below and the other screens' sections
-            .padding(start = Spacing16, top = Spacing12, end = Spacing8),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMediumEmphasized,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.semantics { heading() }
-        )
-        TextButton(onClick = onSeeAll, shapes = ButtonDefaults.shapes()) {
-            Text(text = stringResource(R.string.see_all))
-        }
-    }
+    SectionHeader(
+        title = title,
+        // 16dp: same start as the rows below and the other screens' sections
+        contentPadding = PaddingValues(start = Spacing16, top = Spacing12, end = Spacing8),
+        action = {
+            TextButton(onClick = onSeeAll, shapes = ButtonDefaults.shapes()) {
+                Text(text = stringResource(R.string.see_all))
+            }
+        },
+    )
 }
 
 @Composable

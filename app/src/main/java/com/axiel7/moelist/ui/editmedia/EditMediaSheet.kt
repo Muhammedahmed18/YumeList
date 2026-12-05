@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
@@ -53,7 +52,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -96,6 +94,7 @@ import com.axiel7.moelist.data.model.media.BaseMyListStatus
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.model.media.ListStatus.Companion.listStatusValues
 import com.axiel7.moelist.data.model.media.MediaType
+import com.axiel7.moelist.ui.composables.connectedButtonShapes
 import com.axiel7.moelist.ui.composables.RollingNumberText
 import com.axiel7.moelist.ui.composables.media.MediaPoster
 import com.axiel7.moelist.ui.composables.score.ScoreSlider
@@ -394,19 +393,6 @@ private fun SectionCard(
     }
 }
 
-/** Shapes for button [index] of [count] in a connected button group. */
-@Composable
-private fun connectedShapes(index: Int, count: Int): ToggleButtonShapes = when {
-    count == 1 -> ToggleButtonShapes(
-        shape = CircleShape,
-        pressedShape = ButtonGroupDefaults.connectedMiddleButtonPressShape,
-        checkedShape = CircleShape,
-    )
-    index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-    index == count - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-}
-
 // ---------------------------------------------------------------------------------------------
 // Status
 // ---------------------------------------------------------------------------------------------
@@ -442,7 +428,7 @@ private fun StatusSection(
                         event?.onChangeStatus(status)
                     }
                 },
-                shapes = connectedShapes(index, statusValues.size),
+                shapes = connectedButtonShapes(index, statusValues.size),
                 contentPadding = PaddingValues(horizontal = Spacing4),
                 modifier = Modifier
                     // The spring can overshoot; a weight must stay positive

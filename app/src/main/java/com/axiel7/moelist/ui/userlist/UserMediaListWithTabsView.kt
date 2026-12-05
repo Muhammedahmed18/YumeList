@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.BottomSheetDefaults
@@ -55,11 +54,11 @@ import com.axiel7.moelist.data.model.media.ListStatus.Companion.listStatusValues
 import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.ui.base.TabRowItem
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
+import com.axiel7.moelist.ui.composables.SheetHeader
 import com.axiel7.moelist.ui.editmedia.EditMediaSheet
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Check
 import com.axiel7.moelist.ui.userlist.composables.MediaListFormatSheet
-import com.axiel7.moelist.ui.userlist.composables.MediaListItemShimmer
 import com.axiel7.moelist.ui.userlist.composables.MediaListSortDialog
 import com.axiel7.moelist.ui.userlist.composables.StatusTabRow
 import com.axiel7.moelist.ui.userlist.composables.UserMediaListControlBar
@@ -211,11 +210,10 @@ fun UserMediaListWithTabsView(
                     // Default sheet shape and colour, like every other sheet in the app
                     dragHandle = { BottomSheetDefaults.DragHandle() },
                 ) {
-                    Text(
-                        text = stringResource(R.string.status),
+                    SheetHeader(
+                        title = stringResource(R.string.status),
+                        contentPadding = PaddingValues(horizontal = 28.dp, vertical = Spacing16),
                         style = MaterialTheme.typography.titleMediumEmphasized,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 28.dp, vertical = Spacing16),
                     )
                     tabRowItems.forEachIndexed { index, item ->
                         val isSelected = pagerState.currentPage == index
@@ -315,15 +313,12 @@ fun UserMediaListWithTabsView(
 
                 when {
                     uiState.isLoadingRandom -> {
-                        LazyColumn(
+                        LoadingPlaceholder(
+                            isCompactScreen = isCompactScreen,
+                            contentPadding = PaddingValues(top = Spacing8),
+                            // Fills the page, so a short tablet grid isn't centred in the pager
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(top = Spacing8, bottom = Spacing16),
-                            userScrollEnabled = false
-                        ) {
-                            items(3) {
-                                MediaListItemShimmer()
-                            }
-                        }
+                        )
                     }
                     // Shows placeholders by itself while the saved sort is being read
                     else -> {

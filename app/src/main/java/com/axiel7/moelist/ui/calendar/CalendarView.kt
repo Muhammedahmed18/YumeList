@@ -51,6 +51,7 @@ import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.data.model.media.WeekDay
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
+import com.axiel7.moelist.ui.composables.connectedButtonShapes
 import com.axiel7.moelist.ui.composables.DefaultScaffoldWithTopAppBar
 import com.axiel7.moelist.ui.composables.LocalSnackbarHostState
 import com.axiel7.moelist.ui.composables.PosterSection
@@ -218,11 +219,7 @@ private fun CalendarDaySelector(
             ToggleButton(
                 checked = selectedIndex == index,
                 onCheckedChange = { onSelect(index) },
-                shapes = when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    days.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
+                shapes = connectedButtonShapes(index, days.size),
                 colors = if (isToday) {
                     ToggleButtonDefaults.colors(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,

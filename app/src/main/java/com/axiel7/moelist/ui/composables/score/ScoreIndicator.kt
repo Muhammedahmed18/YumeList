@@ -1,56 +1,58 @@
 package com.axiel7.moelist.ui.composables.score
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.sp
 import com.axiel7.moelist.R
-import com.axiel7.moelist.ui.icons.Icons
-import com.axiel7.moelist.ui.icons.rounded.Star
 import com.axiel7.moelist.ui.theme.IconSizeSmall
-import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
-import com.axiel7.moelist.utils.NumExtensions.toStringPositiveValueOrUnknown
+import com.axiel7.moelist.ui.theme.Spacing4
 
+/** The community mean score in the stats line of a media card: a small star and the number. */
 @Composable
-fun SmallScoreIndicator(
-    score: Float?,
+fun MeanScore(
+    score: String,
     modifier: Modifier = Modifier,
-    fontSize: TextUnit = 14.sp,
 ) {
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = Icons.Rounded.Star,
+            painter = painterResource(R.drawable.ic_round_details_star_24),
             contentDescription = stringResource(R.string.mean_score),
-            tint = MaterialTheme.colorScheme.tertiary,
-            modifier = Modifier.size(IconSizeSmall)
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(end = Spacing4)
+                .size(IconSizeSmall)
         )
         Text(
-            text = score.toStringPositiveValueOrUnknown(),
+            text = score,
             modifier = Modifier.padding(horizontal = Spacing4),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = fontSize,
-            style = MaterialTheme.typography.labelLargeEmphasized,
+            style = MaterialTheme.typography.bodySmall,
         )
     }
 }
 
-@Preview(showBackground = true)
+@Preview(name = "Light")
+@Preview(name = "Dark", uiMode = UI_MODE_NIGHT_YES)
 @Composable
-fun SmallScoreIndicatorPreview() {
+private fun MeanScorePreview() {
     MoeListTheme {
-        SmallScoreIndicator(score = 8.53f)
+        Surface {
+            MeanScore(score = "8.53")
+        }
     }
 }

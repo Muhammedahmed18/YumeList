@@ -27,14 +27,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.MediaStatus
+import com.axiel7.moelist.ui.composables.SectionHeader
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.KeyboardArrowDown
 import com.axiel7.moelist.ui.theme.IconSizeCompact
@@ -111,17 +110,15 @@ internal fun DetailsSectionTitle(
     text: String,
     modifier: Modifier = Modifier,
 ) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMediumEmphasized,
-        modifier = modifier
-            .padding(
-                start = DetailsHorizontalPadding,
-                end = DetailsHorizontalPadding,
-                top = SectionSpacing,
-                bottom = Spacing10
-            )
-            .semantics { heading() }
+    SectionHeader(
+        title = text,
+        modifier = modifier,
+        contentPadding = PaddingValues(
+            start = DetailsHorizontalPadding,
+            end = DetailsHorizontalPadding,
+            top = SectionSpacing,
+            bottom = Spacing10
+        ),
     )
 }
 

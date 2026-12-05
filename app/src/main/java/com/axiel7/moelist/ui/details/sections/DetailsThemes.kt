@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.axiel7.moelist.R
+import com.axiel7.moelist.ui.composables.SheetHeader
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.MusicNote
 import com.axiel7.moelist.ui.icons.rounded.PlayArrow
@@ -170,10 +171,10 @@ fun ThemesSheet(
         Column(
             modifier = Modifier.padding(bottom = bottomPadding + Spacing16)
         ) {
-            Text(
-                text = title,
+            SheetHeader(
+                title = title,
+                contentPadding = PaddingValues(start = Spacing16, end = Spacing16, bottom = Spacing12),
                 style = MaterialTheme.typography.titleMediumEmphasized,
-                modifier = Modifier.padding(start = Spacing16, end = Spacing16, bottom = Spacing12)
             )
             LazyColumn {
                 items(themes) { song ->

@@ -63,7 +63,7 @@ fun DetailsStatTiles(
                 ?: UNKNOWN_CHAR,
             label = stringResource(R.string.score),
             icon = Icons.Rounded.Star,
-            // Same star colour as every other score in the app (PosterScoreChip, SmallScoreIndicator)
+            // Same star colour as every other score in the app (PosterScoreChip)
             iconTint = MaterialTheme.colorScheme.tertiary,
         ),
         StatTile(

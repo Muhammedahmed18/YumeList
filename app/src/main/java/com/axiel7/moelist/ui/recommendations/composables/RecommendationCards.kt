@@ -2,16 +2,9 @@ package com.axiel7.moelist.ui.recommendations.composables
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -42,25 +35,20 @@ import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.data.model.recommendation.RecommendedMedia
 import com.axiel7.moelist.ui.composables.LocalSnackbarHostState
 import com.axiel7.moelist.ui.composables.SnackbarType
-import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_SMALL_HEIGHT
-import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_SMALL_WIDTH
+import com.axiel7.moelist.ui.composables.media.MediaCardRow
 import com.axiel7.moelist.ui.composables.media.MediaItemVertical
-import com.axiel7.moelist.ui.composables.media.MediaPoster
 import com.axiel7.moelist.ui.composables.media.MetaTag
 import com.axiel7.moelist.ui.composables.media.PosterStatusBadge
+import com.axiel7.moelist.ui.composables.score.MeanScore
 import com.axiel7.moelist.ui.composables.showAppSnackbar
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.automirrored.rounded.PlaylistAdd
 import com.axiel7.moelist.ui.icons.rounded.AutoAwesome
 import com.axiel7.moelist.ui.icons.rounded.Block
 import com.axiel7.moelist.ui.icons.rounded.Close
-import com.axiel7.moelist.ui.theme.ScreenPadding
-import com.axiel7.moelist.ui.theme.Spacing16
-import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.Spacing4
-import com.axiel7.moelist.ui.theme.ShapeCard
 import kotlinx.coroutines.launch
 
 private val ReasonIconSize = 12.dp
@@ -281,97 +269,69 @@ fun RecommendationListItem(
     onNotInterested: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
+    MediaCardRow(
+        imageUrl = item.picture,
         onClick = onClick,
-        shape = ShapeCard,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = ScreenPadding, vertical = Spacing6)
-    ) {
-        Row(modifier = Modifier.height(MEDIA_POSTER_SMALL_HEIGHT.dp)) {
-            Box(
-                modifier = Modifier.size(
-                    width = MEDIA_POSTER_SMALL_WIDTH.dp,
-                    height = MEDIA_POSTER_SMALL_HEIGHT.dp
+        modifier = modifier,
+        posterKey = posterKey,
+        contentSpacing = Spacing6,
+        posterOverlay = {
+            if (status != null) {
+                PosterStatusBadge(
+                    status = status,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(Spacing8)
                 )
-            ) {
-                MediaPoster(
-                    url = item.picture,
-                    showShadow = false,
-                    sharedKey = posterKey,
-                    modifier = Modifier.fillMaxSize()
-                )
-                if (status != null) {
-                    PosterStatusBadge(
-                        status = status,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(Spacing8)
-                    )
-                }
             }
-
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .padding(start = Spacing16, top = Spacing12, bottom = Spacing12),
-                verticalArrangement = Arrangement.spacedBy(Spacing6, Alignment.CenterVertically)
-            ) {
-                Text(
-                    text = item.userPreferredTitle(),
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 2
+        },
+        trailing = {
+            IconButton(onClick = onNotInterested) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.not_interested),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                item.reasonPreferredTitle()?.let { RecommendationReason(reason = it) }
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing6)) {
-                    item.mediaFormat?.let { MetaTag(text = it.localized()) }
-                    val mean = item.mean
-                    if (!hideScore && mean != null && mean > 0f) {
-                        MetaTag(text = "★ $mean")
-                    }
-                    if (item.numRecommendations > 0) {
-                        MetaTag(
-                            text = pluralStringResource(
-                                R.plurals.num_recommended_by,
-                                item.numRecommendations,
-                                item.numRecommendations
-                            )
-                        )
-                    }
-                }
             }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .padding(vertical = Spacing4, horizontal = Spacing4),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                IconButton(onClick = onNotInterested) {
+            if (status == null) {
+                IconButton(onClick = onAddToPlan) {
                     Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.not_interested),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd,
+                        contentDescription = stringResource(
+                            if (item.mediaType == MediaType.ANIME) R.string.add_to_plan_to_watch
+                            else R.string.add_to_plan_to_read
+                        ),
+                        tint = MaterialTheme.colorScheme.primary,
                     )
                 }
-                if (status == null) {
-                    IconButton(onClick = onAddToPlan) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd,
-                            contentDescription = stringResource(
-                                if (item.mediaType == MediaType.ANIME) R.string.add_to_plan_to_watch
-                                else R.string.add_to_plan_to_read
-                            ),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
+            }
+        },
+    ) {
+        Text(
+            text = item.userPreferredTitle(),
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            color = MaterialTheme.colorScheme.onSurface,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 2
+        )
+        item.reasonPreferredTitle()?.let { RecommendationReason(reason = it) }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing6),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            item.mediaFormat?.let { MetaTag(text = it.localized()) }
+            val mean = item.mean
+            if (!hideScore && mean != null && mean > 0f) {
+                MeanScore(score = mean.toString())
+            }
+            if (item.numRecommendations > 0) {
+                MetaTag(
+                    text = pluralStringResource(
+                        R.plurals.num_recommended_by,
+                        item.numRecommendations,
+                        item.numRecommendations
+                    )
+                )
             }
         }
     }

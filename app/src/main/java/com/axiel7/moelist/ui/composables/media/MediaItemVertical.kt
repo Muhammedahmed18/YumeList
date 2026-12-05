@@ -24,14 +24,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.data.model.media.ListStatus
+import com.axiel7.moelist.ui.composables.SkeletonBox
 import com.axiel7.moelist.ui.composables.score.PosterScoreChip
-import com.axiel7.moelist.ui.composables.skeleton
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing6
@@ -149,14 +148,6 @@ fun MediaItemVertical(
     }
 }
 
-/**
- * Pulsing loading skeleton. Was a `composed {}` shimmer that rebuilt a gradient brush and
- * recomposed every frame for every placeholder; now delegates to the lightweight [skeleton]
- * modifier node, which only re-draws.
- */
-@Composable
-fun Modifier.shimmerEffect(): Modifier = skeleton()
-
 @Composable
 fun MediaItemVerticalPlaceholder(
     modifier: Modifier = Modifier
@@ -167,25 +158,22 @@ fun MediaItemVerticalPlaceholder(
             .sizeIn(minHeight = MEDIA_ITEM_VERTICAL_HEIGHT.dp),
         horizontalAlignment = Alignment.Start
     ) {
-        Box(
-            modifier = Modifier
-                .size(
-                    width = MEDIA_POSTER_SMALL_WIDTH.dp,
-                    height = MEDIA_POSTER_SMALL_HEIGHT.dp
-                )
-                .clip(ShapePoster)
-                .shimmerEffect()
+        SkeletonBox(
+            modifier = Modifier.size(
+                width = MEDIA_POSTER_SMALL_WIDTH.dp,
+                height = MEDIA_POSTER_SMALL_HEIGHT.dp
+            ),
+            shape = ShapePoster,
         )
 
         Spacer(modifier = Modifier.height(Spacing8))
 
         repeat(2) { line ->
-            Box(
+            SkeletonBox(
                 modifier = Modifier
                     .padding(start = Spacing4, end = Spacing4, bottom = Spacing6)
-                    .size(width = if (line == 0) 88.dp else 56.dp, height = 12.dp)
-                    .clip(ShapeExtraSmall)
-                    .shimmerEffect()
+                    .size(width = if (line == 0) 88.dp else 56.dp, height = 12.dp),
+                shape = ShapeExtraSmall,
             )
         }
     }

@@ -1,6 +1,7 @@
 package com.axiel7.moelist.ui.recommendations
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,12 +29,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -48,16 +52,17 @@ import com.axiel7.moelist.data.model.recommendation.ForYouResult
 import com.axiel7.moelist.data.model.recommendation.RecommendationEngine
 import com.axiel7.moelist.data.model.recommendation.RecommendationGroup
 import com.axiel7.moelist.data.model.recommendation.RecommendedMedia
-import com.axiel7.moelist.ui.base.TabRowItem
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
 import com.axiel7.moelist.ui.composables.BackIconButton
 import com.axiel7.moelist.ui.composables.EmptyState
 import com.axiel7.moelist.ui.composables.ErrorState
 import com.axiel7.moelist.ui.composables.LoadingState
 import com.axiel7.moelist.ui.composables.PosterSection
-import com.axiel7.moelist.ui.composables.TabRowWithPager
+import com.axiel7.moelist.ui.composables.SectionHeader
+import com.axiel7.moelist.ui.composables.YumeListPullToRefreshBox
 import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_SMALL_WIDTH
 import com.axiel7.moelist.ui.composables.media.MediaPoster
+import com.axiel7.moelist.ui.composables.media.MediaTypeSelector
 import com.axiel7.moelist.ui.composables.posterSharedKey
 import com.axiel7.moelist.ui.composables.rememberLoadErrorState
 import com.axiel7.moelist.ui.icons.Icons
@@ -83,7 +88,7 @@ import com.axiel7.moelist.ui.theme.Spacing4
 private const val TOP_PICKS = 10
 
 /**
- * Recommendations screen ("See all" of Home's For You): Anime and Manga tabs, each with the top
+ * Recommendations screen ("See all" of Home's For You): Anime or Manga, each with the top
  * picks, a "Because you liked …" row per favourite, then the rest. Pull down to rebuild.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -93,13 +98,10 @@ fun RecommendationsView(
     isLoggedIn: Boolean,
     navActionManager: NavActionManager,
 ) {
-    val tabs = remember {
-        arrayOf(
-            TabRowItem(value = MediaType.ANIME, title = R.string.anime),
-            TabRowItem(value = MediaType.MANGA, title = R.string.manga),
-        )
-    }
-    // Small top bar: the tab row sits directly under it (see DefaultScaffoldWithTopAppBar)
+    var selectedType by rememberSaveable { mutableStateOf(mediaType) }
+    // Keeps each type's scroll positions while the other one is shown
+    val stateHolder = rememberSaveableStateHolder()
+    // Small top bar: the selector sits directly under it (see DefaultScaffoldWithTopAppBar)
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     Scaffold(
@@ -118,16 +120,18 @@ fun RecommendationsView(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            TabRowWithPager(
-                tabs = tabs,
-                modifier = Modifier.fillMaxSize(),
-                initialPage = if (mediaType == MediaType.MANGA) 1 else 0,
-            ) { page, _ ->
-                RecommendationsPage(
-                    mediaType = tabs[page].value,
-                    isLoggedIn = isLoggedIn,
-                    navActionManager = navActionManager,
-                )
+            MediaTypeSelector(
+                selected = selectedType,
+                onSelect = { selectedType = it },
+            )
+            Box(modifier = Modifier.weight(1f)) {
+                stateHolder.SaveableStateProvider(selectedType.name) {
+                    RecommendationsPage(
+                        mediaType = selectedType,
+                        isLoggedIn = isLoggedIn,
+                        navActionManager = navActionManager,
+                    )
+                }
             }
         }
     }
@@ -195,7 +199,7 @@ private fun RecommendationsPageContent(
             onAction = { event?.refresh(isLoggedIn) },
         )
 
-        else -> PullToRefreshBox(
+        else -> YumeListPullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
             onRefresh = { event?.refresh(isLoggedIn) },
             modifier = Modifier.fillMaxSize(),
@@ -406,18 +410,15 @@ private val SeedPosterCorner = 6.dp
 
 @Composable
 private fun ListSectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMediumEmphasized,
-        color = MaterialTheme.colorScheme.onSurface,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.padding(
+    SectionHeader(
+        title = text,
+        contentPadding = PaddingValues(
             start = Spacing20,
             end = Spacing20,
             top = SectionTitleTop,
             bottom = SectionTitleBottom
-        )
+        ),
+        maxLines = 1,
     )
 }
 

@@ -26,7 +26,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,12 +38,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -80,8 +75,10 @@ import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
 import com.axiel7.moelist.ui.composables.BackIconButton
+import com.axiel7.moelist.ui.composables.ConnectedChoiceGroup
 import com.axiel7.moelist.ui.composables.LocalSnackbarHostState
 import com.axiel7.moelist.ui.composables.SnackbarType
+import com.axiel7.moelist.ui.composables.YumeListPullToRefreshBox
 import com.axiel7.moelist.ui.composables.defaultPlaceholder
 import com.axiel7.moelist.ui.composables.showAppSnackbar
 import com.axiel7.moelist.ui.icons.Icons
@@ -92,7 +89,6 @@ import com.axiel7.moelist.ui.icons.rounded.MoreVert
 import com.axiel7.moelist.ui.icons.rounded.Movie
 import com.axiel7.moelist.ui.icons.rounded.Share
 import com.axiel7.moelist.ui.profile.composables.ProfileStatusCards
-import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.IconSizeMedium
 import com.axiel7.moelist.ui.theme.IconSizeCompact
 import com.axiel7.moelist.ui.theme.ContentMaxWidth
@@ -281,21 +277,12 @@ private fun ProfileViewContent(
             )
         }
     ) { padding ->
-        val pullToRefreshState = rememberPullToRefreshState()
-        PullToRefreshBox(
+        YumeListPullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
             onRefresh = { event?.refresh() },
-            state = pullToRefreshState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = padding.calculateTopPadding()),
-            indicator = {
-                PullToRefreshDefaults.LoadingIndicator(
-                    state = pullToRefreshState,
-                    isRefreshing = uiState.isRefreshing,
-                    modifier = Modifier.align(Alignment.TopCenter)
-                )
-            }
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val bottomPadding = padding.calculateBottomPadding()
@@ -656,37 +643,27 @@ private fun StatsTypeButtonGroup(
         stringResource(R.string.anime) to Icons.Rounded.Movie,
         stringResource(R.string.manga) to Icons.AutoMirrored.Rounded.MenuBook,
     )
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-    ) {
-        options.forEachIndexed { index, (label, icon) ->
-            ToggleButton(
-                checked = selectedIndex == index,
-                onCheckedChange = { onSelected(index) },
-                shapes = if (index == 0) ButtonGroupDefaults.connectedLeadingButtonShapes()
-                else ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = MinTouchTarget)
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(IconSizeCompact)
-                )
-                Spacer(modifier = Modifier.size(Spacing8))
-                Text(text = label, fontWeight = FontWeight.Bold, maxLines = 1)
-                totals[index]?.let { total ->
-                    Spacer(modifier = Modifier.size(Spacing6))
-                    Text(
-                        text = total.toString(),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = LocalContentColor.current.copy(alpha = 0.7f),
-                        maxLines = 1,
-                    )
-                }
-            }
+    ConnectedChoiceGroup(
+        options = options.indices.toList(),
+        selected = selectedIndex,
+        onSelect = onSelected,
+    ) { index ->
+        val (label, icon) = options[index]
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(IconSizeCompact)
+        )
+        Spacer(modifier = Modifier.size(Spacing8))
+        Text(text = label, fontWeight = FontWeight.Bold, maxLines = 1)
+        totals[index]?.let { total ->
+            Spacer(modifier = Modifier.size(Spacing6))
+            Text(
+                text = total.toString(),
+                style = MaterialTheme.typography.labelLarge,
+                color = LocalContentColor.current.copy(alpha = 0.7f),
+                maxLines = 1,
+            )
         }
     }
 }

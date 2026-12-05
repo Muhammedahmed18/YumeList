@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,12 +40,15 @@ import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.anime.Season
 import com.axiel7.moelist.data.model.anime.StartSeason
+import com.axiel7.moelist.ui.composables.connectedButtonShapes
+import com.axiel7.moelist.ui.composables.GroupLabel
+import com.axiel7.moelist.ui.composables.LargeActionButton
+import com.axiel7.moelist.ui.composables.SheetHeader
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.automirrored.rounded.ArrowForward
 import com.axiel7.moelist.ui.icons.rounded.Today
 import com.axiel7.moelist.ui.season.SeasonChartUiState
 import com.axiel7.moelist.utils.SeasonCalendar
-import com.axiel7.moelist.ui.theme.ButtonHeightLarge
 import com.axiel7.moelist.ui.theme.IconSizeMedium
 import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.theme.Spacing16
@@ -129,11 +131,7 @@ fun SeasonChartSeasonSheet(
                     ToggleButton(
                         checked = draftSeason == season,
                         onCheckedChange = { draftSeason = season },
-                        shapes = when (index) {
-                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            seasons.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                        },
+                        shapes = connectedButtonShapes(index, seasons.size),
                         contentPadding = PaddingValues(horizontal = Spacing4, vertical = Spacing8),
                         modifier = Modifier
                             .weight(1f)
@@ -158,7 +156,7 @@ fun SeasonChartSeasonSheet(
             }
 
             // ── Year ─────────────────────────────────────────────────────────
-            SheetSectionLabel(stringResource(R.string.year))
+            GroupLabel(stringResource(R.string.year))
 
             LazyRow(
                 state = yearListState,
@@ -178,26 +176,17 @@ fun SeasonChartSeasonSheet(
 
             Spacer(Modifier.height(Spacing24))
 
-            Button(
+            LargeActionButton(
+                text = draft.seasonYearText(),
                 onClick = { onSelect(draft) },
                 enabled = draft != current,
-                shapes = ButtonDefaults.shapes(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = ButtonHeightLarge),
-                contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeightLarge, hasEndIcon = true)
-            ) {
-                Text(
-                    text = draft.seasonYearText(),
-                    style = ButtonDefaults.textStyleFor(ButtonHeightLarge)
-                )
-                Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(ButtonHeightLarge)))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = null,
-                    modifier = Modifier.size(ButtonDefaults.iconSizeFor(ButtonHeightLarge))
-                )
-            }
+                trailingIcon = {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null,
+                    )
+                },
+            )
         }
     }
 }

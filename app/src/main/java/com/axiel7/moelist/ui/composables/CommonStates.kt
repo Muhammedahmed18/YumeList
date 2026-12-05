@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -37,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.icons.Icons
@@ -101,48 +103,21 @@ fun EmptyState(
     onAction: (() -> Unit)? = null,
     compact: Boolean = false,
 ) {
-    val isPreview = LocalInspectionMode.current
-    var visible by remember { mutableStateOf(isPreview) }
-    LaunchedEffect(Unit) {
-        if (!isPreview) visible = true
-    }
-
-    // Expressive shape for the icon container: a soft "cookie" for empty states
-    val iconShape = MaterialShapes.Cookie9Sided.toShape()
-
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(animationSpec = Motion.effects()) + scaleIn(
-            initialScale = 0.92f,
-            animationSpec = Motion.spatial()
-        )
-    ) {
-        if (compact) {
-            CompactStateLayout(
-                modifier = modifier,
-                icon = icon,
-                iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                iconContainerShape = iconShape,
-                title = title,
-                description = description,
-                actionLabel = actionLabel,
-                onAction = onAction,
-            )
-        } else {
-            FullStateLayout(
-                modifier = modifier,
-                icon = icon,
-                iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                iconContainerShape = iconShape,
-                title = title,
-                description = description,
-                actionLabel = actionLabel,
-                onAction = onAction,
-            )
-        }
-    }
+    StateMessage(
+        modifier = modifier,
+        icon = StateIcon(
+            image = icon,
+            // Expressive shape for the icon container: a soft "cookie" for empty states
+            shape = MaterialShapes.Cookie9Sided.toShape(),
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+        title = title,
+        description = description,
+        actionLabel = actionLabel,
+        onAction = onAction,
+        compact = compact,
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -156,14 +131,47 @@ fun ErrorState(
     onAction: () -> Unit,
     compact: Boolean = false,
 ) {
+    StateMessage(
+        modifier = modifier,
+        icon = StateIcon(
+            image = icon,
+            // Expressive shape for the icon container: a "soft burst" so errors read differently
+            shape = MaterialShapes.SoftBurst.toShape(),
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            tint = MaterialTheme.colorScheme.onErrorContainer,
+        ),
+        title = title,
+        description = message,
+        actionLabel = actionLabel,
+        onAction = onAction,
+        compact = compact,
+    )
+}
+
+/** The icon of an empty or error state, in its shaped tonal container. */
+private class StateIcon(
+    val image: ImageVector,
+    val shape: Shape,
+    val containerColor: Color,
+    val tint: Color,
+)
+
+/** Shared by [EmptyState] and [ErrorState]: the entrance animation and the two layouts. */
+@Composable
+private fun StateMessage(
+    modifier: Modifier,
+    icon: StateIcon,
+    title: String,
+    description: String?,
+    actionLabel: String?,
+    onAction: (() -> Unit)?,
+    compact: Boolean,
+) {
     val isPreview = LocalInspectionMode.current
     var visible by remember { mutableStateOf(isPreview) }
     LaunchedEffect(Unit) {
         if (!isPreview) visible = true
     }
-
-    // Expressive shape for the icon container: a "soft burst" so errors read differently
-    val iconShape = MaterialShapes.SoftBurst.toShape()
 
     AnimatedVisibility(
         visible = visible,
@@ -173,28 +181,30 @@ fun ErrorState(
         )
     ) {
         if (compact) {
-            CompactStateLayout(
-                modifier = modifier,
-                icon = icon,
-                iconContainerColor = MaterialTheme.colorScheme.errorContainer,
-                iconTint = MaterialTheme.colorScheme.onErrorContainer,
-                iconContainerShape = iconShape,
-                title = title,
-                description = message,
-                actionLabel = actionLabel,
-                onAction = onAction,
-            )
+            CompactStateLayout(modifier, icon, title, description, actionLabel, onAction)
         } else {
-            FullStateLayout(
-                modifier = modifier,
-                icon = icon,
-                iconContainerColor = MaterialTheme.colorScheme.errorContainer,
-                iconTint = MaterialTheme.colorScheme.onErrorContainer,
-                iconContainerShape = iconShape,
-                title = title,
-                description = message,
-                actionLabel = actionLabel,
-                onAction = onAction,
+            FullStateLayout(modifier, icon, title, description, actionLabel, onAction)
+        }
+    }
+}
+
+@Composable
+private fun StateIconContainer(
+    icon: StateIcon,
+    containerSize: Dp,
+    iconSize: Dp,
+) {
+    Surface(
+        modifier = Modifier.size(containerSize),
+        shape = icon.shape,
+        color = icon.containerColor
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon.image,
+                contentDescription = null,
+                modifier = Modifier.size(iconSize),
+                tint = icon.tint
             )
         }
     }
@@ -202,11 +212,8 @@ fun ErrorState(
 
 @Composable
 private fun FullStateLayout(
-    modifier: Modifier = Modifier,
-    icon: ImageVector,
-    iconContainerColor: androidx.compose.ui.graphics.Color,
-    iconTint: androidx.compose.ui.graphics.Color,
-    iconContainerShape: Shape,
+    modifier: Modifier,
+    icon: StateIcon,
     title: String,
     description: String?,
     actionLabel: String?,
@@ -220,20 +227,7 @@ private fun FullStateLayout(
     ) {
         Spacer(modifier = Modifier.weight(1f))
 
-        Surface(
-            modifier = Modifier.size(StateIconContainerSize),
-            shape = iconContainerShape,
-            color = iconContainerColor
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(StateIconSize),
-                    tint = iconTint
-                )
-            }
-        }
+        StateIconContainer(icon, StateIconContainerSize, StateIconSize)
 
         Spacer(modifier = Modifier.height(Spacing24))
 
@@ -267,11 +261,8 @@ private fun FullStateLayout(
 
 @Composable
 private fun CompactStateLayout(
-    modifier: Modifier = Modifier,
-    icon: ImageVector,
-    iconContainerColor: androidx.compose.ui.graphics.Color,
-    iconTint: androidx.compose.ui.graphics.Color,
-    iconContainerShape: Shape,
+    modifier: Modifier,
+    icon: StateIcon,
     title: String,
     description: String?,
     actionLabel: String?,
@@ -284,20 +275,7 @@ private fun CompactStateLayout(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Surface(
-            modifier = Modifier.size(CompactStateIconContainerSize),
-            shape = iconContainerShape,
-            color = iconContainerColor
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(CompactStateIconSize),
-                    tint = iconTint
-                )
-            }
-        }
+        StateIconContainer(icon, CompactStateIconContainerSize, CompactStateIconSize)
 
         Spacer(modifier = Modifier.height(Spacing10))
 

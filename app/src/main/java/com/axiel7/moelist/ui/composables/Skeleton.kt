@@ -1,13 +1,23 @@
 package com.axiel7.moelist.ui.composables
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -17,9 +27,29 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import com.axiel7.moelist.ui.theme.Motion
+import com.axiel7.moelist.ui.theme.MoeListTheme
+import com.axiel7.moelist.ui.theme.ShapeSmall
+import com.axiel7.moelist.ui.theme.ShapeFull
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing8
+
+/** A pulsing block that stands in for content still loading. [modifier] gives it its size. */
+@Composable
+fun SkeletonBox(
+    modifier: Modifier,
+    shape: Shape = ShapeSmall,
+) {
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .skeleton()
+    )
+}
 
 /**
  * Lightweight loading skeleton: covers the element with a softly pulsing surface color.
@@ -112,6 +142,29 @@ private class SkeletonNode(
             drawRect(color)
         } else {
             drawOutline(shape.createOutline(size, layoutDirection, this), color)
+        }
+    }
+}
+
+@Preview(name = "Light")
+@Preview(name = "Dark", uiMode = UI_MODE_NIGHT_YES)
+@Composable
+private fun SkeletonBoxPreview() {
+    MoeListTheme {
+        Surface {
+            Column(
+                modifier = Modifier.padding(Spacing16),
+                verticalArrangement = Arrangement.spacedBy(Spacing8),
+            ) {
+                SkeletonBox(modifier = Modifier.size(width = 180.dp, height = 18.dp))
+                SkeletonBox(modifier = Modifier.size(width = 120.dp, height = 14.dp))
+                SkeletonBox(
+                    modifier = Modifier
+                        .width(72.dp)
+                        .height(32.dp),
+                    shape = ShapeFull,
+                )
+            }
         }
     }
 }

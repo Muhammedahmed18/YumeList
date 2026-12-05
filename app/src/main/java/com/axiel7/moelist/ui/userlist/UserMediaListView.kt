@@ -22,9 +22,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,6 +44,7 @@ import com.axiel7.moelist.ui.composables.ErrorState
 import com.axiel7.moelist.ui.composables.LocalSnackbarHostState
 import com.axiel7.moelist.ui.composables.PosterSection
 import com.axiel7.moelist.ui.composables.SnackbarType
+import com.axiel7.moelist.ui.composables.YumeListPullToRefreshBox
 import com.axiel7.moelist.ui.composables.posterSharedKey
 import com.axiel7.moelist.ui.composables.showAppSnackbar
 import com.axiel7.moelist.ui.icons.Icons
@@ -85,7 +83,6 @@ fun UserMediaListView(
     val layoutDirection = LocalLayoutDirection.current
     @Suppress("SpellCheckingInspection")
     val snackbarHostState = LocalSnackbarHostState.current
-    val pullRefreshState = rememberPullToRefreshState()
 
     // Hoist states to maintain scroll position during sort/status changes
     val listState = rememberLazyListState()
@@ -171,19 +168,10 @@ fun UserMediaListView(
     val listSize = uiState.filteredMediaList.size
     val segmentCount = listSize + if (uiState.isLoadingMore) LOAD_MORE_PLACEHOLDERS else 0
 
-    val isRefreshing = uiState.isLoading && uiState.filteredMediaList.isNotEmpty()
-    PullToRefreshBox(
-        isRefreshing = isRefreshing,
+    YumeListPullToRefreshBox(
+        isRefreshing = uiState.isLoading && uiState.filteredMediaList.isNotEmpty(),
         onRefresh = { event?.refreshList() },
         modifier = modifier.fillMaxSize(),
-        state = pullRefreshState,
-        indicator = {
-            PullToRefreshDefaults.LoadingIndicator(
-                state = pullRefreshState,
-                isRefreshing = isRefreshing,
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
-        },
     ) {
         AnimatedContent(
             targetState = when {
@@ -328,7 +316,8 @@ fun UserMediaListView(
 @Composable
 fun LoadingPlaceholder(
     isCompactScreen: Boolean,
-    contentPadding: PaddingValues
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val padding = PaddingValues(
@@ -339,6 +328,7 @@ fun LoadingPlaceholder(
     )
     if (isCompactScreen) {
         LazyColumn(
+            modifier = modifier,
             contentPadding = padding,
             userScrollEnabled = false
         ) {
@@ -351,6 +341,7 @@ fun LoadingPlaceholder(
         // Same grid as the loaded tablet list
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = MediaGridMinCellWidth),
+            modifier = modifier,
             contentPadding = padding,
             verticalArrangement = Arrangement.spacedBy(Spacing8),
             userScrollEnabled = false

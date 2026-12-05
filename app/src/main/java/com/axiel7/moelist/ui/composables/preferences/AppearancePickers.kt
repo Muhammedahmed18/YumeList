@@ -19,15 +19,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,13 +32,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -57,7 +52,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
@@ -65,6 +59,7 @@ import com.axiel7.moelist.data.model.media.TitleLanguage
 import com.axiel7.moelist.ui.base.ColorPalette
 import com.axiel7.moelist.ui.base.StartTab
 import com.axiel7.moelist.ui.base.ThemeStyle
+import com.axiel7.moelist.ui.composables.ConnectedChoiceGroup
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.automirrored.rounded.MenuBook
 import com.axiel7.moelist.ui.icons.filled.Tv
@@ -114,13 +109,9 @@ private val SwatchBadgeSize = 24.dp
 
 // ── Connected button group ────────────────────────────────────────────────────
 
-/**
- * An M3 Expressive connected button group: equal-width toggle buttons that touch, with the
- * outer corners fully rounded. The checked one fills with the accent colour and its corners
- * morph. With [icon], each button shows the icon above its label.
- */
+/** A [ConnectedChoiceGroup] of labelled options. With [icon], the icon sits above the label. */
 @Composable
-private fun <T> ConnectedChoiceGroup(
+private fun <T> LabeledChoiceGroup(
     options: List<T>,
     selected: T,
     onSelect: (T) -> Unit,
@@ -128,47 +119,28 @@ private fun <T> ConnectedChoiceGroup(
     modifier: Modifier = Modifier,
     icon: ((T) -> ImageVector)? = null,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            // As tall as the tallest button, so they stay level when a label wraps
-            .height(IntrinsicSize.Min)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-    ) {
-        options.forEachIndexed { index, option ->
-            ToggleButton(
-                checked = selected == option,
-                onCheckedChange = { onSelect(option) },
-                shapes = when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
-                contentPadding = PaddingValues(horizontal = Spacing4, vertical = Spacing6),
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .heightIn(min = if (icon != null) ButtonHeightLarge else MinTouchTarget)
-                    // A one-of-several choice: TalkBack reads "radio button"
-                    .semantics { role = Role.RadioButton },
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (icon != null) {
-                        Icon(
-                            imageVector = icon(option),
-                            contentDescription = null,
-                            modifier = Modifier.size(IconSizeMedium),
-                        )
-                        Spacer(Modifier.height(Spacing2))
-                    }
-                    Text(
-                        text = stringResource(labelRes(option)),
-                        style = MaterialTheme.typography.labelMedium,
-                        textAlign = TextAlign.Center,
-                    )
-                }
+    ConnectedChoiceGroup(
+        options = options,
+        selected = selected,
+        onSelect = onSelect,
+        modifier = modifier,
+        minButtonHeight = if (icon != null) ButtonHeightLarge else MinTouchTarget,
+        contentPadding = PaddingValues(horizontal = Spacing4, vertical = Spacing6),
+    ) { option ->
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon(option),
+                    contentDescription = null,
+                    modifier = Modifier.size(IconSizeMedium),
+                )
+                Spacer(Modifier.height(Spacing2))
             }
+            Text(
+                text = stringResource(labelRes(option)),
+                style = MaterialTheme.typography.labelMedium,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
@@ -192,7 +164,7 @@ fun ThemeModePicker(
     onSelect: (ThemeStyle) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ConnectedChoiceGroup(
+    LabeledChoiceGroup(
         options = ThemeModes,
         selected = selected,
         onSelect = onSelect,
@@ -453,7 +425,7 @@ fun StartTabPicker(
     onSelect: (StartTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ConnectedChoiceGroup(
+    LabeledChoiceGroup(
         options = StartTabChoices,
         selected = selected,
         onSelect = onSelect,
@@ -481,7 +453,7 @@ fun TitleLanguagePicker(
     showSample: Boolean = true,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        ConnectedChoiceGroup(
+        LabeledChoiceGroup(
             options = TitleLanguage.entries.toList(),
             selected = selected,
             onSelect = onSelect,
@@ -528,7 +500,7 @@ fun ListStylePicker(
     showDescription: Boolean = true,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        ConnectedChoiceGroup(
+        LabeledChoiceGroup(
             options = listOf(false, true),
             selected = useListTabs,
             onSelect = onUseListTabsChange,

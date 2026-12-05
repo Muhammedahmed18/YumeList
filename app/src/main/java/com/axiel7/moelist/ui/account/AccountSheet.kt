@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,9 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
@@ -30,7 +28,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -55,6 +52,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
+import com.axiel7.moelist.ui.composables.ConfirmationDialog
+import com.axiel7.moelist.ui.composables.SheetHeader
 import com.axiel7.moelist.ui.composables.preferences.SettingsGroup
 import com.axiel7.moelist.ui.composables.preferences.SettingsNavItem
 import com.axiel7.moelist.ui.composables.preferences.SettingsSectionHeader
@@ -145,35 +144,29 @@ fun AccountSheet(
                 .padding(bottom = Spacing16)
         ) {
             // Header: title on the left, logout on the right
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = MinTouchTarget)
-                    .padding(start = Spacing8, bottom = Spacing12),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.account),
-                    style = MaterialTheme.typography.headlineSmallEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                if (isLoggedIn) {
-                    FilledTonalIconButton(
-                        onClick = { showLogoutDialog = true },
-                        shapes = IconButtonDefaults.shapes(),
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                        ),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_round_power_settings_new_24),
-                            contentDescription = stringResource(R.string.logout),
-                        )
+            SheetHeader(
+                title = stringResource(R.string.account),
+                modifier = Modifier.heightIn(min = MinTouchTarget),
+                contentPadding = PaddingValues(start = Spacing8, bottom = Spacing12),
+                style = MaterialTheme.typography.headlineSmallEmphasized,
+                action = if (isLoggedIn) {
+                    {
+                        FilledTonalIconButton(
+                            onClick = { showLogoutDialog = true },
+                            shapes = IconButtonDefaults.shapes(),
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                            ),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_round_power_settings_new_24),
+                                contentDescription = stringResource(R.string.logout),
+                            )
+                        }
                     }
-                }
-            }
+                } else null,
+            )
 
             if (isLoggedIn) {
                 ProfileCard(
@@ -376,33 +369,12 @@ private fun LogoutDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                painter = painterResource(R.drawable.ic_round_power_settings_new_24),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error
-            )
-        },
-        title = { Text(text = stringResource(R.string.logout)) },
-        text = { Text(text = stringResource(R.string.logout_summary)) },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                shapes = ButtonDefaults.shapes(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError
-                )
-            ) {
-                Text(text = stringResource(R.string.logout), fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
-                Text(text = stringResource(R.string.cancel))
-            }
-        },
+    ConfirmationDialog(
+        icon = painterResource(R.drawable.ic_round_power_settings_new_24),
+        title = stringResource(R.string.logout),
+        message = stringResource(R.string.logout_summary),
+        confirmLabel = stringResource(R.string.logout),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
     )
 }

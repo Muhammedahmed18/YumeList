@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,15 +18,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.ListStatus
+import com.axiel7.moelist.ui.composables.SkeletonBox
 import com.axiel7.moelist.ui.composables.TextIconHorizontal
+import com.axiel7.moelist.ui.composables.score.MeanScore
 import com.axiel7.moelist.ui.composables.score.MyScoreBadge
-import com.axiel7.moelist.ui.composables.skeleton
 import com.axiel7.moelist.ui.theme.IconSizeSmall
 import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.Spacing16
@@ -63,97 +62,64 @@ fun MediaItemRow(
     members: String? = null,
     topBadge: (@Composable () -> Unit)? = null,
 ) {
-    Card(
+    MediaCardRow(
+        imageUrl = imageUrl,
         onClick = onClick,
-        shape = ShapeCard,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = ScreenPadding, vertical = Spacing6)
-    ) {
-        Row(modifier = Modifier.height(MEDIA_POSTER_SMALL_HEIGHT.dp)) {
-            Box(
-                modifier = Modifier.size(
-                    width = MEDIA_POSTER_SMALL_WIDTH.dp,
-                    height = MEDIA_POSTER_SMALL_HEIGHT.dp
-                )
-            ) {
-                // MediaPoster clips itself (ShapePoster), so the corners stay rounded in the transition
-                MediaPoster(
-                    url = imageUrl,
-                    showShadow = false,
-                    sharedKey = posterKey,
-                    modifier = Modifier.fillMaxSize()
-                )
-                if (topBadge != null) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(Spacing8)
-                    ) { topBadge() }
-                }
-                MyScoreBadge(
-                    score = personalScore,
+        posterKey = posterKey,
+        posterOverlay = {
+            if (topBadge != null) {
+                Box(
                     modifier = Modifier
-                        .align(Alignment.BottomStart)
+                        .align(Alignment.TopStart)
                         .padding(Spacing8)
-                )
+                ) { topBadge() }
             }
-
-            Column(
+            MyScoreBadge(
+                score = personalScore,
                 modifier = Modifier
-                    .fillMaxHeight()
-                    .padding(horizontal = Spacing16, vertical = Spacing12),
-                verticalArrangement = Arrangement.spacedBy(Spacing8, Alignment.CenterVertically)
+                    .align(Alignment.BottomStart)
+                    .padding(Spacing8)
+            )
+        },
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            color = MaterialTheme.colorScheme.onSurface,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 2
+        )
+
+        if (tags.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing6),
+                verticalArrangement = Arrangement.spacedBy(Spacing6),
+                maxLines = 1,
             ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 2
-                )
+                tags.forEach { MetaTag(text = it) }
+            }
+        }
 
-                if (tags.isNotEmpty()) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(Spacing6),
-                        verticalArrangement = Arrangement.spacedBy(Spacing6),
-                        maxLines = 1,
-                    ) {
-                        tags.forEach { MetaTag(text = it) }
-                    }
+        if (meanScore != null || members != null || status != null) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing12),
+                verticalArrangement = Arrangement.spacedBy(Spacing4),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (meanScore != null) {
+                    MeanScore(score = meanScore)
                 }
-
-                if (meanScore != null || members != null || status != null) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(Spacing12),
-                        verticalArrangement = Arrangement.spacedBy(Spacing4),
-                        itemVerticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (meanScore != null) {
-                            TextIconHorizontal(
-                                text = meanScore,
-                                icon = R.drawable.ic_round_details_star_24,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodySmall,
-                                iconSize = IconSizeSmall
-                            )
-                        }
-                        if (members != null) {
-                            TextIconHorizontal(
-                                text = members,
-                                icon = R.drawable.ic_round_group_24,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodySmall,
-                                iconSize = IconSizeSmall
-                            )
-                        }
-                        if (status != null) {
-                            MediaStatusIndicator(status = status)
-                        }
-                    }
+                if (members != null) {
+                    TextIconHorizontal(
+                        text = members,
+                        icon = R.drawable.ic_round_group_24,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        iconSize = IconSizeSmall
+                    )
+                }
+                if (status != null) {
+                    MediaStatusIndicator(status = status)
                 }
             }
         }
@@ -173,11 +139,12 @@ fun MediaItemRowPlaceholder() {
             .padding(horizontal = ScreenPadding, vertical = Spacing6)
     ) {
         Row(modifier = Modifier.height(MEDIA_POSTER_SMALL_HEIGHT.dp)) {
-            Box(
-                modifier = Modifier
-                    .size(width = MEDIA_POSTER_SMALL_WIDTH.dp, height = MEDIA_POSTER_SMALL_HEIGHT.dp)
-                    .clip(ShapePoster)
-                    .skeleton()
+            SkeletonBox(
+                modifier = Modifier.size(
+                    width = MEDIA_POSTER_SMALL_WIDTH.dp,
+                    height = MEDIA_POSTER_SMALL_HEIGHT.dp
+                ),
+                shape = ShapePoster,
             )
             Column(
                 modifier = Modifier
@@ -198,11 +165,9 @@ fun MediaItemRowPlaceholder() {
 
 @Composable
 private fun Bar(width: Int, height: Int, chip: Boolean = false) {
-    Box(
-        modifier = Modifier
-            .size(width = width.dp, height = height.dp)
-            .clip(if (chip) ShapeChip else ShapeExtraSmall)
-            .skeleton()
+    SkeletonBox(
+        modifier = Modifier.size(width = width.dp, height = height.dp),
+        shape = if (chip) ShapeChip else ShapeExtraSmall,
     )
 }
 

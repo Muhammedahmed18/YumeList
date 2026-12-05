@@ -2,15 +2,9 @@ package com.axiel7.moelist.ui.more.notifications
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,13 +13,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
+import com.axiel7.moelist.ui.composables.ConfirmationDialog
 import com.axiel7.moelist.ui.composables.EmptyState
 import com.axiel7.moelist.ui.composables.preferences.SettingsNavItem
 import com.axiel7.moelist.ui.composables.preferences.SettingsScaffold
@@ -133,40 +127,18 @@ private fun NotificationsViewContent(
     }
 }
 
-/** Same pattern as the "delete entry" dialog: error-coloured confirm, plain cancel. */
 @Composable
 private fun DeleteAllNotificationsDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                painter = painterResource(R.drawable.round_delete_sweep_24),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error
-            )
-        },
-        title = { Text(text = stringResource(R.string.delete_all_notifications_title)) },
-        text = { Text(text = stringResource(R.string.delete_all_notifications_desc)) },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                shapes = ButtonDefaults.shapes(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError
-                )
-            ) {
-                Text(text = stringResource(R.string.delete_all), fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
-                Text(text = stringResource(R.string.cancel))
-            }
-        },
+    ConfirmationDialog(
+        icon = painterResource(R.drawable.round_delete_sweep_24),
+        title = stringResource(R.string.delete_all_notifications_title),
+        message = stringResource(R.string.delete_all_notifications_desc),
+        confirmLabel = stringResource(R.string.delete_all),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
     )
 }
 

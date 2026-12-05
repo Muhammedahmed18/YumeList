@@ -14,6 +14,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -75,6 +76,7 @@ import com.axiel7.moelist.data.model.media.MediaSort
 import com.axiel7.moelist.data.model.media.MediaSort.Companion.animeListSortItems
 import com.axiel7.moelist.data.model.media.MediaSort.Companion.mangaListSortItems
 import com.axiel7.moelist.data.model.media.MediaType
+import com.axiel7.moelist.ui.composables.SheetHeader
 import com.axiel7.moelist.ui.theme.IconContainerSize
 import com.axiel7.moelist.ui.theme.IconSizeDefault
 import com.axiel7.moelist.ui.theme.IconSizeMedium
@@ -157,20 +159,11 @@ fun MediaListSortContent(
             .padding(horizontal = Spacing16)
             .padding(bottom = Spacing32)
     ) {
-        Text(
-            text = stringResource(R.string.sort_by),
-            style = MaterialTheme.typography.titleLargeEmphasized,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = Spacing8).padding(top = Spacing4)
+        SheetHeader(
+            title = stringResource(R.string.sort_by),
+            contentPadding = PaddingValues(start = Spacing8, end = Spacing8, top = Spacing4),
+            subtitle = selectedSort?.let { stringResource(R.string.sort_current, it.localized()) },
         )
-        if (selectedSort != null) {
-            Text(
-                text = stringResource(R.string.sort_current, selectedSort.localized()),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = Spacing8).padding(top = Spacing2)
-            )
-        }
 
         Spacer(modifier = Modifier.height(Spacing20))
 

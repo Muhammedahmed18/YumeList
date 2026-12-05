@@ -11,23 +11,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -51,12 +46,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
+import com.axiel7.moelist.ui.composables.LargeActionButton
 import com.axiel7.moelist.ui.composables.preferences.SettingsGroup
 import com.axiel7.moelist.ui.composables.preferences.SettingsSwitchItem
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.OpenInBrowser
 import com.axiel7.moelist.ui.main.MainViewModel
-import com.axiel7.moelist.ui.theme.ButtonHeightLarge
 import com.axiel7.moelist.ui.theme.Spacing32
 import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.theme.Spacing16
@@ -76,9 +71,6 @@ private val LogoSize = 60.dp
 private val HeaderIconSize = 52.dp
 private val CompactLogoContainerSize = 72.dp
 private val CompactLogoSize = 40.dp
-
-/** Loading indicator that replaces the button icon while signing in. */
-private val ButtonSpinnerSize = 24.dp
 
 /**
  * Shown on the Anime / Manga tabs and the profile while logged out (guest mode).
@@ -202,10 +194,9 @@ fun LoginView(
 }
 
 /**
- * Full-width "Log in with MyAnimeList" button: 56dp, press morph, and a loading indicator in
- * place of the icon while [isLoading]. Shared with the onboarding login step and the sign-in sheet.
+ * "Log in with MyAnimeList" [LargeActionButton], with a loading indicator while [isLoading].
+ * Shared with the onboarding login step and the sign-in sheet.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LoginButton(
     isLoading: Boolean,
@@ -213,34 +204,18 @@ fun LoginButton(
     modifier: Modifier = Modifier,
     text: String = stringResource(R.string.login_with_mal),
 ) {
-    Button(
-        // Not disabled while loading: a disabled button turns grey and see-through, which
-        // flashed on every tap. It keeps its colour and just ignores taps until it's done.
-        onClick = { if (!isLoading) onClick() },
-        shapes = ButtonDefaults.shapes(),
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = ButtonHeightLarge),
-        contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeightLarge),
-    ) {
-        if (isLoading) {
-            LoadingIndicator(
-                modifier = Modifier.size(ButtonSpinnerSize),
-                color = LocalContentColor.current,
-            )
-        } else {
+    LargeActionButton(
+        text = text,
+        onClick = onClick,
+        modifier = modifier,
+        isLoading = isLoading,
+        leadingIcon = {
             Icon(
                 painter = painterResource(R.drawable.ic_open_in_browser),
                 contentDescription = null,
-                modifier = Modifier.size(ButtonDefaults.iconSizeFor(ButtonHeightLarge))
             )
-        }
-        Spacer(modifier = Modifier.width(ButtonDefaults.iconSpacingFor(ButtonHeightLarge)))
-        Text(
-            text = text,
-            style = ButtonDefaults.textStyleFor(ButtonHeightLarge)
-        )
-    }
+        },
+    )
 }
 
 /**

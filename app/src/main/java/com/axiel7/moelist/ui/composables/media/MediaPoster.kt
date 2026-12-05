@@ -21,8 +21,6 @@ import com.axiel7.moelist.ui.composables.skeleton
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.ShapePoster
 
-const val MEDIA_POSTER_RATIO = 2f / 3f
-
 const val MEDIA_POSTER_SMALL_WIDTH = 100
 const val MEDIA_POSTER_SMALL_HEIGHT = 150
 

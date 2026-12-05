@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -62,6 +63,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.ui.composables.BackIconButton
+import com.axiel7.moelist.ui.composables.GroupLabel
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.automirrored.rounded.KeyboardArrowRight
 import com.axiel7.moelist.ui.icons.rounded.Check
@@ -211,11 +213,10 @@ fun SettingsSectionHeader(
     text: String,
     modifier: Modifier = Modifier,
 ) {
-    Text(
+    GroupLabel(
         text = text,
-        style = MaterialTheme.typography.labelLargeEmphasized,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(
+        modifier = modifier,
+        contentPadding = PaddingValues(
             start = ScreenPadding,
             end = ScreenPadding,
             top = SectionSpacing,

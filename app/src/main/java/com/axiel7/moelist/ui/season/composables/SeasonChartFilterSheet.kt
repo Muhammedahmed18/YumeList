@@ -1,19 +1,14 @@
 package com.axiel7.moelist.ui.season.composables
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -21,7 +16,6 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -37,6 +31,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.MediaSort
+import com.axiel7.moelist.ui.composables.ConnectedChoiceGroup
+import com.axiel7.moelist.ui.composables.GroupLabel
+import com.axiel7.moelist.ui.composables.LargeActionButton
+import com.axiel7.moelist.ui.composables.SheetHeader
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Autorenew
 import com.axiel7.moelist.ui.icons.rounded.NewReleases
@@ -45,8 +43,6 @@ import com.axiel7.moelist.ui.icons.rounded.RestartAlt
 import com.axiel7.moelist.ui.icons.rounded.Star
 import com.axiel7.moelist.ui.season.SeasonChartEvent
 import com.axiel7.moelist.ui.season.SeasonChartUiState
-import com.axiel7.moelist.ui.theme.ButtonHeightLarge
-import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.MoeListTheme
 
@@ -110,7 +106,7 @@ fun SeasonChartFilterSheet(
             )
 
             // ── Show ─────────────────────────────────────────────────────────
-            SheetSectionLabel(stringResource(R.string.show))
+            GroupLabel(stringResource(R.string.show))
             ConnectedChoice(
                 options = listOf(
                     ChoiceOption(stringResource(R.string.new_anime), Icons.Rounded.NewReleases),
@@ -121,7 +117,7 @@ fun SeasonChartFilterSheet(
             )
 
             // ── Sort by ──────────────────────────────────────────────────────
-            SheetSectionLabel(stringResource(R.string.sort_by))
+            GroupLabel(stringResource(R.string.sort_by))
             ConnectedChoice(
                 options = listOf(
                     ChoiceOption(stringResource(R.string.members), Icons.Rounded.People),
@@ -135,67 +131,41 @@ fun SeasonChartFilterSheet(
 
             Spacer(Modifier.height(28.dp))
 
-            Button(
+            LargeActionButton(
+                text = stringResource(R.string.apply),
                 onClick = {
                     event?.onChangeSort(draftSort)
                     event?.onChangeIsNew(draftIsNew)
                     onApply()
                 },
                 enabled = hasChanges,
-                shapes = ButtonDefaults.shapes(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = ButtonHeightLarge),
-                contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeightLarge)
-            ) {
-                Text(
-                    text = stringResource(R.string.apply),
-                    style = ButtonDefaults.textStyleFor(ButtonHeightLarge)
-                )
-            }
+            )
         }
     }
 }
 
 private class ChoiceOption(val label: String, val icon: ImageVector)
 
-/**
- * M3 Expressive connected button group (single choice): the selected button fills and morphs
- * into a pill, every button squishes on press.
- */
+/** A single choice between options that each have an icon and a label. */
 @Composable
 private fun ConnectedChoice(
     options: List<ChoiceOption>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-    ) {
-        options.forEachIndexed { index, option ->
-            ToggleButton(
-                checked = selectedIndex == index,
-                onCheckedChange = { onSelect(index) },
-                shapes = when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
-                icon = {
-                    Icon(
-                        imageVector = option.icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(ToggleButtonDefaults.IconSize)
-                    )
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = MinTouchTarget)
-            ) {
-                Text(text = option.label, maxLines = 1)
-            }
-        }
+    ConnectedChoiceGroup(
+        options = options.indices.toList(),
+        selected = selectedIndex,
+        onSelect = onSelect,
+        icon = { index ->
+            Icon(
+                imageVector = options[index].icon,
+                contentDescription = null,
+                modifier = Modifier.size(ToggleButtonDefaults.IconSize)
+            )
+        },
+    ) { index ->
+        Text(text = options[index].label, maxLines = 1)
     }
 }
 

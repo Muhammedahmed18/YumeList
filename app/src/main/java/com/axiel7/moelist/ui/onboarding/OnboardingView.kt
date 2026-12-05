@@ -1,9 +1,11 @@
 package com.axiel7.moelist.ui.onboarding
 
 import android.os.Build
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
+import com.axiel7.moelist.ui.composables.GroupLabel
 import com.axiel7.moelist.ui.composables.preferences.ColorPalettePicker
 import com.axiel7.moelist.ui.composables.preferences.ThemeModePicker
 import com.axiel7.moelist.ui.composables.preferences.PureBlackChip
@@ -1077,11 +1079,9 @@ private fun StatTile(
 /** A compact section title, so the whole step fits on one screen. */
 @Composable
 private fun StepSectionTitle(text: String) {
-    Text(
+    GroupLabel(
         text = text,
-        style = MaterialTheme.typography.labelLargeEmphasized,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = Spacing8, top = Spacing10, bottom = Spacing6),
+        contentPadding = PaddingValues(start = Spacing8, top = Spacing10, bottom = Spacing6),
     )
 }
 
