@@ -77,6 +77,7 @@ import com.axiel7.moelist.ui.icons.rounded.Home
 import com.axiel7.moelist.ui.icons.rounded.Tab
 import com.axiel7.moelist.ui.icons.rounded.KeyboardArrowDown
 import com.axiel7.moelist.ui.theme.ButtonHeightLarge
+import com.axiel7.moelist.ui.theme.IconSizeInline
 import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.IconSizeMedium
 import com.axiel7.moelist.ui.theme.IconSizeSmall
@@ -96,7 +97,6 @@ private val SwatchRingWidth = 3.dp
 private val SwatchInset = 2.dp
 private val SwatchSelectedInset = 5.dp
 private val SwatchBadgeSize = 24.dp
-private val SwatchDynamicIconSize = 14.dp
 
 /*
  * Pickers shared by the onboarding "Make it yours" step and the Appearance settings, so the
@@ -403,7 +403,7 @@ private fun PaletteSwatch(
                         imageVector = Icons.Rounded.AutoAwesome,
                         contentDescription = null,
                         tint = colors.onSurface,
-                        modifier = Modifier.size(SwatchDynamicIconSize),
+                        modifier = Modifier.size(IconSizeInline),
                     )
                 }
             }

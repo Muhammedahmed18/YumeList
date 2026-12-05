@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Shape
 import com.axiel7.moelist.data.model.media.MediaType
+import com.axiel7.moelist.ui.theme.ElevationPage
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.theme.ShapePoster
 
@@ -60,9 +61,6 @@ val LocalNavMotion = compositionLocalOf<NavMotionState?> { null }
 
 /** How dark the page underneath gets during the depth slide. */
 private const val DEPTH_SCRIM_ALPHA = 0.32f
-
-/** Edge shadow of a page while it slides. */
-private val PAGE_SHADOW_ELEVATION = 12.dp
 
 /**
  * Wraps a navigation destination:
@@ -100,7 +98,7 @@ fun AnimatedVisibilityScope.ProvideNavAnimatedScope(content: @Composable () -> U
                 // Always the same layer; only its elevation changes. Adding / removing a
                 // shadow() modifier rebuilt the page's layer on the first and last frame.
                 .graphicsLayer {
-                    shadowElevation = if (showShadow) PAGE_SHADOW_ELEVATION.toPx() else 0f
+                    shadowElevation = if (showShadow) ElevationPage.toPx() else 0f
                 }
                 .drawWithContent {
                     drawContent()

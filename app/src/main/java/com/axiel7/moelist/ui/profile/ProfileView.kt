@@ -108,6 +108,7 @@ import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.TwoPaneMaxWidth
+import com.axiel7.moelist.ui.theme.WidthBreakpointMedium
 import com.axiel7.moelist.utils.ContextExtensions.openLink
 import com.axiel7.moelist.utils.DateUtils.parseDateAndLocalize
 import com.axiel7.moelist.utils.MAL_PROFILE_URL
@@ -306,7 +307,7 @@ private fun ProfileViewContent(
                     twoPane = twoPane,
                     largeFont = fontScale > LargeFontScale,
                 )
-                val horizontalPadding = if (maxWidth >= 600.dp) Spacing32 else ScreenPadding
+                val horizontalPadding = if (maxWidth >= WidthBreakpointMedium) Spacing32 else ScreenPadding
 
                 val identity: @Composable (Modifier) -> Unit = { modifier ->
                     ProfileIdentity(

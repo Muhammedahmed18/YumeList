@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import com.axiel7.moelist.ui.theme.AlphaPosterScrim
+import com.axiel7.moelist.ui.theme.ImageScrim
+import com.axiel7.moelist.ui.theme.OnImage
 import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.ShapeChip
 import androidx.compose.material3.Icon
@@ -13,7 +16,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Star
 import com.axiel7.moelist.ui.theme.BadgeContentSpacing
@@ -28,7 +30,7 @@ fun PosterScoreChip(
     Surface(
         modifier = modifier,
         shape = ShapeChip,
-        color = Color.Black.copy(alpha = 0.55f),
+        color = ImageScrim.copy(alpha = AlphaPosterScrim),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = Spacing6, vertical = BadgeVerticalPadding),
@@ -44,7 +46,7 @@ fun PosterScoreChip(
             Text(
                 text = "%.1f".format(score),
                 style = MaterialTheme.typography.labelSmallEmphasized,
-                color = Color.White,
+                color = OnImage,
             )
         }
     }

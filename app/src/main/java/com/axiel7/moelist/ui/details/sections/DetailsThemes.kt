@@ -33,20 +33,18 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.MusicNote
 import com.axiel7.moelist.ui.icons.rounded.PlayArrow
 import com.axiel7.moelist.ui.icons.rounded.PlayCircle
 import com.axiel7.moelist.ui.icons.rounded.StopCircle
+import com.axiel7.moelist.ui.theme.IconContainerSize
 import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.IconSizeMedium
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
-
-private val SongIconContainerSize = 40.dp
 
 /** Height of the opening / ending buttons (same as the status split button). */
 private val ThemeButtonHeight: Dp = MinTouchTarget
@@ -189,7 +187,7 @@ fun ThemesSheet(
                         Surface(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.size(SongIconContainerSize)
+                            modifier = Modifier.size(IconContainerSize)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(

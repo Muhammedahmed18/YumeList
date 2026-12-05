@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.axiel7.moelist.ui.theme.IconSizeEmphasized
 import com.axiel7.moelist.ui.theme.IconSizeMedium
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing8
@@ -29,8 +30,6 @@ import com.axiel7.moelist.ui.icons.automirrored.rounded.KeyboardArrowRight
 
 /** Container behind the icon of an About card. */
 internal val AboutIconContainerSize = 44.dp
-
-private val HighlightIconSize = 22.dp
 
 /**
  * One feature tile on the About screen: the icon in an M3 Expressive shape, a title and a short
@@ -67,7 +66,7 @@ fun AboutHighlightCard(
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        modifier = Modifier.size(HighlightIconSize),
+                        modifier = Modifier.size(IconSizeEmphasized),
                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
                     )
                 }

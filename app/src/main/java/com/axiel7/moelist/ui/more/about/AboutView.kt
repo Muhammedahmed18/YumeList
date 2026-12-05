@@ -60,6 +60,7 @@ import com.axiel7.moelist.ui.icons.rounded.Favorite
 import com.axiel7.moelist.ui.icons.rounded.Gavel
 import com.axiel7.moelist.ui.icons.rounded.Group
 import com.axiel7.moelist.ui.icons.rounded.Schedule
+import com.axiel7.moelist.ui.theme.AlphaTint
 import com.axiel7.moelist.ui.theme.ShapeExtraLarge
 import com.axiel7.moelist.ui.theme.ButtonHeightLarge
 import com.axiel7.moelist.ui.theme.IconSizeDefault
@@ -363,7 +364,7 @@ private fun AboutHighlightTile(
             Box(
                 modifier = Modifier
                     .size(AboutIconContainerSize)
-                    .background(highlight.contentColor.copy(alpha = 0.12f), CircleShape),
+                    .background(highlight.contentColor.copy(alpha = AlphaTint), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

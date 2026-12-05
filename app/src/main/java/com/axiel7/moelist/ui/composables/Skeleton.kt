@@ -19,8 +19,7 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-
-private const val PULSE_DURATION_MS = 900
+import com.axiel7.moelist.ui.theme.Motion
 
 /**
  * Lightweight loading skeleton: covers the element with a softly pulsing surface color.
@@ -95,7 +94,7 @@ private class SkeletonNode(
             pulse.animateTo(
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(PULSE_DURATION_MS, easing = LinearEasing),
+                    animation = tween(Motion.DurationPulseMillis, easing = LinearEasing),
                     repeatMode = RepeatMode.Reverse,
                 ),
             )

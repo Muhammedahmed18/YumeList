@@ -39,11 +39,10 @@ import com.axiel7.moelist.utils.NumExtensions.format
 import com.axiel7.moelist.utils.StringExtensions.toStringOrNull
 import com.axiel7.moelist.utils.UNKNOWN_CHAR
 import androidx.compose.foundation.shape.CornerSize
+import com.axiel7.moelist.ui.theme.IconSizeEmphasized
 import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.connectedRowShape
-
-private val StatTileIconSize = 22.dp
 
 /**
  * Score, rank, popularity and members as four **connected tiles**: they sit 2dp apart, with
@@ -139,7 +138,7 @@ private fun StatTileView(
             imageVector = tile.icon,
             contentDescription = null,
             tint = tile.iconTint ?: MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(StatTileIconSize)
+            modifier = Modifier.size(IconSizeEmphasized)
         )
         Text(
             text = tile.value,

@@ -75,6 +75,7 @@ import com.axiel7.moelist.data.model.media.MediaSort
 import com.axiel7.moelist.data.model.media.MediaSort.Companion.animeListSortItems
 import com.axiel7.moelist.data.model.media.MediaSort.Companion.mangaListSortItems
 import com.axiel7.moelist.data.model.media.MediaType
+import com.axiel7.moelist.ui.theme.IconContainerSize
 import com.axiel7.moelist.ui.theme.IconSizeDefault
 import com.axiel7.moelist.ui.theme.IconSizeMedium
 import com.axiel7.moelist.ui.theme.Spacing32
@@ -97,8 +98,6 @@ private val OuterCorner = 24.dp       // top of first row / bottom of last row
 private val InnerCorner = 6.dp        // corners between connected rows
 private val PressedCorner = 14.dp     // squish while pressed
 private val SelectedCorner = RowMinHeight / 2 // full pill
-
-private val IconContainerSize = 40.dp
 
 private const val DismissDelayMillis = 220L
 private const val StaggerDelayMillis = 25L
@@ -395,7 +394,7 @@ private fun AnimatedCheck(
     val progress by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
         animationSpec = tween(
-            durationMillis = if (visible) 280 else 120,
+            durationMillis = if (visible) Motion.DurationMediumMillis else Motion.DurationShortMillis,
             easing = FastOutSlowInEasing
         ),
         label = "checkProgress"

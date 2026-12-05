@@ -3,7 +3,13 @@ package com.axiel7.moelist.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // Yume Blue Seed
-val seed = Color(0xFF5C6BC0)
+val YumeBlueSeed = Color(0xFF5C6BC0)
+
+// Content drawn over artwork. Fixed in every theme, because the image behind doesn't change.
+/** Base of the darkening layer between an image and the content on it. */
+val ImageScrim = Color.Black
+/** Text and icons on top of [ImageScrim]. */
+val OnImage = Color.White
 
 // Material 3 Light Colors
 // Neutral roles (surface, surfaceContainer*, surfaceDim/Bright) follow the current M3 tone

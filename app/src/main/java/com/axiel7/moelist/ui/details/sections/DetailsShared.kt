@@ -38,6 +38,7 @@ import com.axiel7.moelist.data.model.media.MediaStatus
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.KeyboardArrowDown
 import com.axiel7.moelist.ui.theme.IconSizeCompact
+import com.axiel7.moelist.ui.theme.IconSizeInline
 import com.axiel7.moelist.ui.theme.IconSizeSmall
 import com.axiel7.moelist.ui.theme.SectionSpacing
 import com.axiel7.moelist.ui.theme.CardPadding
@@ -60,7 +61,6 @@ private val FilterPillMinHeight = 32.dp
 private val FilterPillHorizontalPadding = 14.dp
 private val PillHorizontalPadding = 14.dp
 private val PillVerticalPadding = 7.dp
-private val PillIconSize = 14.dp
 private val ConnectedPillMinHeight = 30.dp
 
 /*
@@ -278,7 +278,7 @@ internal fun DetailsPill(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    modifier = Modifier.size(PillIconSize)
+                    modifier = Modifier.size(IconSizeInline)
                 )
             }
             Text(

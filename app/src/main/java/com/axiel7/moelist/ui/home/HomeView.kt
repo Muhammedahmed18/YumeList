@@ -121,6 +121,8 @@ import com.axiel7.moelist.ui.icons.rounded.Search
 import com.axiel7.moelist.ui.search.SearchViewContent
 import com.axiel7.moelist.ui.search.SearchViewModel
 import com.axiel7.moelist.ui.theme.ContentMaxWidth
+import com.axiel7.moelist.ui.theme.IconContainerSize
+import com.axiel7.moelist.ui.theme.IconSizeEmphasized
 import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.Spacing20
@@ -137,13 +139,10 @@ import org.koin.androidx.compose.koinViewModel
 // Today section states
 private val LoginSectionMinHeight = 120.dp
 private val SectionStateHeight = 140.dp
-private val PromptIconContainerSize = 40.dp
-private val PromptIconSize = 22.dp
 
 // Shortcut tiles
 private val TileMinHeight = 72.dp
 private val TileIconContainerSize = 44.dp
-private val TileIconSize = 22.dp
 /** From this width the four shortcut tiles fit in one row. */
 private val FourTileMinWidth = 720.dp
 
@@ -942,7 +941,7 @@ private fun HomeNavTile(
                     imageVector = icon,
                     contentDescription = null,
                     tint = iconContentColor,
-                    modifier = Modifier.size(TileIconSize)
+                    modifier = Modifier.size(IconSizeEmphasized)
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -1017,14 +1016,14 @@ private fun LoginPrompt(
             Surface(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(PromptIconContainerSize)
+                modifier = Modifier.size(IconContainerSize)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Rounded.AccountCircle,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(PromptIconSize)
+                        modifier = Modifier.size(IconSizeEmphasized)
                     )
                 }
             }

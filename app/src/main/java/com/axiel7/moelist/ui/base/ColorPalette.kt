@@ -2,6 +2,7 @@ package com.axiel7.moelist.ui.base
 
 import androidx.compose.ui.graphics.Color
 import com.axiel7.moelist.R
+import com.axiel7.moelist.ui.theme.YumeBlueSeed
 
 /**
  * Where the app's colors come from.
@@ -15,8 +16,8 @@ import com.axiel7.moelist.R
  * [valueOfOrNull] returns null and the app falls back to [DYNAMIC] automatically.
  */
 enum class ColorPalette(val seed: Color) {
-    DYNAMIC(Color(0xFF5C6BC0)),
-    YUME(Color(0xFF5C6BC0)),
+    DYNAMIC(YumeBlueSeed),
+    YUME(YumeBlueSeed),
     LAVENDER(Color(0xFF8E5CD9)),
     SAKURA(Color(0xFFE91E63)),
     SUNSET(Color(0xFFFF7043)),

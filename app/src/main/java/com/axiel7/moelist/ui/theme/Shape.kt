@@ -67,4 +67,7 @@ val AppShapes = Shapes(
     medium = ShapeMedium,
     large = ShapeLarge,
     extraLarge = ShapeExtraLarge,
+    largeIncreased = ShapeLargeIncreased,
+    extraLargeIncreased = ShapeExtraLargeIncreased,
+    extraExtraLarge = ShapeExtraExtraLarge,
 )

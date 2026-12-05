@@ -69,6 +69,8 @@ import com.axiel7.moelist.ui.icons.rounded.CheckCircle
 import com.axiel7.moelist.ui.icons.rounded.Close
 import com.axiel7.moelist.ui.theme.ConnectedOuterCorner
 import com.axiel7.moelist.ui.theme.ConnectedInnerCorner
+import com.axiel7.moelist.ui.theme.IconContainerSize
+import com.axiel7.moelist.ui.theme.IconSizeEmphasized
 import com.axiel7.moelist.ui.theme.IconSizeMedium
 import com.axiel7.moelist.ui.theme.IconSizeSmall
 import com.axiel7.moelist.ui.theme.SectionSpacing
@@ -84,10 +86,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import com.axiel7.moelist.ui.theme.ReadingMaxWidth
 import com.axiel7.moelist.ui.theme.ShapeMedium
 import androidx.compose.material3.TopAppBar
-
-// Leading icon of a settings item
-private val SettingsIconContainerSize = 40.dp
-private val SettingsIconSize = 22.dp
 
 // Corners of a choice card
 private val ChoiceCardCorner = 16.dp
@@ -309,7 +307,7 @@ fun SettingsIcon(
 ) {
     Box(
         modifier = modifier
-            .size(SettingsIconContainerSize)
+            .size(IconContainerSize)
             .clip(shape)
             .background(containerColor),
         contentAlignment = Alignment.Center,
@@ -318,7 +316,7 @@ fun SettingsIcon(
             painter = painter,
             contentDescription = null,
             tint = contentColor,
-            modifier = Modifier.size(SettingsIconSize),
+            modifier = Modifier.size(IconSizeEmphasized),
         )
     }
 }

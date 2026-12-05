@@ -45,6 +45,9 @@ import com.axiel7.moelist.ui.composables.media.PosterStatusBadge
 import com.axiel7.moelist.ui.composables.score.PosterScoreChip
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Schedule
+import com.axiel7.moelist.ui.theme.IconSizeInline
+import com.axiel7.moelist.ui.theme.ImageScrim
+import com.axiel7.moelist.ui.theme.OnImage
 import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
@@ -52,8 +55,6 @@ import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.ShapePoster
 import com.axiel7.moelist.ui.theme.BadgeVerticalPadding
-
-private val AiringBadgeIconSize = 14.dp
 
 /** Height of the Today carousel. */
 val TodayCarouselHeight: Dp = 260.dp
@@ -167,7 +168,7 @@ private fun CarouselItemScope.TodayCard(
                 .background(
                     Brush.verticalGradient(
                         0.45f to Color.Transparent,
-                        1.0f to Color.Black.copy(alpha = 0.78f)
+                        1.0f to ImageScrim.copy(alpha = 0.78f)
                     )
                 )
         )
@@ -200,7 +201,7 @@ private fun CarouselItemScope.TodayCard(
                     Icon(
                         imageVector = Icons.Rounded.Schedule,
                         contentDescription = null,
-                        modifier = Modifier.size(AiringBadgeIconSize)
+                        modifier = Modifier.size(IconSizeInline)
                     )
                     Text(
                         text = time,
@@ -238,7 +239,7 @@ private fun CarouselItemScope.TodayCard(
                 Text(
                     text = airingIn,
                     style = MaterialTheme.typography.labelMediumEmphasized,
-                    color = Color.White.copy(alpha = 0.9f),
+                    color = OnImage.copy(alpha = 0.9f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -246,7 +247,7 @@ private fun CarouselItemScope.TodayCard(
             Text(
                 text = item.node.userPreferredTitle(),
                 style = MaterialTheme.typography.titleSmallEmphasized,
-                color = Color.White,
+                color = OnImage,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )

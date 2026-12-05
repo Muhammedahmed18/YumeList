@@ -58,6 +58,7 @@ import com.axiel7.moelist.ui.icons.rounded.Check
 import com.axiel7.moelist.ui.icons.rounded.Info
 import com.axiel7.moelist.ui.icons.rounded.PriorityHigh
 import com.axiel7.moelist.ui.theme.ContentMaxWidth
+import com.axiel7.moelist.ui.theme.ElevationOverlay
 import com.axiel7.moelist.ui.theme.IconSizeCompact
 import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.Spacing16
@@ -279,7 +280,7 @@ fun AppSnackbar(
         shape = ShapeLargeIncreased,
         color = container,
         contentColor = content,
-        shadowElevation = 6.dp,
+        shadowElevation = ElevationOverlay,
     ) {
         Row(
             modifier = Modifier.padding(

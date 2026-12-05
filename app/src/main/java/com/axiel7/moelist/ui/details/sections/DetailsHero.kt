@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import com.axiel7.moelist.ui.theme.AlphaTint
 import com.axiel7.moelist.ui.theme.MinTouchTarget
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.axiel7.moelist.R
@@ -217,7 +218,7 @@ private fun AiringStatusCard(
     val statusColor = status.statusColor()
     Surface(
         shape = RoundedCornerShape(DetailsCardCorner),
-        color = statusColor.copy(alpha = 0.12f),
+        color = statusColor.copy(alpha = AlphaTint),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(

@@ -21,6 +21,13 @@ import androidx.compose.runtime.Composable
  */
 object Motion {
 
+    // Durations for the few timed (tween) animations. Springs above are the default; use a
+    // duration only for loops or where an animation must finish in a set time.
+    const val DurationShortMillis = 120
+    const val DurationMediumMillis = 280
+    /** One half of a looping placeholder pulse. */
+    const val DurationPulseMillis = 900
+
     @Composable
     fun <T> fastSpatial(): FiniteAnimationSpec<T> = MaterialTheme.motionScheme.fastSpatialSpec()
 
