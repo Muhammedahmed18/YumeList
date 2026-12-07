@@ -52,7 +52,7 @@ data class SeasonChartUiState(
 }
 
 /** State of the "+" button on a poster while adding it to Plan to Watch. */
-enum class QuickAddState { ADDING, ADDED }
+enum class QuickAddState { ADDING }
 
 /** Outcome of a quick-add, for the snackbar. */
 data class QuickAddResult(

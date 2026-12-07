@@ -15,16 +15,13 @@ import com.axiel7.moelist.ui.base.viewmodel.BaseViewModel
 import com.axiel7.moelist.utils.toUiMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-/** How long the check stays on a poster after a successful quick-add. */
-private const val QUICK_ADD_CHECK_MILLIS = 1200L
+import kotlinx.coroutines.withContext
 
 class SeasonChartViewModel(
     private val animeRepository: AnimeRepository,
@@ -86,13 +83,15 @@ class SeasonChartViewModel(
                 onError = { error = it },
             )
             if (result != null) {
-                setQuickAdd(animeId, QuickAddState.ADDED)
+                withContext(Dispatchers.Main) {
+                    // Show the new status before dropping the loading indicator, so it turns
+                    // straight into the status badge without the "+" flashing in between
+                    applyStatuses(mapOf(animeId to result))
+                    setQuickAdd(animeId, null)
+                }
                 mutableUiState.update {
                     it.copy(quickAddResult = QuickAddResult(animeId, success = true))
                 }
-                // Keep the check on the poster for a moment, then show the normal status badge
-                delay(QUICK_ADD_CHECK_MILLIS)
-                setQuickAdd(animeId, null)
             } else {
                 setQuickAdd(animeId, null)
                 mutableUiState.update {
@@ -223,15 +222,18 @@ class SeasonChartViewModel(
             .launchIn(viewModelScope)
 
         animeRepository.knownStatuses
-            .onEach { statuses ->
-                // The hidden part too, so it's up to date when the filter brings it back
-                seasonAnimes = seasonAnimes.map { it.withStatusFrom(statuses) }
-                val visible = mutableUiState.value.animes
-                visible.forEachIndexed { index, anime ->
-                    val updated = anime.withStatusFrom(statuses)
-                    if (updated !== anime) visible[index] = updated
-                }
-            }
+            .onEach { statuses -> applyStatuses(statuses) }
             .launchIn(viewModelScope)
+    }
+
+    /** Puts the given list statuses on the season titles. Call on the main thread. */
+    private fun applyStatuses(statuses: Map<Int, MyAnimeListStatus?>) {
+        // The hidden part too, so it's up to date when the filter brings it back
+        seasonAnimes = seasonAnimes.map { it.withStatusFrom(statuses) }
+        val visible = mutableUiState.value.animes
+        visible.forEachIndexed { index, anime ->
+            val updated = anime.withStatusFrom(statuses)
+            if (updated !== anime) visible[index] = updated
+        }
     }
 }

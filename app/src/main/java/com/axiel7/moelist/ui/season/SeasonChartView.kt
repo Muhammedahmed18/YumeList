@@ -1,6 +1,7 @@
 package com.axiel7.moelist.ui.season
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -55,6 +56,7 @@ import androidx.compose.material3.rememberFloatingToolbarState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -79,6 +81,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.anime.AnimeSeasonal
+import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
 import com.axiel7.moelist.ui.composables.BackIconButton
@@ -91,6 +94,7 @@ import com.axiel7.moelist.ui.composables.ProvideSnackbarOffset
 import com.axiel7.moelist.ui.composables.SnackbarType
 import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_SMALL_WIDTH
 import com.axiel7.moelist.ui.composables.media.MediaItemVertical
+import com.axiel7.moelist.ui.composables.media.PosterStatusBadge
 import com.axiel7.moelist.ui.composables.posterSharedKey
 import com.axiel7.moelist.ui.composables.rememberLoadErrorState
 import com.axiel7.moelist.ui.composables.showAppSnackbar
@@ -99,7 +103,6 @@ import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.outlined.CloudOff
 import com.axiel7.moelist.ui.icons.outlined.EventBusy
 import com.axiel7.moelist.ui.icons.rounded.Add
-import com.axiel7.moelist.ui.icons.rounded.Check
 import com.axiel7.moelist.ui.icons.rounded.ChevronLeft
 import com.axiel7.moelist.ui.icons.rounded.ChevronRight
 import com.axiel7.moelist.ui.icons.rounded.Tune
@@ -259,8 +262,20 @@ private fun SeasonChartViewContent(
         }
     }
 
-    // Snackbars sit above the floating toolbar on this screen
-    ProvideSnackbarOffset(bottom = SnackbarAboveToolbar)
+    // Snackbars sit above the floating toolbar while it's shown, and drop down when it hides on
+    // scroll. Keyed on shown/hidden only, so scrolling doesn't recompose every frame
+    val toolbarHidden by remember {
+        derivedStateOf {
+            val limit = toolbarState.offsetLimit
+            limit != 0f && toolbarState.offset / limit > 0.5f
+        }
+    }
+    val snackbarLift by animateDpAsState(
+        targetValue = if (toolbarHidden) 0.dp else SnackbarAboveToolbar,
+        animationSpec = Motion.fastSpatial(),
+        label = "snackbarLift"
+    )
+    ProvideSnackbarOffset(bottom = snackbarLift)
 
     // Full-screen error stays until Retry (snackbar only when content is already showing)
     val loadError = rememberLoadErrorState(
@@ -387,25 +402,22 @@ private fun SeasonChartViewContent(
                                         imageUrl = item.node.mainPicture?.large,
                                         posterKey = posterKey,
                                         title = item.node.userPreferredTitle(),
-                                        // Hidden while the quick-add check is still showing
-                                        status = listStatus?.takeIf { quickAddState == null },
+                                        // The status badge is drawn by QuickAddCorner below, so the
+                                        // quick-add button can turn into it
+                                        status = null,
                                         // Respects the "hide scores" setting like every other screen
                                         score = score.takeUnless { uiState.hideScore },
                                         minLines = 2,
                                         posterOverlay = {
-                                            // Stays while adding / just added, even though the entry is
-                                            // already in the list by then
-                                            if (listStatus == null || quickAddState != null) {
-                                                QuickAddButton(
-                                                    state = quickAddState,
-                                                    onClick = {
-                                                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                                        event?.onQuickAddPlanToWatch(item.node.id)
-                                                    },
-                                                    // The button keeps its own 8dp inset inside its 48dp tap area
-                                                    modifier = Modifier.align(Alignment.TopEnd)
-                                                )
-                                            }
+                                            QuickAddCorner(
+                                                state = quickAddState,
+                                                status = listStatus,
+                                                onClick = {
+                                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                                    event?.onQuickAddPlanToWatch(item.node.id)
+                                                },
+                                                modifier = Modifier.align(Alignment.TopEnd)
+                                            )
                                         },
                                         onClick = dropUnlessResumed {
                                             navActionManager?.toMediaDetails(
@@ -453,13 +465,66 @@ private fun SeasonChartViewContent(
     }
 }
 
-/** Snackbar lift on this screen: the floating toolbar (64dp) plus its 16dp margin. */
+/**
+ * Snackbar lift on this screen while the floating toolbar is shown: the toolbar (64dp) plus its
+ * 16dp margin. Drops to 0 while the toolbar is hidden.
+ */
 private val SnackbarAboveToolbar = 80.dp
+
+/** What the top-end corner of a season poster shows. */
+private sealed interface CornerState {
+    data object Add : CornerState
+    data object Adding : CornerState
+    data class Status(val status: ListStatus) : CornerState
+}
+
+/**
+ * Top-end corner of a season poster: the quick-add button while the anime isn't in the list (or
+ * is being added), then its list status badge. On success the loading indicator pops straight
+ * into the badge (fast spatial spring); undoing brings the "+" back the same way.
+ */
+@Composable
+private fun QuickAddCorner(
+    state: QuickAddState?,
+    status: ListStatus?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val corner = when {
+        state == QuickAddState.ADDING -> CornerState.Adding
+        status != null -> CornerState.Status(status)
+        else -> CornerState.Add
+    }
+    val pop = Motion.fastSpatial<Float>()
+    val fade = Motion.fastEffects<Float>()
+
+    AnimatedContent(
+        targetState = corner,
+        modifier = modifier,
+        transitionSpec = {
+            (scaleIn(pop, initialScale = 0.4f) + fadeIn(fade)) togetherWith fadeOut(fade)
+        },
+        contentAlignment = Alignment.TopEnd,
+        // "+" -> loading is animated inside the button, which stays in place
+        contentKey = { it is CornerState.Status },
+        label = "quickAddCorner"
+    ) { current ->
+        when (current) {
+            is CornerState.Status -> PosterStatusBadge(
+                status = current.status,
+                modifier = Modifier.padding(Spacing8)
+            )
+            else -> QuickAddButton(
+                state = if (current == CornerState.Adding) QuickAddState.ADDING else null,
+                onClick = onClick,
+            )
+        }
+    }
+}
 
 /**
  * The "+" on a poster. While the request runs it shows an M3 Expressive loading indicator (and
- * ignores taps); on success it pops into a check (fast spatial spring) before the normal status
- * badge takes over.
+ * ignores taps).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -517,11 +582,6 @@ private fun QuickAddButton(
                         QuickAddState.ADDING -> LoadingIndicator(
                             modifier = Modifier.size(QuickAddSpinnerSize),
                             color = MaterialTheme.colorScheme.onPrimary
-                        )
-                        QuickAddState.ADDED -> Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(IconSizeSmall)
                         )
                     }
                 }
