@@ -75,6 +75,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -270,12 +271,14 @@ private fun SeasonChartViewContent(
             limit != 0f && toolbarState.offset / limit > 0.5f
         }
     }
+    // Effects spec, not spatial: spatial springs overshoot, and a lift below 0dp would reach the
+    // snackbar host as negative padding (crash)
     val snackbarLift by animateDpAsState(
         targetValue = if (toolbarHidden) 0.dp else SnackbarAboveToolbar,
-        animationSpec = Motion.fastSpatial(),
+        animationSpec = Motion.fastEffects(),
         label = "snackbarLift"
     )
-    ProvideSnackbarOffset(bottom = snackbarLift)
+    ProvideSnackbarOffset(bottom = snackbarLift.coerceAtLeast(0.dp))
 
     // Full-screen error stays until Retry (snackbar only when content is already showing)
     val loadError = rememberLoadErrorState(
