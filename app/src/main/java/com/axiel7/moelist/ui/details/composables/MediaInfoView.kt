@@ -62,8 +62,7 @@ fun MediaInfoView(
             )
             Text(
                 text = info ?: stringResource(R.string.unknown),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.bodyMediumEmphasized,
                 color = MaterialTheme.colorScheme.onSurface
             )
         }

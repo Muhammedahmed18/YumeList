@@ -24,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -218,8 +217,7 @@ private fun LargeStatusCard(
             StatusCount(count = count, isLoading = isLoading, large = true)
             Text(
                 text = status.localized(),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleSmallEmphasized,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -284,9 +282,8 @@ private fun StatusCount(
         val contentColor = LocalContentColor.current
         RollingNumberText(
             targetValue = count,
-            style = if (large) MaterialTheme.typography.displaySmall
-            else MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
+            style = if (large) MaterialTheme.typography.displaySmallEmphasized
+            else MaterialTheme.typography.titleLargeEmphasized,
             color = if (count == 0) contentColor.copy(alpha = 0.5f) else contentColor,
         )
     }

@@ -192,8 +192,7 @@ fun StandardUserMediaListItem(
                 Text(
                     text = item.node.userPreferredTitle(),
                     color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 2
                 )
@@ -229,8 +228,7 @@ fun StandardUserMediaListItem(
                     ) {
                         RollingNumberText(
                             targetValue = userProgress ?: 0,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMediumEmphasized,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(

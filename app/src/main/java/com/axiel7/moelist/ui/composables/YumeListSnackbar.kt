@@ -41,10 +41,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +55,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Check
 import com.axiel7.moelist.ui.icons.rounded.Info
@@ -242,6 +245,7 @@ fun AppSnackbar(
     val type = visuals?.type ?: SnackbarType.INFO
     val colors = MaterialTheme.colorScheme
     val isAmoled = colors.surface == Color.Black
+    val errorLabel = stringResource(R.string.snackbar_type_error)
 
     val container = if (isAmoled) colors.surfaceContainerHighest else colors.inverseSurface
     val content = if (isAmoled) colors.onSurface else colors.inverseOnSurface
@@ -271,6 +275,8 @@ fun AppSnackbar(
             .widthIn(max = ContentMaxWidth)
             .semantics {
                 liveRegion = LiveRegionMode.Polite
+                // The badge icon/colour alone say "error"; spell it out for screen readers
+                if (type == SnackbarType.ERROR) stateDescription = errorLabel
                 dismiss {
                     data.dismiss()
                     true
@@ -308,7 +314,7 @@ fun AppSnackbar(
                     shapes = ButtonDefaults.shapes(),
                     colors = ButtonDefaults.textButtonColors(contentColor = accent),
                 ) {
-                    Text(text = label, fontWeight = FontWeight.Bold)
+                    Text(text = label)
                 }
             }
         }

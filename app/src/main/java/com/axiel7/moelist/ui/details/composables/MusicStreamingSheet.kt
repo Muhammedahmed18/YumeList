@@ -92,7 +92,7 @@ fun MusicStreamingSheet(
             SheetHeader(
                 title = stringResource(R.string.music_themes),
                 contentPadding = PaddingValues(horizontal = Spacing24, vertical = Spacing16),
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleLargeEmphasized,
             )
             
             MusicStreaming.entries.forEachIndexed { index, service ->

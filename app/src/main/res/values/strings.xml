@@ -671,4 +671,5 @@
         <item quantity="one">%d user</item>
         <item quantity="other">%d users</item>
     </plurals>
+    <string name="snackbar_type_error">Error</string>
 </resources>

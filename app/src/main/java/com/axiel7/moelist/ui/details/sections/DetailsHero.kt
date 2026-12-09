@@ -103,7 +103,7 @@ fun DetailsHero(
                 .defaultPlaceholder(visible = uiState.isLoading && initialPosterUrl == null)
                 .clickable(
                     onClickLabel = stringResource(R.string.view_poster),
-                    role = Role.Image,
+                    role = Role.Button,
                     onClick = dropUnlessResumed { onPosterClick() }
                 )
                 .semantics { contentDescription = posterDescription }

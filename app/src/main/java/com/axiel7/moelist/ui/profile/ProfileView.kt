@@ -32,6 +32,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -62,7 +63,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -233,6 +233,7 @@ private fun ProfileViewContent(
                         IconButton(
                             onClick = { showOverflowMenu = true },
                             enabled = profileUrl != null,
+                            shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.MoreVert,
@@ -405,7 +406,6 @@ private fun ProfileIdentity(
             Text(
                 text = name ?: "",
                 style = MaterialTheme.typography.headlineSmallEmphasized,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -521,8 +521,7 @@ private fun ProfileInfoItem(
         )
         Text(
             text = info.value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.bodyMediumEmphasized,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             maxLines = 1,
@@ -557,7 +556,7 @@ private fun ProfileAvatar(
             .clickable(
                 enabled = !url.isNullOrEmpty(),
                 onClickLabel = stringResource(R.string.view_profile_picture),
-                role = Role.Image,
+                role = Role.Button,
                 onClick = onAvatarClick
             ),
         contentAlignment = Alignment.Center
@@ -654,7 +653,7 @@ private fun StatsTypeButtonGroup(
             modifier = Modifier.size(IconSizeCompact)
         )
         Spacer(modifier = Modifier.size(Spacing8))
-        Text(text = label, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(text = label, maxLines = 1)
         totals[index]?.let { total ->
             Spacer(modifier = Modifier.size(Spacing8))
             Text(

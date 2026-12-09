@@ -137,7 +137,7 @@ fun LoginView(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(28.dp))
+                Spacer(modifier = Modifier.height(Spacing24))
 
                 Text(
                     text = title,

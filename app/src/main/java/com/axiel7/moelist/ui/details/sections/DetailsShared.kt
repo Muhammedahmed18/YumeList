@@ -36,6 +36,7 @@ import com.axiel7.moelist.data.model.media.MediaStatus
 import com.axiel7.moelist.ui.composables.SectionHeader
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.KeyboardArrowDown
+import com.axiel7.moelist.ui.theme.ConnectedOuterCorner
 import com.axiel7.moelist.ui.theme.IconSizeCompact
 import com.axiel7.moelist.ui.theme.IconSizeInline
 import com.axiel7.moelist.ui.theme.IconSizeSmall
@@ -69,7 +70,7 @@ private val ConnectedPillMinHeight = 32.dp
 internal val DetailsHorizontalPadding: Dp = ScreenPadding
 
 /** Corner radius of the details section cards (M3 Large). */
-internal val DetailsCardCorner: Dp = 16.dp
+internal val DetailsCardCorner: Dp = ConnectedOuterCorner
 
 /** Inner padding of every details section card. */
 internal val DetailsCardPadding: Dp = CardPadding
@@ -224,8 +225,8 @@ internal fun DetailsFilterPill(
             }
             Text(
                 text = text,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                style = if (selected) MaterialTheme.typography.labelLargeEmphasized
+                else MaterialTheme.typography.labelLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -331,8 +332,8 @@ internal fun DetailsConnectedPills(
                 ) {
                     Text(
                         text = text,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (isAccent) FontWeight.Bold else FontWeight.Medium,
+                        style = if (isAccent) MaterialTheme.typography.labelLargeEmphasized
+                        else MaterialTheme.typography.labelLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

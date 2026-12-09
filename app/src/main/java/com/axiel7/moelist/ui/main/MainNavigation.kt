@@ -131,10 +131,9 @@ fun MainNavigation(
                 startDestination = BottomDestination.Home.route,
                 modifier = modifier,
                 // One "depth slide" for every screen: the new page slides in over the old one, which
-                // drifts a quarter width under a dim (drawn by ProvideNavAnimatedScope). Back is the
-                // exact reverse and follows the finger (predictive back). No fades, so nothing is
-                // ever half transparent. Switching tabs (and the full-screen poster viewer) is a
-                // crossfade where the screen underneath stays opaque.
+                // drifts a quarter width under a dim (drawn by ProvideNavAnimatedScope). Back is a
+                // crossfade (also scrubbed by predictive back) where the screen underneath stays
+                // opaque. Switching tabs (and the full-screen poster viewer) is a crossfade too.
                 enterTransition = {
                     if (isFadeTransition()) {
                         navMotion.kind = NavMotionKind.Fade
@@ -155,26 +154,13 @@ fun MainNavigation(
                         targetOffset = { fullWidth -> fullWidth / 4 },
                     )
                 },
+                // Back (button or predictive-back swipe) is always a crossfade: the leaving page
+                // fades out over the one underneath, which stays opaque.
                 popEnterTransition = {
-                    if (isFadeTransition()) {
-                        navMotion.kind = NavMotionKind.Fade
-                        EnterTransition.None
-                    } else {
-                        navMotion.kind = NavMotionKind.Pop
-                        slideIntoContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.End,
-                            animationSpec = screenSlide,
-                            initialOffset = { fullWidth -> fullWidth / 4 },
-                        )
-                    }
+                    navMotion.kind = NavMotionKind.Fade
+                    EnterTransition.None
                 },
-                popExitTransition = {
-                    if (isFadeTransition()) fadeOut(animationSpec = tabFade)
-                    else slideOutOfContainer(
-                        towards = AnimatedContentTransitionScope.SlideDirection.End,
-                        animationSpec = screenSlide,
-                    )
-                },
+                popExitTransition = { fadeOut(animationSpec = screenFade) },
             ) {
                 composable<Route.Tab.Home> {
                     ProvideNavAnimatedScope {

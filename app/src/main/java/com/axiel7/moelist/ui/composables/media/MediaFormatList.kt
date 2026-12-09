@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
@@ -221,7 +220,8 @@ private fun MediaFormatItem(
     ) {
         Text(
             text = label,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            style = if (selected) MaterialTheme.typography.labelLargeEmphasized
+            else MaterialTheme.typography.labelLarge,
         )
     }
 }

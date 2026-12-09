@@ -14,6 +14,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -233,7 +234,7 @@ fun MediaDetailsTopAppBar(
         expandedHeight = extraTextHeight + if (hasSubtitle) ExpandedHeightWithSubtitle
         else ExpandedHeightWithoutSubtitle,
         navigationIcon = {
-            IconButton(onClick = navigateBack) {
+            IconButton(onClick = navigateBack, shapes = IconButtonDefaults.shapes(),) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = stringResource(R.string.back)
@@ -247,7 +248,7 @@ fun MediaDetailsTopAppBar(
                 enter = fadeIn(Motion.fastEffects()) + scaleIn(Motion.fastSpatial()),
                 exit = fadeOut(Motion.fastEffects()) + scaleOut(Motion.fastSpatial()),
             ) {
-                IconButton(onClick = onEditClick) {
+                IconButton(onClick = onEditClick, shapes = IconButtonDefaults.shapes(),) {
                     Icon(
                         imageVector = if (uiState.isNewEntry) Icons.Rounded.Add else Icons.Rounded.Edit,
                         contentDescription = if (uiState.isNewEntry) stringResource(R.string.add)
@@ -271,7 +272,8 @@ fun MediaDetailsTopAppBar(
                         } else {
                             launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
                         }
-                    }
+                    },
+                    shapes = IconButtonDefaults.shapes(),
                 ) {
                     Icon(
                         imageVector = if (savedForNotification != null) Icons.Rounded.Notifications
@@ -284,7 +286,7 @@ fun MediaDetailsTopAppBar(
             // At most 3 icons in the bar (M3): View on MAL and Share live in the overflow menu.
             // Both need the loaded details
             if (details != null) Box {
-                IconButton(onClick = { showOverflowMenu = true }) {
+                IconButton(onClick = { showOverflowMenu = true }, shapes = IconButtonDefaults.shapes(),) {
                     Icon(
                         imageVector = Icons.Rounded.MoreVert,
                         contentDescription = stringResource(R.string.more_options)

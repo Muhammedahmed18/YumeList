@@ -46,7 +46,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.axiel7.moelist.R
@@ -58,6 +57,7 @@ import com.axiel7.moelist.ui.composables.SheetHeader
 import com.axiel7.moelist.ui.editmedia.EditMediaSheet
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Check
+import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.userlist.composables.MediaListFormatSheet
 import com.axiel7.moelist.ui.userlist.composables.MediaListSortDialog
 import com.axiel7.moelist.ui.userlist.composables.StatusTabRow
@@ -212,16 +212,18 @@ fun UserMediaListWithTabsView(
                 ) {
                     SheetHeader(
                         title = stringResource(R.string.status),
-                        contentPadding = PaddingValues(horizontal = 28.dp, vertical = Spacing16),
+                        // Lines the title up with the row labels below (row margin + row padding)
+                        contentPadding = PaddingValues(horizontal = Spacing12 + Spacing16, vertical = Spacing16),
                         style = MaterialTheme.typography.titleMediumEmphasized,
                     )
                     tabRowItems.forEachIndexed { index, item ->
                         val isSelected = pagerState.currentPage == index
                         val rowBg by animateColorAsState(
                             targetValue = if (isSelected)
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                                MaterialTheme.colorScheme.secondaryContainer
                             else
                                 Color.Transparent,
+                            animationSpec = Motion.effects(),
                             label = "status_bg_$index",
                         )
                         Row(
@@ -252,8 +254,8 @@ fun UserMediaListWithTabsView(
                             )
                             Text(
                                 text = item.value.localized(),
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                style = if (isSelected) MaterialTheme.typography.bodyLargeEmphasized
+                                else MaterialTheme.typography.bodyLarge,
                                 color = if (isSelected) MaterialTheme.colorScheme.primary
                                         else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f),

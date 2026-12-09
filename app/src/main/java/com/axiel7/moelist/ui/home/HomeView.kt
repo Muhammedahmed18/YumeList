@@ -46,6 +46,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
@@ -74,6 +75,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -253,7 +255,7 @@ fun HomeView(
                     placeholder = { Text(text = stringResource(R.string.search)) },
                     leadingIcon = {
                         if (expanded) {
-                            IconButton(onClick = { collapse() }) {
+                            IconButton(onClick = { collapse() }, shapes = IconButtonDefaults.shapes(),) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                     contentDescription = stringResource(R.string.back),
@@ -268,7 +270,7 @@ fun HomeView(
                     },
                     trailingIcon = {
                         if (expanded && textFieldState.text.isNotEmpty()) {
-                            IconButton(onClick = { textFieldState.clearText() }) {
+                            IconButton(onClick = { textFieldState.clearText() }, shapes = IconButtonDefaults.shapes(),) {
                                 Icon(
                                     imageVector = Icons.Rounded.Close,
                                     contentDescription = stringResource(R.string.clear),
@@ -297,7 +299,7 @@ fun HomeView(
                         modifier = Modifier
                             .size(MinTouchTarget)
                             .clip(CircleShape)
-                            .clickable(onClick = onAccountClick)
+                            .clickable(role = Role.Button, onClick = onAccountClick)
                             .padding(Spacing4)
                             .clip(CircleShape)
                     )
@@ -310,7 +312,7 @@ fun HomeView(
                         modifier = Modifier
                             .size(MinTouchTarget)
                             .clip(CircleShape)
-                            .clickable(onClick = onAccountClick)
+                            .clickable(role = Role.Button, onClick = onAccountClick)
                             .padding(Spacing4)
                             .clip(CircleShape)
                     )

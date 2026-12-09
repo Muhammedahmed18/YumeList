@@ -176,7 +176,7 @@ fun AboutView(
                 .padding(top = Spacing4, bottom = Spacing8)
                 .clip(RoundedCornerShape(HeroCorner))
                 .background(colors.surfaceContainerHigh)
-                .padding(horizontal = Spacing24, vertical = 28.dp),
+                .padding(horizontal = Spacing24, vertical = Spacing24),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),

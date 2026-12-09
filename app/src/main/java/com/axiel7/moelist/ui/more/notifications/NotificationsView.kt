@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -74,7 +75,7 @@ private fun NotificationsViewContent(
         onBack = navActionManager::goBack,
         actions = {
             if (keys.isNotEmpty()) {
-                IconButton(onClick = { showDeleteAllDialog = true }) {
+                IconButton(onClick = { showDeleteAllDialog = true }, shapes = IconButtonDefaults.shapes(),) {
                     Icon(
                         painter = painterResource(R.drawable.round_delete_sweep_24),
                         contentDescription = stringResource(R.string.delete_all)

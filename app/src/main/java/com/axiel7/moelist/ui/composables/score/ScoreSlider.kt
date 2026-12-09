@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
 import com.axiel7.moelist.data.model.media.scoreText
 import kotlin.math.roundToInt
 import com.axiel7.moelist.ui.theme.Spacing4
@@ -83,8 +82,7 @@ fun ScoreSlider(
             )
             Text(
                 text = if (score > 0) score.toString() else "-",
-                style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineLargeEmphasized.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.primary
             )
         }

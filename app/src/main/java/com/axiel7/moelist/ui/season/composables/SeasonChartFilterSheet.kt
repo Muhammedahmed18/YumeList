@@ -45,6 +45,7 @@ import com.axiel7.moelist.ui.season.SeasonChartEvent
 import com.axiel7.moelist.ui.season.SeasonChartUiState
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.MoeListTheme
+import com.axiel7.moelist.ui.theme.Spacing24
 
 private val DefaultSort = MediaSort.ANIME_NUM_USERS
 private const val DEFAULT_IS_NEW = true
@@ -129,7 +130,7 @@ fun SeasonChartFilterSheet(
                 },
             )
 
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(Spacing24))
 
             LargeActionButton(
                 text = stringResource(R.string.apply),
