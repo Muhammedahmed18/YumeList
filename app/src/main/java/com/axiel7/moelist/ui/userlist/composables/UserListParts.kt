@@ -224,7 +224,7 @@ fun PlusOneButton(
         Text(
             text = stringResource(R.string.plus_one),
             style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.ExtraBold,
+            fontWeight = FontWeight.Bold,
         )
     }
 }

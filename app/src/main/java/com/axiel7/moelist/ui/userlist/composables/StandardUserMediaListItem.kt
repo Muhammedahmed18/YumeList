@@ -46,6 +46,7 @@ import com.axiel7.moelist.ui.composables.SkeletonBox
 import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_MEDIUM_HEIGHT
 import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_MEDIUM_WIDTH
 import com.axiel7.moelist.ui.composables.media.MediaPoster
+import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
@@ -56,7 +57,7 @@ import com.axiel7.moelist.ui.theme.ShapePoster
 import com.axiel7.moelist.utils.NumExtensions.toStringPositiveValueOrUnknown
 
 /** Gap between the poster and the info column; the placeholder row mirrors it. */
-private val InfoColumnStartPadding = 14.dp
+private val InfoColumnStartPadding = Spacing16
 
 private const val MetadataSeparator = " · "
 
@@ -299,7 +300,7 @@ fun StandardUserMediaListItemPlaceholder(
                 SkeletonBox(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(18.dp)
+                        .height(20.dp)
                 )
 
                 Spacer(modifier = Modifier.height(Spacing4))
@@ -308,7 +309,7 @@ fun StandardUserMediaListItemPlaceholder(
                 SkeletonBox(
                     modifier = Modifier
                         .fillMaxWidth(0.6f)
-                        .height(18.dp)
+                        .height(20.dp)
                 )
 
                 Spacer(modifier = Modifier.height(Spacing8))
@@ -317,7 +318,7 @@ fun StandardUserMediaListItemPlaceholder(
                 SkeletonBox(
                     modifier = Modifier
                         .width(120.dp)
-                        .height(14.dp)
+                        .height(16.dp)
                 )
 
                 Spacer(modifier = Modifier.weight(1f))

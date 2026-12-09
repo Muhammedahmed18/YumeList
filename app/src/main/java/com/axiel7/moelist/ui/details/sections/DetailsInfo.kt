@@ -45,10 +45,11 @@ import com.axiel7.moelist.utils.DateUtils.parseDateAndLocalize
 import com.axiel7.moelist.ui.theme.IconSizeCompact
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing2
+import com.axiel7.moelist.ui.theme.Spacing8
 
 // Tonal container around an information entry icon
-private val InfoIconCorner = 10.dp
-private val InfoIconPadding = 7.dp
+private val InfoIconCorner = 12.dp
+private val InfoIconPadding = Spacing8
 
 /** One fact in the "More info" grid. */
 private data class InfoEntry(

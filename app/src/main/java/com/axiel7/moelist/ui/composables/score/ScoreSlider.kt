@@ -83,8 +83,8 @@ fun ScoreSlider(
             )
             Text(
                 text = if (score > 0) score.toString() else "-",
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.ExtraBold,
+                style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
         }

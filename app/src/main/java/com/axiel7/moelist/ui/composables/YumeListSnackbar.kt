@@ -64,7 +64,6 @@ import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
-import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.Motion
 import kotlinx.coroutines.delay
 import com.axiel7.moelist.ui.theme.ShapeLargeIncreased
@@ -301,7 +300,7 @@ fun AppSnackbar(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(vertical = Spacing6)
+                    .padding(vertical = Spacing8)
             )
             data.visuals.actionLabel?.let { label ->
                 TextButton(

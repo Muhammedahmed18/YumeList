@@ -114,9 +114,7 @@ import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.SheetPadding
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
-import com.axiel7.moelist.ui.theme.Spacing10
 import com.axiel7.moelist.ui.theme.Spacing8
-import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.Motion
@@ -133,7 +131,7 @@ import java.time.LocalDate
 
 // Poster in the sheet header
 private val HeaderPosterWidth = 64.dp
-private val HeaderPosterHeight = 90.dp
+private val HeaderPosterHeight = 96.dp
 
 /** Loading indicator that replaces the save button's content while saving. */
 private val SavingIndicatorSize = 32.dp
@@ -442,7 +440,7 @@ private fun StatusSection(
                     modifier = Modifier.size(IconSizeMedium),
                 )
                 if (isSelected) {
-                    Spacer(Modifier.size(Spacing6))
+                    Spacer(Modifier.size(Spacing8))
                     val style = MaterialTheme.typography.labelLargeEmphasized
                     Text(
                         text = status.localized(),
@@ -582,7 +580,7 @@ private fun ProgressStepper(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RollingNumberText(
                             targetValue = current,
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -714,12 +712,12 @@ private fun DateTile(
         contentColor = if (isSet) colors.onPrimaryContainer else colors.onSurfaceVariant,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = Spacing12, vertical = Spacing10),
+            modifier = Modifier.padding(horizontal = Spacing12, vertical = Spacing12),
             verticalArrangement = Arrangement.spacedBy(Spacing4)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing6)
+                horizontalArrangement = Arrangement.spacedBy(Spacing8)
             ) {
                 Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(IconSizeSmall))
                 Text(

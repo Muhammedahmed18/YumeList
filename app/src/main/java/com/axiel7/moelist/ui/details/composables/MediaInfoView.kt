@@ -21,7 +21,7 @@ import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Movie
 import com.axiel7.moelist.ui.theme.IconSizeSmall
 import com.axiel7.moelist.ui.theme.Spacing12
-import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.ShapeSmall
@@ -47,7 +47,7 @@ fun MediaInfoView(
                     imageVector = iconVector,
                     contentDescription = null,
                     modifier = Modifier
-                        .padding(Spacing6)
+                        .padding(Spacing8)
                         .size(IconSizeSmall),
                     tint = MaterialTheme.colorScheme.onSecondaryContainer
                 )

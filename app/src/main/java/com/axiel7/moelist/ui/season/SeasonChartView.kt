@@ -115,8 +115,8 @@ import com.axiel7.moelist.ui.theme.IconSizeSmall
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
-import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.Spacing4
+import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.Motion
 import kotlinx.coroutines.launch
@@ -375,6 +375,8 @@ private fun SeasonChartViewContent(
                             icon = Icons.Outlined.EventBusy,
                             title = stringResource(R.string.no_anime_found),
                             description = stringResource(R.string.no_anime_found_desc),
+                            actionLabel = stringResource(R.string.filters),
+                            onAction = { showFilterSheet = true },
                         )
                     }
                     SeasonChartContentKind.GRID -> {
@@ -681,7 +683,7 @@ private fun SeasonChartToolbar(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = FormatLabelMaxWidth)
             )
-            Spacer(Modifier.width(Spacing6))
+            Spacer(Modifier.width(Spacing8))
             Surface(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primary,
@@ -690,7 +692,7 @@ private fun SeasonChartToolbar(
                 Text(
                     text = count.toString(),
                     style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(horizontal = Spacing6, vertical = 1.dp)
+                    modifier = Modifier.padding(horizontal = Spacing8, vertical = Spacing2)
                 )
             }
         }

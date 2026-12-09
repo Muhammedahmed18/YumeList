@@ -429,6 +429,8 @@
     <!-- Search empty -->
     <string name="no_matches_for_query">No matches found</string>
     <string name="try_different_keywords">Try different keywords for \"%1$s\".</string>
+    <string name="search_other_media_type">Search %1$s instead</string>
+    <string name="ranking_empty_desc">Nothing is ranked here right now. Try again in a moment.</string>
 
     <!-- Search history -->
     <string name="recent_searches">Recent searches</string>

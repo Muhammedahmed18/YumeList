@@ -15,12 +15,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
-import com.axiel7.moelist.ui.theme.Spacing10
+import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.ShapeChip
 import com.axiel7.moelist.ui.theme.BadgeIconSize
-import com.axiel7.moelist.ui.theme.BadgeVerticalPadding
 
 /**
  * Metadata tag (format, episodes, season, airing state...). Neutral by default; pass tonal
@@ -38,7 +37,7 @@ fun MetaTag(
         modifier = modifier
             .clip(ShapeChip)
             .background(containerColor)
-            .padding(horizontal = Spacing10, vertical = BadgeVerticalPadding),
+            .padding(horizontal = Spacing12, vertical = Spacing4),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing4),
     ) {
@@ -75,6 +74,6 @@ fun RelationTag(
         modifier = modifier
             .clip(ShapeChip)
             .background(MaterialTheme.colorScheme.primaryContainer)
-            .padding(horizontal = Spacing8, vertical = BadgeVerticalPadding)
+            .padding(horizontal = Spacing8, vertical = Spacing4)
     )
 }

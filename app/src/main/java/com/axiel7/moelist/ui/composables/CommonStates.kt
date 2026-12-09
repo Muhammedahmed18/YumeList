@@ -47,8 +47,7 @@ import com.axiel7.moelist.ui.icons.filled.Warning
 import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
-import com.axiel7.moelist.ui.theme.Spacing10
-import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.Motion
@@ -277,7 +276,7 @@ private fun CompactStateLayout(
     ) {
         StateIconContainer(icon, CompactStateIconContainerSize, CompactStateIconSize)
 
-        Spacer(modifier = Modifier.height(Spacing10))
+        Spacer(modifier = Modifier.height(Spacing12))
 
         Text(
             text = title,
@@ -299,7 +298,7 @@ private fun CompactStateLayout(
         }
 
         if (actionLabel != null && onAction != null) {
-            Spacer(modifier = Modifier.height(Spacing6))
+            Spacer(modifier = Modifier.height(Spacing8))
             TextButton(onClick = onAction) {
                 Text(text = actionLabel)
             }

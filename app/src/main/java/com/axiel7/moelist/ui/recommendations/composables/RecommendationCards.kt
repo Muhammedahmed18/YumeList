@@ -47,8 +47,8 @@ import com.axiel7.moelist.ui.icons.rounded.AutoAwesome
 import com.axiel7.moelist.ui.icons.rounded.Block
 import com.axiel7.moelist.ui.icons.rounded.Close
 import com.axiel7.moelist.ui.theme.Spacing8
-import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.Spacing4
+import com.axiel7.moelist.ui.theme.Spacing2
 import kotlinx.coroutines.launch
 
 private val ReasonIconSize = 12.dp
@@ -148,7 +148,7 @@ fun RecommendationReason(
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier
-                .padding(top = 1.dp)
+                .padding(top = Spacing2)
                 .size(ReasonIconSize),
         )
         Text(
@@ -274,7 +274,7 @@ fun RecommendationListItem(
         onClick = onClick,
         modifier = modifier,
         posterKey = posterKey,
-        contentSpacing = Spacing6,
+        contentSpacing = Spacing8,
         posterOverlay = {
             if (status != null) {
                 PosterStatusBadge(
@@ -316,7 +316,7 @@ fun RecommendationListItem(
         )
         item.reasonPreferredTitle()?.let { RecommendationReason(reason = it) }
         Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing6),
+            horizontalArrangement = Arrangement.spacedBy(Spacing8),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             item.mediaFormat?.let { MetaTag(text = it.localized()) }

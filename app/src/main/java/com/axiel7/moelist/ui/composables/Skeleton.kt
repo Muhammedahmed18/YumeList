@@ -156,8 +156,8 @@ private fun SkeletonBoxPreview() {
                 modifier = Modifier.padding(Spacing16),
                 verticalArrangement = Arrangement.spacedBy(Spacing8),
             ) {
-                SkeletonBox(modifier = Modifier.size(width = 180.dp, height = 18.dp))
-                SkeletonBox(modifier = Modifier.size(width = 120.dp, height = 14.dp))
+                SkeletonBox(modifier = Modifier.size(width = 180.dp, height = 20.dp))
+                SkeletonBox(modifier = Modifier.size(width = 120.dp, height = 16.dp))
                 SkeletonBox(
                     modifier = Modifier
                         .width(72.dp)

@@ -14,7 +14,9 @@ import androidx.compose.ui.text.font.FontWeight
  * - Use a MaterialTheme.typography role as it is by default.
  * - For key text that should stand out, prefer the role's *Emphasized style.
  * - Override fontWeight only where no style fits: SemiBold for headings, Bold for selected
- *   states and action labels, ExtraBold or Black for large standalone numbers.
+ *   states, action labels and large standalone numbers. Don't go heavier than Bold.
+ * - Keep each screen to at most 4 font sizes. Several roles share a size (titleSmall,
+ *   labelLarge and bodyMedium are all 14sp), so count sizes, not roles.
  */
 val SystemTypography = Typography().run {
     copy(

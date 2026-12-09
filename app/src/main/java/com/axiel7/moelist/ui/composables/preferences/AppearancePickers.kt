@@ -77,7 +77,6 @@ import com.axiel7.moelist.ui.theme.IconSizeMedium
 import com.axiel7.moelist.ui.theme.IconSizeSmall
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
-import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.Motion
@@ -85,11 +84,11 @@ import com.axiel7.moelist.ui.theme.colorSchemeFor
 import com.axiel7.moelist.ui.theme.ShapeLarge
 
 // Colour palette swatch
-private val SwatchSize = 46.dp
+private val SwatchSize = 48.dp
 private val SwatchRingWidth = 3.dp
 /** Space between the ring and the swatch colours; grows when selected. */
 private val SwatchInset = 2.dp
-private val SwatchSelectedInset = 5.dp
+private val SwatchSelectedInset = 4.dp
 private val SwatchBadgeSize = 24.dp
 /** Column width of a swatch when they wrap, so the rows line up. */
 private val SwatchCellWidth = 72.dp
@@ -131,7 +130,7 @@ private fun <T> LabeledChoiceGroup(
         onSelect = onSelect,
         modifier = modifier,
         minButtonHeight = if (icon != null) ButtonHeightLarge else MinTouchTarget,
-        contentPadding = PaddingValues(horizontal = Spacing4, vertical = Spacing6),
+        contentPadding = PaddingValues(horizontal = Spacing4, vertical = Spacing8),
     ) { option ->
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (icon != null) {
@@ -340,7 +339,7 @@ private fun PaletteSwatch(
         modifier = modifier
             .clip(ShapeLarge)
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
-            .padding(horizontal = 5.dp, vertical = Spacing4),
+            .padding(horizontal = Spacing4, vertical = Spacing4),
     ) {
         Box(
             modifier = Modifier
@@ -474,7 +473,7 @@ fun TitleLanguagePicker(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = Spacing8, top = Spacing6),
+                        .padding(start = Spacing8, top = Spacing8),
                 )
             }
         }
@@ -519,7 +518,7 @@ fun ListStylePicker(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = Spacing8, top = Spacing6),
+                        .padding(start = Spacing8, top = Spacing8),
                 )
             }
         }

@@ -44,8 +44,7 @@ import com.axiel7.moelist.ui.theme.CardPadding
 import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
-import com.axiel7.moelist.ui.theme.Spacing10
-import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Motion
 import androidx.compose.foundation.shape.CornerSize
@@ -57,10 +56,10 @@ private val ExpandButtonMinHeight = 36.dp
 
 // Filter, information and connected pills
 private val FilterPillMinHeight = 32.dp
-private val FilterPillHorizontalPadding = 14.dp
-private val PillHorizontalPadding = 14.dp
-private val PillVerticalPadding = 7.dp
-private val ConnectedPillMinHeight = 30.dp
+private val FilterPillHorizontalPadding = Spacing16
+private val PillHorizontalPadding = Spacing16
+private val PillVerticalPadding = Spacing8
+private val ConnectedPillMinHeight = 32.dp
 
 /*
  * Small helpers shared by the media details sections.
@@ -117,7 +116,7 @@ internal fun DetailsSectionTitle(
             start = DetailsHorizontalPadding,
             end = DetailsHorizontalPadding,
             top = SectionSpacing,
-            bottom = Spacing10
+            bottom = Spacing12
         ),
     )
 }
@@ -212,9 +211,9 @@ internal fun DetailsFilterPill(
             modifier = Modifier
                 // Minimum, not fixed, so the label doesn't clip at large font sizes
                 .heightIn(min = FilterPillMinHeight)
-                .padding(start = if (selected && selectedIcon != null) Spacing10 else FilterPillHorizontalPadding, end = FilterPillHorizontalPadding),
+                .padding(start = if (selected && selectedIcon != null) Spacing12 else FilterPillHorizontalPadding, end = FilterPillHorizontalPadding),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing6)
+            horizontalArrangement = Arrangement.spacedBy(Spacing8)
         ) {
             if (selected && selectedIcon != null) {
                 Icon(
@@ -269,7 +268,7 @@ internal fun DetailsPill(
         Row(
             modifier = Modifier.padding(horizontal = PillHorizontalPadding, vertical = PillVerticalPadding),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing6)
+            horizontalArrangement = Arrangement.spacedBy(Spacing8)
         ) {
             if (icon != null) {
                 Icon(
@@ -325,8 +324,8 @@ internal fun DetailsConnectedPills(
             ) {
                 Row(
                     modifier = Modifier.padding(
-                        start = if (index == 0) Spacing12 else Spacing10,
-                        end = if (index == last) Spacing12 else Spacing10
+                        start = if (index == 0) Spacing12 else Spacing8,
+                        end = if (index == last) Spacing12 else Spacing8
                     ).heightIn(min = ConnectedPillMinHeight),
                     verticalAlignment = Alignment.CenterVertically
                 ) {

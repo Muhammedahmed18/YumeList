@@ -6,12 +6,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.ui.theme.IconSizeInline
 import com.axiel7.moelist.ui.theme.ShapeChip
+import com.axiel7.moelist.ui.theme.Spacing4
 
-private val StatusBadgePadding = 5.dp
+private val StatusBadgePadding = Spacing4
 
 /**
  * List status over a poster: icon-only chip filled with the status colour.

@@ -88,6 +88,8 @@ private fun NotificationsViewContent(
                 icon = Icons.Rounded.NotificationsOff,
                 title = stringResource(R.string.empty_notifications_title),
                 description = stringResource(R.string.empty_notifications_desc),
+                actionLabel = stringResource(R.string.calendar),
+                onAction = dropUnlessResumed { navActionManager.toCalendar() },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = Spacing48),

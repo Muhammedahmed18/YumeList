@@ -20,7 +20,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.SectionSpacing
-import com.axiel7.moelist.ui.theme.Spacing10
+import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing8
 
@@ -39,7 +39,7 @@ fun SectionHeader(
         start = ScreenPadding,
         end = ScreenPadding,
         top = SectionSpacing,
-        bottom = Spacing10,
+        bottom = Spacing12,
     ),
     maxLines: Int = Int.MAX_VALUE,
     action: (@Composable () -> Unit)? = null,

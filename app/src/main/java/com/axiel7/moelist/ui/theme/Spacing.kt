@@ -12,11 +12,9 @@ val Spacing24 = 24.dp
 val Spacing32 = 32.dp
 val Spacing48 = 48.dp
 
-// Half-steps, off the 4dp grid. For dense content (badges, chips, metadata rows) where
-// snapping to the grid would visibly change the layout. Prefer the grid for new UI.
+// The only step below the 4dp grid: hairline gaps between parts of one connected group
+// (like ConnectedGap) and optical nudges. Use the grid above for all other spacing.
 val Spacing2 = 2.dp
-val Spacing6 = 6.dp
-val Spacing10 = 10.dp
 
 // Semantic aliases — use these when the value has this purpose
 /** Horizontal margin between screen content and the window edge. */

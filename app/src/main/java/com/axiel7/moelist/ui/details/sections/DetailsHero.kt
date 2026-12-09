@@ -41,7 +41,7 @@ import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_BIG_WIDTH
 import com.axiel7.moelist.ui.composables.media.MediaPoster
 import com.axiel7.moelist.ui.details.MediaDetailsUiState
 import com.axiel7.moelist.ui.theme.Spacing16
-import com.axiel7.moelist.ui.theme.Spacing10
+import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing2
@@ -51,7 +51,7 @@ import com.axiel7.moelist.ui.theme.ShapePoster
 private val HeroFactsPlaceholderWidth = 120.dp
 private val HeroCountPlaceholderWidth = 100.dp
 private val HeroCreatorPlaceholderWidth = 80.dp
-private val HeroPillPlaceholderHeight = 30.dp
+private val HeroPillPlaceholderHeight = 32.dp
 private val HeroStatusCardPlaceholderHeight = 40.dp
 
 /**
@@ -222,7 +222,7 @@ private fun AiringStatusCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = Spacing10),
+            modifier = Modifier.padding(horizontal = Spacing16, vertical = Spacing12),
             verticalArrangement = Arrangement.spacedBy(Spacing2)
         ) {
             Row(

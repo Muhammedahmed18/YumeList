@@ -79,9 +79,7 @@ import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.Spacing20
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
-import com.axiel7.moelist.ui.theme.Spacing10
 import com.axiel7.moelist.ui.theme.Spacing8
-import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.Spacing4
 
 /** How many picks are shown as full cards before the "Because you liked" rows. */
@@ -365,7 +363,7 @@ private fun RecommendationsList(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = GridHorizontalPadding, vertical = Spacing6),
+                            .padding(horizontal = GridHorizontalPadding, vertical = Spacing8),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.Top,
                     ) {
@@ -401,12 +399,12 @@ private val GridSpacing = Spacing12
 
 /** Same spacing above and below every section title. */
 private val SectionTitleTop = SectionSpacing
-private val SectionTitleBottom = Spacing10
+private val SectionTitleBottom = Spacing12
 
 // Small poster of the title a recommendation group is based on
-private val SeedPosterWidth = 30.dp
-private val SeedPosterHeight = 45.dp
-private val SeedPosterCorner = 6.dp
+private val SeedPosterWidth = 32.dp
+private val SeedPosterHeight = 48.dp
+private val SeedPosterCorner = 8.dp
 
 @Composable
 private fun ListSectionTitle(text: String) {

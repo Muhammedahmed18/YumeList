@@ -239,7 +239,7 @@ fun UserMediaListWithTabsView(
                                     scope.launch { pagerState.animateScrollToPage(index) }
                                     showStatusSheet = false
                                 }
-                                .padding(horizontal = Spacing16, vertical = 14.dp),
+                                .padding(horizontal = Spacing16, vertical = Spacing12),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(Spacing16),
                         ) {

@@ -33,7 +33,6 @@ import com.axiel7.moelist.ui.composables.SkeletonBox
 import com.axiel7.moelist.ui.composables.score.PosterScoreChip
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing8
-import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.MoeListTheme
@@ -171,7 +170,7 @@ fun MediaItemVerticalPlaceholder(
         repeat(2) { line ->
             SkeletonBox(
                 modifier = Modifier
-                    .padding(start = Spacing4, end = Spacing4, bottom = Spacing6)
+                    .padding(start = Spacing4, end = Spacing4, bottom = Spacing8)
                     .size(width = if (line == 0) 88.dp else 56.dp, height = 12.dp),
                 shape = ShapeExtraSmall,
             )

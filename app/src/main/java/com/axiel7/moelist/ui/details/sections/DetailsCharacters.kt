@@ -35,7 +35,7 @@ import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.ShapePoster
 import com.axiel7.moelist.utils.CHARACTER_URL
 import com.axiel7.moelist.utils.ContextExtensions.openLink
-import com.axiel7.moelist.ui.theme.BadgeVerticalPadding
+import com.axiel7.moelist.ui.theme.Spacing4
 
 /**
  * Characters row (anime only), in a rounded section card. Characters load on demand unless the "load characters"
@@ -121,7 +121,7 @@ private fun CharacterRolePill(
         Text(
             text = role,
             style = MaterialTheme.typography.labelSmallEmphasized,
-            modifier = Modifier.padding(horizontal = Spacing8, vertical = BadgeVerticalPadding)
+            modifier = Modifier.padding(horizontal = Spacing8, vertical = Spacing4)
         )
     }
 }
@@ -145,7 +145,7 @@ private fun CharacterShimmerItem(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(top = Spacing8, end = Spacing8)
-                .size(width = 52.dp, height = 18.dp)
+                .size(width = 52.dp, height = 20.dp)
                 .clip(CircleShape)
                 .defaultPlaceholder(visible = true)
         )

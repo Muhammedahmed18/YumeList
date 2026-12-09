@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.composables.defaultPlaceholder
@@ -40,8 +39,9 @@ import com.axiel7.moelist.utils.StringExtensions.toStringOrNull
 import com.axiel7.moelist.utils.UNKNOWN_CHAR
 import androidx.compose.foundation.shape.CornerSize
 import com.axiel7.moelist.ui.theme.IconSizeEmphasized
-import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
+import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.connectedRowShape
 
 /**
@@ -130,7 +130,7 @@ private fun StatTileView(
             .defaultPlaceholder(visible = isLoading)
             // Read as one item by TalkBack: "Score, 8.61"
             .clearAndSetSemantics { contentDescription = "${tile.label}, ${tile.value}" }
-            .padding(horizontal = Spacing6, vertical = 14.dp),
+            .padding(horizontal = Spacing8, vertical = Spacing16),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing4)
     ) {
@@ -142,8 +142,8 @@ private fun StatTileView(
         )
         Text(
             text = tile.value,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.ExtraBold,
+            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+            fontWeight = FontWeight.Bold,
             maxLines = 1,
             autoSize = TextAutoSize.StepBased(
                 minFontSize = 11.sp,

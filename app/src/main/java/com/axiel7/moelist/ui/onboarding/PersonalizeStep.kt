@@ -89,7 +89,6 @@ import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.theme.Spacing32
 import com.axiel7.moelist.ui.theme.Spacing4
-import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.Spacing8
 
 // ── Step 3: Make it yours ─────────────────────────────────────────────────────
@@ -355,7 +354,7 @@ private fun StartTabSection(
                                     contentDescription = null,
                                     modifier = Modifier.size(IconSizeDefault),
                                 )
-                                Spacer(Modifier.height(Spacing6))
+                                Spacer(Modifier.height(Spacing8))
                                 ChoiceLabel(stringResource(tab.stringRes), selected = selected == tab)
                             }
                         }
@@ -413,7 +412,7 @@ private fun TitleLanguageSection(
                 selected = selected,
                 onSelect = onSelect,
                 minButtonHeight = MinTouchTarget,
-                contentPadding = PaddingValues(horizontal = Spacing4, vertical = Spacing6),
+                contentPadding = PaddingValues(horizontal = Spacing4, vertical = Spacing8),
             ) { language ->
                 Text(
                     text = stringResource(language.stringRes),

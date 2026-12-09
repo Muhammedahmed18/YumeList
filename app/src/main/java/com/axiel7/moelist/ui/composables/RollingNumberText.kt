@@ -38,6 +38,8 @@ fun RollingNumberText(
     }
 
     val targetString = targetValue.toString()
+    // Tabular figures: every digit has the same width, so the number doesn't jitter as it rolls
+    val digitStyle = remember(style) { style.copy(fontFeatureSettings = "tnum") }
 
     // Read once here: AnimatedContent's transitionSpec isn't @Composable.
     // Small element -> fast specs; the slide gets a subtle expressive bounce.
@@ -67,7 +69,7 @@ fun RollingNumberText(
             ) { (animatedDigit, _) ->
                 Text(
                     text = animatedDigit.toString(),
-                    style = style,
+                    style = digitStyle,
                     fontWeight = fontWeight,
                     color = color
                 )

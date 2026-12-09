@@ -39,7 +39,7 @@ import com.axiel7.moelist.utils.ContextExtensions.openLink
 import kotlinx.coroutines.launch
 
 // Page dots under the posters
-private val PageIndicatorHeight = 50.dp
+private val PageIndicatorHeight = 48.dp
 private val PageDotSize = 8.dp
 
 @OptIn(ExperimentalMaterial3Api::class)

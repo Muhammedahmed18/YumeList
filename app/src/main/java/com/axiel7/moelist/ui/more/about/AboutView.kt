@@ -67,9 +67,7 @@ import com.axiel7.moelist.ui.theme.IconSizeDefault
 import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
-import com.axiel7.moelist.ui.theme.Spacing10
 import com.axiel7.moelist.ui.theme.Spacing8
-import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.utils.ContextExtensions.copyToClipBoard
@@ -205,7 +203,7 @@ fun AboutView(
                     style = MaterialTheme.typography.headlineMediumEmphasized,
                     color = colors.onSurface,
                 )
-                Spacer(modifier = Modifier.height(Spacing10))
+                Spacer(modifier = Modifier.height(Spacing12))
                 // Version only: a plain label, not a button
                 Surface(
                     shape = CircleShape,
@@ -215,7 +213,7 @@ fun AboutView(
                     Text(
                         text = "v${BuildConfig.VERSION_NAME}",
                         style = MaterialTheme.typography.labelLargeEmphasized,
-                        modifier = Modifier.padding(horizontal = Spacing16, vertical = Spacing6),
+                        modifier = Modifier.padding(horizontal = Spacing16, vertical = Spacing8),
                     )
                 }
                 Spacer(modifier = Modifier.height(Spacing16))
@@ -332,7 +330,7 @@ fun AboutView(
         Text(
             text = "${stringResource(R.string.about_made_with)} ♥ " +
                 "${stringResource(R.string.about_by_author)} · ${stringResource(R.string.copyright)}",
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier

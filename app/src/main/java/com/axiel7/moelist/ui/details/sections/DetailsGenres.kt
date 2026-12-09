@@ -23,7 +23,7 @@ import com.axiel7.moelist.ui.composables.defaultPlaceholder
 
 private const val GENRE_PLACEHOLDERS = 3
 private val GenrePlaceholderWidth = 80.dp
-private val GenrePlaceholderHeight = 30.dp
+private val GenrePlaceholderHeight = 32.dp
 
 /**
  * Genres as non-interactive, fully rounded pills in a horizontally scrolling row, inside a

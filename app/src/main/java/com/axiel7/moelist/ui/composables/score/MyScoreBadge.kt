@@ -17,11 +17,10 @@ import androidx.compose.ui.semantics.semantics
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Person
-import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.ShapeChip
-import com.axiel7.moelist.ui.theme.BadgeContentSpacing
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.BadgeIconSize
-import com.axiel7.moelist.ui.theme.BadgeVerticalPadding
 
 /**
  * The user's own score. Same pill as [PosterScoreChip] (so the two read as one family), but
@@ -42,9 +41,9 @@ fun MyScoreBadge(
         contentColor = MaterialTheme.colorScheme.onPrimary,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = Spacing6, vertical = BadgeVerticalPadding),
+            modifier = Modifier.padding(horizontal = Spacing8, vertical = Spacing4),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BadgeContentSpacing),
+            horizontalArrangement = Arrangement.spacedBy(Spacing4),
         ) {
             Icon(
                 imageVector = Icons.Rounded.Person,

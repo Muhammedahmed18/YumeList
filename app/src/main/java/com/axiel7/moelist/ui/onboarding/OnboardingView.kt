@@ -111,7 +111,6 @@ import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.theme.Spacing20
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
-import com.axiel7.moelist.ui.theme.Spacing10
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
@@ -404,7 +403,7 @@ private fun LoginStep(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            Spacer(Modifier.width(Spacing10))
+            Spacer(Modifier.width(Spacing12))
             Text(
                 text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineSmallEmphasized,
@@ -446,7 +445,7 @@ private fun LoginStep(
                 text = stringResource(R.string.continue_with_mal),
                 modifier = Modifier.revealOnEnter(3),
             )
-            Spacer(Modifier.height(Spacing10))
+            Spacer(Modifier.height(Spacing12))
             OutlinedButton(
                 // Stays styled normally while loading (a disabled button turns grey and
                 // see-through); taps are just ignored until the login page opens
@@ -499,8 +498,8 @@ private fun CoverCollage(
 ) {
     val columns = 3
     val cardsPerColumn = 6
-    val cardHeight = 210.dp
-    val gap = 14.dp
+    val cardHeight = 208.dp
+    val gap = Spacing16
     val cycle = (cardHeight + gap) * cardsPerColumn
     val cyclePx = with(LocalDensity.current) { cycle.toPx() }
 

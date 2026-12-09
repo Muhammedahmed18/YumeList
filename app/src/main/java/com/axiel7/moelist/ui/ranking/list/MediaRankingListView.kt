@@ -157,6 +157,9 @@ private fun MediaRankingListViewContent(
             EmptyState(
                 icon = Icons.Outlined.Inbox,
                 title = stringResource(R.string.no_results),
+                description = stringResource(R.string.ranking_empty_desc),
+                actionLabel = stringResource(R.string.retry),
+                onAction = { event?.retry() }
             )
         }
         else -> {

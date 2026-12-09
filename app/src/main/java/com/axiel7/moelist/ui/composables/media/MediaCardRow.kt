@@ -35,7 +35,6 @@ import com.axiel7.moelist.ui.theme.ShapeCard
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing4
-import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.Spacing8
 
 /**
@@ -66,7 +65,7 @@ fun MediaCardRow(
         ),
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = ScreenPadding, vertical = Spacing6)
+            .padding(horizontal = ScreenPadding, vertical = Spacing8)
     ) {
         Row(modifier = Modifier.height(MEDIA_POSTER_SMALL_HEIGHT.dp)) {
             Box(

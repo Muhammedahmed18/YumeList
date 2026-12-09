@@ -32,7 +32,6 @@ import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
-import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.ShapeCard
@@ -92,8 +91,8 @@ fun MediaItemRow(
 
         if (tags.isNotEmpty()) {
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(Spacing6),
-                verticalArrangement = Arrangement.spacedBy(Spacing6),
+                horizontalArrangement = Arrangement.spacedBy(Spacing8),
+                verticalArrangement = Arrangement.spacedBy(Spacing8),
                 maxLines = 1,
             ) {
                 tags.forEach { MetaTag(text = it) }
@@ -136,7 +135,7 @@ fun MediaItemRowPlaceholder() {
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = ScreenPadding, vertical = Spacing6)
+            .padding(horizontal = ScreenPadding, vertical = Spacing8)
     ) {
         Row(modifier = Modifier.height(MEDIA_POSTER_SMALL_HEIGHT.dp)) {
             SkeletonBox(
@@ -154,7 +153,7 @@ fun MediaItemRowPlaceholder() {
             ) {
                 Bar(width = 180, height = 16)
                 Bar(width = 120, height = 16)
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing6)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing8)) {
                     repeat(3) { Bar(width = 48, height = 20, chip = true) }
                 }
                 Bar(width = 90, height = 14)

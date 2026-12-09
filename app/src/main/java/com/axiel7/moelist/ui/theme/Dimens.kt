@@ -33,10 +33,8 @@ val MinTouchTarget = 48.dp
 val ButtonHeightLarge = 56.dp
 
 // Badges and metadata chips (over posters and in media rows)
+// Padding and icon-text gap use Spacing4.
 val BadgeIconSize = 12.dp
-val BadgeVerticalPadding = 3.dp
-/** Gap between a badge's icon and its text. */
-val BadgeContentSpacing = 3.dp
 
 // Strokes
 val BorderThin = 1.dp

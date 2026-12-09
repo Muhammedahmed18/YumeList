@@ -51,16 +51,14 @@ import com.axiel7.moelist.ui.theme.OnImage
 import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
-import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.ShapePoster
-import com.axiel7.moelist.ui.theme.BadgeVerticalPadding
 
 /** Height of the Today carousel. */
 val TodayCarouselHeight: Dp = 260.dp
 
 /** Width the carousel aims for its large (focused) item. */
-private val PreferredItemWidth: Dp = 186.dp
+private val PreferredItemWidth: Dp = 184.dp
 
 /**
  * "Today" as an M3 Expressive **multi-browse carousel**: one large poster card in focus,
@@ -194,7 +192,7 @@ private fun CarouselItemScope.TodayCard(
                     .graphicsLayer { alpha = textAlpha() }
             ) {
                 Row(
-                    modifier = Modifier.padding(start = Spacing6, end = Spacing8, top = BadgeVerticalPadding, bottom = BadgeVerticalPadding),
+                    modifier = Modifier.padding(start = Spacing8, end = Spacing8, top = Spacing4, bottom = Spacing4),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Spacing4)
                 ) {

@@ -29,6 +29,7 @@ import com.axiel7.moelist.ui.icons.rounded.DarkMode
 import com.axiel7.moelist.ui.icons.rounded.LightMode
 import com.axiel7.moelist.ui.theme.BorderThin
 import com.axiel7.moelist.ui.theme.ShapeMedium
+import com.axiel7.moelist.ui.theme.Spacing4
 
 /*
  * Theme-mode preview shared by the Appearance settings and the onboarding theme step,
@@ -96,7 +97,7 @@ private fun MiniScreen(
             .fillMaxHeight()
             .background(background)
             .padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing4),
     ) {
         Box(
             modifier = Modifier
@@ -108,14 +109,14 @@ private fun MiniScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth(0.9f)
-                .height(5.dp)
+                .height(4.dp)
                 .clip(CircleShape)
                 .background(content.copy(alpha = 0.25f))
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth(0.6f)
-                .height(5.dp)
+                .height(4.dp)
                 .clip(CircleShape)
                 .background(content.copy(alpha = 0.25f))
         )

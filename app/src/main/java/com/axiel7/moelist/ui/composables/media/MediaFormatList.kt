@@ -43,9 +43,9 @@ import com.axiel7.moelist.ui.icons.rounded.Tv
 import com.axiel7.moelist.ui.icons.rounded.VideoLibrary
 import com.axiel7.moelist.ui.icons.rounded.ViewDay
 import com.axiel7.moelist.ui.theme.Spacing16
-import com.axiel7.moelist.ui.theme.Spacing10
+import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
-import com.axiel7.moelist.ui.theme.BadgeVerticalPadding
+import com.axiel7.moelist.ui.theme.Spacing4
 
 /*
  * Format picker shared by the season chart and the anime / manga lists, so both sheets look
@@ -146,7 +146,7 @@ fun MediaFormatSheetContent(
                         text = context,
                         style = MaterialTheme.typography.labelMediumEmphasized,
                         maxLines = 1,
-                        modifier = Modifier.padding(horizontal = Spacing10, vertical = BadgeVerticalPadding),
+                        modifier = Modifier.padding(horizontal = Spacing12, vertical = Spacing4),
                     )
                 }
             }
@@ -214,7 +214,7 @@ private fun MediaFormatItem(
                 Text(
                     text = count.toString(),
                     style = MaterialTheme.typography.labelMediumEmphasized,
-                    modifier = Modifier.padding(horizontal = Spacing10, vertical = BadgeVerticalPadding),
+                    modifier = Modifier.padding(horizontal = Spacing12, vertical = Spacing4),
                 )
             }
         },

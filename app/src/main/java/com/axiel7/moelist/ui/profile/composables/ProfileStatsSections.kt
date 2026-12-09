@@ -244,7 +244,7 @@ private fun SmallStatusCard(
         modifier = modifier,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = Spacing12),
+            modifier = Modifier.padding(horizontal = Spacing16, vertical = Spacing12),
             verticalArrangement = Arrangement.spacedBy(Spacing2)
         ) {
             Icon(
@@ -286,7 +286,7 @@ private fun StatusCount(
             targetValue = count,
             style = if (large) MaterialTheme.typography.displaySmall
             else MaterialTheme.typography.titleLarge,
-            fontWeight = if (large) FontWeight.Black else FontWeight.Bold,
+            fontWeight = FontWeight.Bold,
             color = if (count == 0) contentColor.copy(alpha = 0.5f) else contentColor,
         )
     }

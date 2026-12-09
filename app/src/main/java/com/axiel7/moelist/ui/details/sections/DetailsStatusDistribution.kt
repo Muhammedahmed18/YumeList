@@ -28,8 +28,8 @@ import com.axiel7.moelist.ui.composables.defaultPlaceholder
 import com.axiel7.moelist.ui.details.MediaDetailsUiState
 import com.axiel7.moelist.utils.NumExtensions.format
 import com.axiel7.moelist.ui.theme.Spacing16
-import com.axiel7.moelist.ui.theme.Spacing10
-import com.axiel7.moelist.ui.theme.Spacing6
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.ShapeExtraSmall
 
 private val DistributionBarHeight = 8.dp
@@ -67,11 +67,11 @@ fun DetailsStatusDistribution(
 
 @Composable
 private fun StatusDistributionShimmerRow() {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing6)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing8)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing10)
+            horizontalArrangement = Arrangement.spacedBy(Spacing12)
         ) {
             Spacer(
                 modifier = Modifier
@@ -82,14 +82,14 @@ private fun StatusDistributionShimmerRow() {
             Spacer(
                 modifier = Modifier
                     .weight(1f)
-                    .height(14.dp)
+                    .height(16.dp)
                     .clip(ShapeExtraSmall)
                     .defaultPlaceholder(visible = true)
             )
             Spacer(
                 modifier = Modifier
                     .width(52.dp)
-                    .height(14.dp)
+                    .height(16.dp)
                     .clip(ShapeExtraSmall)
                     .defaultPlaceholder(visible = true)
             )
@@ -117,7 +117,7 @@ private fun StatusBarRow(
 ) {
     val fraction = if (total > 0) (value / total).toFloat() else 0f
     val percentString = (fraction * 100).format() ?: "0"
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing6)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing8)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -133,7 +133,7 @@ private fun StatusBarRow(
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = Spacing10)
+                    .padding(start = Spacing12)
             )
             Text(
                 text = "$percentString%",

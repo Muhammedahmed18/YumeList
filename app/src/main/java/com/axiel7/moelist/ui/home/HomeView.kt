@@ -604,6 +604,8 @@ private fun HomeViewContent(
                             icon = Icons.Outlined.EventBusy,
                             title = stringResource(R.string.nothing_airing_today),
                             description = stringResource(R.string.nothing_airing_today_desc),
+                            actionLabel = stringResource(R.string.calendar),
+                            onAction = dropUnlessResumed { navActionManager.toCalendar() },
                             compact = true,
                         )
 
@@ -647,6 +649,8 @@ private fun HomeViewContent(
                         icon = Icons.Outlined.EventBusy,
                         title = stringResource(R.string.no_anime_this_season),
                         description = stringResource(R.string.no_anime_this_season_desc),
+                        actionLabel = stringResource(R.string.seasonal_chart),
+                        onAction = dropUnlessResumed { navActionManager.toSeasonChart() },
                         compact = true,
                     )
 
@@ -823,6 +827,8 @@ private fun ForYouSection(
                 icon = Icons.Rounded.AutoAwesome,
                 title = stringResource(R.string.no_recommendations),
                 description = stringResource(R.string.no_recommendations_desc),
+                actionLabel = stringResource(R.string.refresh),
+                onAction = { event?.retryForYou(isLoggedIn) },
                 compact = true,
             )
 

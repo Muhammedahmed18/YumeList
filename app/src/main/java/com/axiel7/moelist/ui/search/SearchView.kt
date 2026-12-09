@@ -42,6 +42,7 @@ import com.axiel7.moelist.data.model.SearchHistory
 import com.axiel7.moelist.data.model.anime.AnimeList
 import com.axiel7.moelist.data.model.manga.MangaList
 import com.axiel7.moelist.data.model.media.BaseMediaList
+import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
 import com.axiel7.moelist.ui.composables.EmptyState
 import com.axiel7.moelist.ui.composables.ErrorState
@@ -284,7 +285,20 @@ fun SearchViewContent(
                     EmptyState(
                         icon = Icons.Outlined.SearchOff,
                         title = stringResource(R.string.no_matches_for_query),
-                        description = stringResource(R.string.try_different_keywords, query)
+                        description = stringResource(R.string.try_different_keywords, query),
+                        actionLabel = stringResource(
+                            R.string.search_other_media_type,
+                            stringResource(
+                                if (uiState.mediaType == MediaType.ANIME) R.string.manga
+                                else R.string.anime
+                            )
+                        ),
+                        onAction = {
+                            event?.onChangeMediaType(
+                                if (uiState.mediaType == MediaType.ANIME) MediaType.MANGA
+                                else MediaType.ANIME
+                            )
+                        }
                     )
                 }
                 uiState.mediaList.isNotEmpty() -> {

@@ -23,7 +23,6 @@ import com.axiel7.moelist.ui.composables.preferences.SettingsSectionHeader
 import com.axiel7.moelist.ui.composables.preferences.ThemeModePicker
 import com.axiel7.moelist.ui.composables.preferences.TitleLanguagePicker
 import com.axiel7.moelist.ui.theme.Spacing8
-import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import org.koin.androidx.compose.koinViewModel
 import com.axiel7.moelist.ui.theme.ShapeLarge
@@ -86,7 +85,7 @@ private fun AppearanceViewContent(
             ColorPalettePicker(
                 selected = uiState.colorPalette,
                 onSelect = { event?.setColorPalette(it) },
-                modifier = Modifier.padding(horizontal = Spacing6, vertical = Spacing6),
+                modifier = Modifier.padding(horizontal = Spacing8, vertical = Spacing8),
             )
         }
 

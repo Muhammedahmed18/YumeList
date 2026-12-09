@@ -97,8 +97,8 @@ import kotlinx.coroutines.launch
 // Grouped-list corner tokens
 private val RowMinHeight = 64.dp
 private val OuterCorner = 24.dp       // top of first row / bottom of last row
-private val InnerCorner = 6.dp        // corners between connected rows
-private val PressedCorner = 14.dp     // squish while pressed
+private val InnerCorner = 4.dp        // corners between connected rows
+private val PressedCorner = 12.dp     // squish while pressed
 private val SelectedCorner = RowMinHeight / 2 // full pill
 
 private const val DismissDelayMillis = 220L

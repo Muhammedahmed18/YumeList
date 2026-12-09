@@ -98,7 +98,6 @@ import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
-import com.axiel7.moelist.ui.theme.Spacing6
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.Motion
@@ -406,7 +405,7 @@ private fun ProfileIdentity(
             Text(
                 text = name ?: "",
                 style = MaterialTheme.typography.headlineSmallEmphasized,
-                fontWeight = FontWeight.Black,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -477,7 +476,7 @@ private fun ProfileInfoRow(
                 Column(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Spacing6)
+                    verticalArrangement = Arrangement.spacedBy(Spacing8)
                 ) {
                     Box(
                         modifier = Modifier
@@ -657,7 +656,7 @@ private fun StatsTypeButtonGroup(
         Spacer(modifier = Modifier.size(Spacing8))
         Text(text = label, fontWeight = FontWeight.Bold, maxLines = 1)
         totals[index]?.let { total ->
-            Spacer(modifier = Modifier.size(Spacing6))
+            Spacer(modifier = Modifier.size(Spacing8))
             Text(
                 text = total.toString(),
                 style = MaterialTheme.typography.labelLarge,
