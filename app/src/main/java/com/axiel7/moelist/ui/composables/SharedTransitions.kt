@@ -6,27 +6,19 @@ import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_BIG_WIDTH
 import kotlin.math.abs
 
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.Box
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Shape
 import com.axiel7.moelist.data.model.media.MediaType
-import com.axiel7.moelist.ui.theme.ElevationPage
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.theme.ShapePoster
 
@@ -42,74 +34,6 @@ import com.axiel7.moelist.ui.theme.ShapePoster
 val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { null }
 
 val LocalNavAnimatedVisibilityScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
-
-/** Which navigation motion is running, set by the NavHost transitions in MainNavigation. */
-enum class NavMotionKind { Push, Pop, Fade }
-
-/**
- * A plain field, not snapshot state, on purpose: it's written from inside the NavHost transition
- * lambdas (during composition). As state, that write invalidated every destination that had
- * already read it and forced an extra recomposition on the first frame of every navigation.
- * It's always written before the destinations evaluate their transition targets in that same
- * pass, so they still read the right value.
- */
-class NavMotionState {
-    var kind: NavMotionKind = NavMotionKind.Push
-}
-
-val LocalNavMotion = compositionLocalOf<NavMotionState?> { null }
-
-/** How dark the page underneath gets during the depth slide. */
-private const val DEPTH_SCRIM_ALPHA = 0.32f
-
-/**
- * Wraps a navigation destination:
- * - makes its animation scope available to shared elements inside it;
- * - draws the "depth slide" dim: the page underneath (the one being covered on push, or
- *   uncovered on back) is darkened, and clears as it comes back. A real black overlay instead of
- *   transparency, so the empty window never shows through and it looks right in light theme;
- * - gives the page a soft edge shadow, only while it's moving.
- */
-@Composable
-fun AnimatedVisibilityScope.ProvideNavAnimatedScope(content: @Composable () -> Unit) {
-    val motion = LocalNavMotion.current
-    val scrimSpec = Motion.effects<Float>()
-    val scrim = transition.animateFloat(
-        transitionSpec = { scrimSpec },
-        label = "depthScrim",
-    ) { state ->
-        when (state) {
-            EnterExitState.Visible -> 0f
-            // Uncovered on back: starts dimmed
-            EnterExitState.PreEnter -> if (motion?.kind == NavMotionKind.Pop) DEPTH_SCRIM_ALPHA else 0f
-            // Covered on push: ends dimmed
-            EnterExitState.PostExit -> if (motion?.kind == NavMotionKind.Push) DEPTH_SCRIM_ALPHA else 0f
-        }
-    }
-    val moving = transition.currentState != transition.targetState
-    // Edge shadow only for the depth slide (push / pop). Tab switches are crossfades: there the
-    // shadow showed through the half-transparent incoming page as dark bands along the sides
-    // (very visible in light theme) and cost two full-screen shadow layers per frame.
-    val showShadow = moving && motion?.kind != NavMotionKind.Fade
-    CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                // Always the same layer; only its elevation changes. Adding / removing a
-                // shadow() modifier rebuilt the page's layer on the first and last frame.
-                .graphicsLayer {
-                    shadowElevation = if (showShadow) ElevationPage.toPx() else 0f
-                }
-                .drawWithContent {
-                    drawContent()
-                    val alpha = scrim.value
-                    if (alpha > 0f) drawRect(color = Color.Black, alpha = alpha)
-                }
-        ) {
-            content()
-        }
-    }
-}
 
 /**
  * Where a poster lives. Part of the shared key, so the same anime shown in two places at once

@@ -19,6 +19,13 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.axiel7.moelist.ui.composables.LocalNavMotion
 import com.axiel7.moelist.ui.composables.NavMotionKind
 import com.axiel7.moelist.ui.composables.NavMotionState
+import com.axiel7.moelist.ui.composables.cardGesturePopEnter
+import com.axiel7.moelist.ui.composables.cardGesturePopExit
+import com.axiel7.moelist.ui.composables.cardPopEnter
+import com.axiel7.moelist.ui.composables.cardPopExit
+import com.axiel7.moelist.ui.composables.cardPushEnter
+import com.axiel7.moelist.ui.composables.cardPushExit
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
@@ -31,7 +38,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -92,9 +98,7 @@ fun MainNavigation(
     onAccountClick: () -> Unit = {},
 ) {
     // NavHost transition lambdas aren't @Composable, so read the theme's motion specs here.
-    // Screen slides use the *effects* spring (no overshoot) so full-screen pages never bounce
-    // past the screen edge; the expressive bounce is kept for components.
-    val screenSlide = Motion.effects<IntOffset>()
+    // These are for the crossfades; the card motion has its own timing (see NavMotion.kt).
     val screenFade = Motion.effects<Float>()
     val tabFade = Motion.fastEffects<Float>()
     val navMotion = remember { NavMotionState() }
@@ -129,38 +133,50 @@ fun MainNavigation(
                 // Home is always the base of the stack, so back always ends on Home and only Home
                 // closes the app. The last used tab is opened on top of it (see below).
                 startDestination = BottomDestination.Home.route,
-                modifier = modifier,
-                // One "depth slide" for every screen: the new page slides in over the old one, which
-                // drifts a quarter width under a dim (drawn by ProvideNavAnimatedScope). Back is a
-                // crossfade (also scrubbed by predictive back) where the screen underneath stays
-                // opaque. Switching tabs (and the full-screen poster viewer) is a crossfade too.
+                // A page sliding out must not draw over the navigation rail
+                modifier = modifier.clipToBounds(),
+                // Stacked cards for every screen (see NavMotion.kt). Switching tabs and the
+                // full-screen poster viewer crossfade instead, in both directions; on back the
+                // screen underneath stays opaque.
                 enterTransition = {
                     if (isFadeTransition()) {
                         navMotion.kind = NavMotionKind.Fade
                         fadeIn(animationSpec = tabFade)
                     } else {
                         navMotion.kind = NavMotionKind.Push
-                        slideIntoContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                            animationSpec = screenSlide,
-                        )
+                        cardPushEnter()
                     }
                 },
                 exitTransition = {
                     if (isFadeTransition()) ExitTransition.KeepUntilTransitionsFinished
-                    else slideOutOfContainer(
-                        towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                        animationSpec = screenSlide,
-                        targetOffset = { fullWidth -> fullWidth / 4 },
-                    )
+                    else cardPushExit()
                 },
-                // Back (button or predictive-back swipe) is always a crossfade: the leaving page
-                // fades out over the one underneath, which stays opaque.
                 popEnterTransition = {
-                    navMotion.kind = NavMotionKind.Fade
-                    EnterTransition.None
+                    if (isFadeTransition()) {
+                        navMotion.kind = NavMotionKind.Fade
+                        EnterTransition.None
+                    } else {
+                        navMotion.kind = NavMotionKind.Pop
+                        cardPopEnter()
+                    }
                 },
-                popExitTransition = { fadeOut(animationSpec = screenFade) },
+                popExitTransition = {
+                    if (isFadeTransition()) fadeOut(animationSpec = screenFade)
+                    else cardPopExit()
+                },
+                predictivePopEnterTransition = {
+                    if (isFadeTransition()) {
+                        navMotion.kind = NavMotionKind.Fade
+                        EnterTransition.None
+                    } else {
+                        navMotion.kind = NavMotionKind.Pop
+                        cardGesturePopEnter()
+                    }
+                },
+                predictivePopExitTransition = { swipeEdge ->
+                    if (isFadeTransition()) fadeOut(animationSpec = screenFade)
+                    else cardGesturePopExit(swipeEdge)
+                },
             ) {
                 composable<Route.Tab.Home> {
                     ProvideNavAnimatedScope {
@@ -394,7 +410,7 @@ fun MainNavigation(
     }//:NavHost
 }
 
-/** Tab switches and the full-screen poster viewer crossfade; everything else uses the depth slide. */
+/** Tab switches and the full-screen poster viewer crossfade; everything else stacks like cards. */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.isFadeTransition(): Boolean {
     val from = initialState.destination
     val to = targetState.destination
