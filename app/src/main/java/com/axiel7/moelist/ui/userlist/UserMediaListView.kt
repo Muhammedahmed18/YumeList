@@ -56,6 +56,7 @@ import com.axiel7.moelist.ui.icons.outlined.CloudOff
 import com.axiel7.moelist.ui.icons.outlined.Inbox
 import com.axiel7.moelist.ui.icons.outlined.PauseCircle
 import com.axiel7.moelist.ui.icons.outlined.PlayCircle
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.userlist.composables.SetScoreDialog
@@ -198,7 +199,8 @@ fun UserMediaListView(
                     modifier = Modifier.padding(contentPadding),
                     icon = Icons.Outlined.CloudOff,
                     message = uiState.message,
-                    onAction = { event?.refreshList() }
+                    onAction = { event?.refreshList() },
+                    scrollable = true,
                 )
 
                 2 -> {
@@ -209,7 +211,8 @@ fun UserMediaListView(
                         title = stringResource(empty.titleRes),
                         description = stringResource(empty.descRes),
                         actionLabel = stringResource(R.string.refresh),
-                        onAction = { event?.refreshList() }
+                        onAction = { event?.refreshList() },
+                        scrollable = true,
                     )
                 }
 
@@ -258,9 +261,10 @@ fun UserMediaListView(
                             modifier = Modifier
                                 .fillMaxWidth(),
                             contentPadding = PaddingValues(
-                                start = contentPadding.calculateStartPadding(layoutDirection),
+                                // + the cards' own margin, to line up with the controls above
+                                start = contentPadding.calculateStartPadding(layoutDirection) + Spacing4,
                                 top = contentPadding.calculateTopPadding(),
-                                end = contentPadding.calculateEndPadding(layoutDirection),
+                                end = contentPadding.calculateEndPadding(layoutDirection) + Spacing4,
                                 bottom = contentPadding.calculateBottomPadding() + Spacing8
                             ),
                             verticalArrangement = Arrangement.spacedBy(Spacing8),
@@ -290,7 +294,8 @@ fun UserMediaListView(
                     title = stringResource(R.string.empty_format_title),
                     description = stringResource(R.string.empty_format_desc),
                     actionLabel = stringResource(R.string.show_all),
-                    onAction = { event?.onChangeFormat(null) }
+                    onAction = { event?.onChangeFormat(null) },
+                    scrollable = true,
                 )
 
                 else -> LoadingPlaceholder(isCompactScreen, contentPadding)
@@ -342,7 +347,12 @@ fun LoadingPlaceholder(
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = MediaGridMinCellWidth),
             modifier = modifier,
-            contentPadding = padding,
+            contentPadding = PaddingValues(
+                start = padding.calculateStartPadding(layoutDirection) + Spacing4,
+                top = padding.calculateTopPadding(),
+                end = padding.calculateEndPadding(layoutDirection) + Spacing4,
+                bottom = padding.calculateBottomPadding()
+            ),
             verticalArrangement = Arrangement.spacedBy(Spacing8),
             userScrollEnabled = false
         ) {

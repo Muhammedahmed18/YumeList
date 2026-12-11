@@ -23,9 +23,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -156,6 +158,8 @@ fun MediaListSortContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            // Landscape and large fonts: the options can be taller than the sheet
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = Spacing16)
             .padding(bottom = Spacing32)
     ) {

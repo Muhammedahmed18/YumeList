@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
@@ -13,6 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.ui.base.TabRowItem
 import kotlinx.coroutines.launch
@@ -44,7 +48,8 @@ fun StatusTabRow(
 
     LazyRow(
         state = rowState,
-        modifier = modifier,
+        // A single-choice group for screen readers
+        modifier = modifier.selectableGroup(),
         contentPadding = PaddingValues(horizontal = ScreenPadding),
         horizontalArrangement = Arrangement.spacedBy(Spacing8),
     ) {
@@ -55,6 +60,7 @@ fun StatusTabRow(
             val selected = index == pagerState.currentPage
             ToggleButton(
                 checked = selected,
+                modifier = Modifier.semantics { role = Role.RadioButton },
                 onCheckedChange = {
                     // Tapping the selected status again does nothing
                     if (!selected) {

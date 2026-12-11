@@ -209,7 +209,7 @@ fun MainNavigation(
                                 mediaType = MediaType.ANIME,
                                 isCompactScreen = isCompactScreen,
                                 navActionManager = navActionManager,
-                                padding = padding,
+                                padding = padding.forListTab(isCompactScreen, barOnAllScreens),
                                 useListTabs = useListTabs,
                                 onSortClickTrigger = onSortClickTrigger
                             )
@@ -232,7 +232,7 @@ fun MainNavigation(
                                 mediaType = MediaType.MANGA,
                                 isCompactScreen = isCompactScreen,
                                 navActionManager = navActionManager,
-                                padding = padding,
+                                padding = padding.forListTab(isCompactScreen, barOnAllScreens),
                                 useListTabs = useListTabs,
                                 onSortClickTrigger = onSortClickTrigger
                             )
@@ -366,8 +366,10 @@ fun MainNavigation(
                             mediaType = args.mediaType,
                             isCompactScreen = isCompactScreen,
                             navActionManager = navActionManager,
-                            padding = if (barOnAllScreens) padding else padding.withBottom(
-                                WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                            // With a pinned bar the NavHost is already padded above it
+                            padding = padding.withBottom(
+                                if (barOnAllScreens) 0.dp
+                                else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                             ),
                             useListTabs = useListTabs,
                             onSortClickTrigger = onSortClickTrigger,
@@ -421,6 +423,23 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.isFadeTransition()
 private fun NavDestination.isTab(): Boolean =
     hasRoute<Route.Tab.Home>() || hasRoute<Route.Tab.Anime>() ||
         hasRoute<Route.Tab.Manga>()
+
+/**
+ * Bottom space of the Anime / Manga tabs: none when the pinned bar already pads the NavHost,
+ * the system navigation bar beside the tablet rail (nothing else applies it there), and the
+ * bottom bar's height otherwise.
+ */
+@Composable
+private fun PaddingValues.forListTab(
+    isCompactScreen: Boolean,
+    barOnAllScreens: Boolean,
+): PaddingValues = withBottom(
+    when {
+        barOnAllScreens -> 0.dp
+        !isCompactScreen -> WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        else -> calculateBottomPadding()
+    }
+)
 
 @Composable
 private fun PaddingValues.withBottom(bottom: Dp): PaddingValues {

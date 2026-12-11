@@ -154,6 +154,7 @@ fun StandardUserMediaListItem(
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             onLongClick()
         },
+        onLongClickLabel = stringResource(R.string.edit),
     ) {
         Row(
             modifier = Modifier

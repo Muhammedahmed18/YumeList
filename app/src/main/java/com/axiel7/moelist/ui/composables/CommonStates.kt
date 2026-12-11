@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -99,6 +101,9 @@ fun EmptyState(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     compact: Boolean = false,
+    // Lets the full layout scroll, so pull to refresh works on it. Only for parents with a
+    // bounded height that don't already scroll
+    scrollable: Boolean = false,
 ) {
     StateMessage(
         modifier = modifier,
@@ -114,6 +119,7 @@ fun EmptyState(
         actionLabel = actionLabel,
         onAction = onAction,
         compact = compact,
+        scrollable = scrollable,
     )
 }
 
@@ -127,6 +133,7 @@ fun ErrorState(
     actionLabel: String = stringResource(R.string.retry),
     onAction: () -> Unit,
     compact: Boolean = false,
+    scrollable: Boolean = false,
 ) {
     StateMessage(
         modifier = modifier,
@@ -142,6 +149,7 @@ fun ErrorState(
         actionLabel = actionLabel,
         onAction = onAction,
         compact = compact,
+        scrollable = scrollable,
     )
 }
 
@@ -163,6 +171,7 @@ private fun StateMessage(
     actionLabel: String?,
     onAction: (() -> Unit)?,
     compact: Boolean,
+    scrollable: Boolean,
 ) {
     val isPreview = LocalInspectionMode.current
     var visible by remember { mutableStateOf(isPreview) }
@@ -180,7 +189,9 @@ private fun StateMessage(
         if (compact) {
             CompactStateLayout(modifier, icon, title, description, actionLabel, onAction)
         } else {
-            FullStateLayout(modifier, icon, title, description, actionLabel, onAction)
+            FullStateLayout(
+                modifier, icon, title, description, actionLabel, onAction, scrollable
+            )
         }
     }
 }
@@ -215,10 +226,14 @@ private fun FullStateLayout(
     description: String?,
     actionLabel: String?,
     onAction: (() -> Unit)?,
+    scrollable: Boolean,
 ) {
     Column(
         modifier = modifier
             .fillMaxSize()
+            // fillMaxSize's minimum height still reaches the weighted spacers, so the
+            // content stays centred and only scrolls when it doesn't fit
+            .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
             .padding(Spacing24),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

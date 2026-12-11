@@ -7,57 +7,39 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
-import com.axiel7.moelist.ui.icons.Icons
-import com.axiel7.moelist.ui.icons.rounded.Add
-import com.axiel7.moelist.ui.icons.rounded.Star
 import com.axiel7.moelist.ui.theme.ConnectedOuterCorner
 import com.axiel7.moelist.ui.theme.ConnectedInnerCorner
-import com.axiel7.moelist.ui.theme.IconSizeMedium
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Motion
-import com.axiel7.moelist.ui.theme.ShapeSmall
 
 /*
- * Building blocks shared by the four user list styles (standard, compact, minimal, grid).
+ * Building blocks of the user list rows.
  */
 
 // ---------------------------------------------------------------------------------------------
@@ -67,7 +49,6 @@ import com.axiel7.moelist.ui.theme.ShapeSmall
 /** Horizontal margin of the list items from the screen edge. */
 val ListSegmentHorizontalPadding: Dp = Spacing12
 
-private val PlusOneIconButtonSize = 36.dp
 private val PlusOneButtonMinWidth = 72.dp
 
 /** Also reserved by list rows that have no +1 button, so every card keeps the same height. */
@@ -85,6 +66,7 @@ internal val PlusOneButtonHeight = 36.dp
  * Use `index = 0, count = 1` for a standalone, fully rounded card (e.g. the tablet grid).
  *
  * @param onClick null makes the row non-interactive (used by the loading placeholders)
+ * @param onLongClickLabel what long-pressing does, read by screen readers
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -95,6 +77,7 @@ fun ListSegment(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
     content: @Composable () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -135,6 +118,7 @@ fun ListSegment(
                         indication = ripple(),
                         onClick = onClick,
                         onLongClick = onLongClick,
+                        onLongClickLabel = onLongClickLabel,
                     )
                 } else Modifier
             )
@@ -178,35 +162,10 @@ fun ListProgressBar(
 }
 
 // ---------------------------------------------------------------------------------------------
-// +1 buttons
+// +1 button
 // ---------------------------------------------------------------------------------------------
 
-/**
- * Round +1 icon button for the compact, minimal and grid styles. On press it morphs from a
- * circle into a rounded square and springs back (M3 Expressive pressed shape).
- */
-@Composable
-fun PlusOneIconButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    FilledIconButton(
-        onClick = onClick,
-        shapes = IconButtonShapes(
-            shape = IconButtonDefaults.smallRoundShape,
-            pressedShape = IconButtonDefaults.smallPressedShape,
-        ),
-        modifier = modifier.size(PlusOneIconButtonSize),
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.Add,
-            contentDescription = stringResource(R.string.plus_one),
-            modifier = Modifier.size(IconSizeMedium)
-        )
-    }
-}
-
-/** "+1" pill button for the standard style, with the same pressed shape morph. */
+/** "+1" pill button. Morphs to a rounded square while pressed (M3 Expressive pressed shape). */
 @Composable
 fun PlusOneButton(
     onClick: () -> Unit,
@@ -215,8 +174,9 @@ fun PlusOneButton(
     Button(
         onClick = onClick,
         shapes = ButtonDefaults.shapes(),
+        // A minimum, not a fixed height, so large fonts aren't clipped
         modifier = modifier
-            .height(PlusOneButtonHeight)
+            .heightIn(min = PlusOneButtonHeight)
             .widthIn(min = PlusOneButtonMinWidth),
         contentPadding = PaddingValues(horizontal = Spacing16),
     ) {
