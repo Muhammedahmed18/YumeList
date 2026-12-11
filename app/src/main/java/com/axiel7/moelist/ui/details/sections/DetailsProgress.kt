@@ -1,37 +1,34 @@
 package com.axiel7.moelist.ui.details.sections
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.anime.AnimeDetails
 import com.axiel7.moelist.data.model.manga.MangaDetails
 import com.axiel7.moelist.data.model.manga.MyMangaListStatus
 import com.axiel7.moelist.ui.composables.score.MyScoreBadge
 import com.axiel7.moelist.ui.details.MediaDetailsUiState
-import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.ShapeSmall
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.userlist.composables.ListProgressBar
 
 /**
- * The user's own progress and score, shown only for titles on their list. Anime counts
- * episodes; manga counts chapters (or volumes, when that is what the user tracks), with the
- * volumes on a second line. Tapping it opens the edit sheet.
+ * The user's progress bar, with the count and their score under it. Shown only for titles on
+ * their list. Anime counts episodes; manga counts chapters (or volumes, when that is what the
+ * user tracks), with the volumes on a second line. Tapping it opens the edit sheet.
  */
 @Composable
 fun DetailsProgress(
@@ -78,47 +75,39 @@ fun DetailsProgress(
             )
         }
 
-    val editLabel = stringResource(R.string.edit)
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(DetailsCardCorner),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = DetailsHorizontalPadding)
-            // Names the tap for screen readers ("double tap to edit")
-            .semantics {
-                role = Role.Button
-                onClick(label = editLabel, action = null)
-            }
+            .clip(ShapeSmall)
+            .clickable(
+                onClickLabel = stringResource(R.string.edit),
+                role = Role.Button,
+                onClick = { if (!uiState.isUpdatingStatus) onClick() }
+            ),
+        verticalArrangement = Arrangement.spacedBy(Spacing4)
     ) {
-        Column(
-            modifier = Modifier.padding(DetailsCardPadding),
-            verticalArrangement = Arrangement.spacedBy(Spacing8)
+        // No bar without a known total: there is nothing to measure against
+        if (total > 0) {
+            ListProgressBar(progress = progress.toFloat() / total)
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing8)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing16)
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = progressText,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+                if (volumesText != null) {
                     Text(
-                        text = progressText,
-                        style = MaterialTheme.typography.titleSmallEmphasized,
+                        text = volumesText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (volumesText != null) {
-                        Text(
-                            text = volumesText,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
-                MyScoreBadge(score = entry.score)
             }
-            // No bar without a known total: there is nothing to measure against
-            if (total > 0) {
-                ListProgressBar(progress = progress.toFloat() / total)
-            }
+            MyScoreBadge(score = entry.score)
         }
     }
 }

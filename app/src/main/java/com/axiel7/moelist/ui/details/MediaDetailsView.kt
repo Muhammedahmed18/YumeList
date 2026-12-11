@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -50,7 +51,6 @@ import com.axiel7.moelist.ui.details.sections.DetailsCharacters
 import com.axiel7.moelist.ui.details.sections.DetailsGenres
 import com.axiel7.moelist.ui.details.sections.DetailsHero
 import com.axiel7.moelist.ui.details.sections.DetailsInfo
-import com.axiel7.moelist.ui.details.sections.DetailsProgress
 import com.axiel7.moelist.ui.details.sections.DetailsRelated
 import com.axiel7.moelist.ui.details.sections.DetailsRecommendations
 import com.axiel7.moelist.ui.details.sections.DetailsStatTiles
@@ -59,7 +59,6 @@ import com.axiel7.moelist.ui.details.sections.DetailsSynopsis
 import com.axiel7.moelist.ui.details.sections.DetailsThemes
 import com.axiel7.moelist.ui.details.sections.ThemesSheet
 import com.axiel7.moelist.ui.editmedia.EditMediaSheet
-import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.utils.ContextExtensions.openLink
@@ -120,11 +119,7 @@ private fun MediaDetailsContent(
     val bottomBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     // Edit sheet
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
-    var showSheet by remember { mutableStateOf(false) }
-    fun hideSheet() {
-        scope.launch { sheetState.hide() }.invokeOnCompletion { showSheet = false }
-    }
+    var showSheet by rememberSaveable { mutableStateOf(false) }
 
     // Theme sheets (kept here, not in the section, so they survive the section scrolling away)
     var showThemesSheet by remember { mutableStateOf(false) }
@@ -156,15 +151,13 @@ private fun MediaDetailsContent(
 
     if (showSheet && uiState.mediaInfo != null) {
         EditMediaSheet(
-            sheetState = sheetState,
             mediaInfo = uiState.mediaInfo!!,
             myListStatus = uiState.myListStatus,
-            bottomPadding = bottomBarPadding,
             onEdited = { status, removed ->
-                hideSheet()
+                showSheet = false
                 event?.onChangedMyListStatus(status, removed)
             },
-            onDismissed = { hideSheet() }
+            onDismissed = { showSheet = false }
         )
     }
 
@@ -345,16 +338,6 @@ private fun MediaDetailsContent(
                                 requireLogin { event?.setListStatus(status) }
                             },
                         )
-                    }
-
-                    if (uiState.myListStatus != null) {
-                        item(key = "progress", contentType = "progress") {
-                            DetailsProgress(
-                                uiState = uiState,
-                                onClick = openEditSheet,
-                                modifier = Modifier.padding(bottom = Spacing12),
-                            )
-                        }
                     }
 
                     item(key = "stats", contentType = "stats") {

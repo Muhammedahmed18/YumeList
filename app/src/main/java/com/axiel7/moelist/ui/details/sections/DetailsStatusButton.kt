@@ -69,7 +69,10 @@ fun DetailsStatusButton(
     modifier: Modifier = Modifier,
     isUpdating: Boolean = false,
     pendingStatus: ListStatus? = null,
+    // false = only as wide as its label (inside the progress card)
+    fillWidth: Boolean = true,
 ) {
+    val widthModifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier
     var menuOpen by remember { mutableStateOf(false) }
     // While saving, show the status being saved so the change is visible straight away
     val shownStatus = if (isUpdating) pendingStatus else currentStatus
@@ -82,14 +85,12 @@ fun DetailsStatusButton(
 
     Box(modifier = modifier) {
         SplitButtonLayout(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = widthModifier,
             leadingButton = {
                 SplitButtonDefaults.LeadingButton(
                     // Taps are ignored while saving (kept enabled so the new status isn't greyed out)
                     onClick = { if (!isUpdating) onEditClick() },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = StatusButtonHeight),
+                    modifier = widthModifier.heightIn(min = StatusButtonHeight),
                     shapes = SplitButtonDefaults.leadingButtonShapesFor(StatusButtonHeight),
                     colors = colors,
                     contentPadding = SplitButtonDefaults.leadingButtonContentPaddingFor(StatusButtonHeight),
@@ -111,7 +112,8 @@ fun DetailsStatusButton(
                     Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
                     Text(
                         text = shownStatus?.localized() ?: stringResource(R.string.add),
-                        maxLines = 1,
+                        // Wraps beside the poster, where "Plan to Watch" doesn't fit on one line
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }

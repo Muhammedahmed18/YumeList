@@ -57,8 +57,8 @@ private val HeroStatusCardPlaceholderHeight = 40.dp
 /**
  * Header of the details screen, drawn over [DetailsBackdrop]: the poster (the landing spot of
  * the shared poster transition) and, next to it, quick facts, studios / authors and the airing
- * status, with the list-status split button full width below. The title lives in the top app
- * bar, which collapses into it.
+ * status, followed by the list-status split button and the user's progress. The title lives in
+ * the top app bar, which collapses into it.
  */
 @Composable
 fun DetailsHero(
@@ -178,23 +178,24 @@ fun DetailsHero(
                         } else null
                     )
                 }
-            }
-        }
 
-        // Full width, below the poster, so long status names fit on narrow screens
-        if (details == null) {
-            HeroPlaceholder(height = MinTouchTarget)
-        } else {
-            DetailsStatusButton(
-                currentStatus = uiState.myListStatus?.status,
-                statuses = if (uiState.isAnime) ListStatus.listStatusAnimeValues
-                else ListStatus.listStatusMangaValues,
-                onEditClick = onEditClick,
-                onStatusSelected = onStatusSelected,
-                modifier = Modifier.fillMaxWidth(),
-                isUpdating = uiState.isUpdatingStatus,
-                pendingStatus = uiState.pendingStatus,
-            )
+                if (details == null) {
+                    // Where the list button will be
+                    HeroPlaceholder(height = MinTouchTarget)
+                } else {
+                    DetailsStatusButton(
+                        currentStatus = uiState.myListStatus?.status,
+                        statuses = if (uiState.isAnime) ListStatus.listStatusAnimeValues
+                        else ListStatus.listStatusMangaValues,
+                        onEditClick = onEditClick,
+                        onStatusSelected = onStatusSelected,
+                        modifier = Modifier.fillMaxWidth(),
+                        isUpdating = uiState.isUpdatingStatus,
+                        pendingStatus = uiState.pendingStatus,
+                    )
+                    DetailsProgress(uiState = uiState, onClick = onEditClick)
+                }
+            }
         }
     }
 }
