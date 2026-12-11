@@ -1,14 +1,10 @@
 package com.axiel7.moelist.ui.editmedia
 
 import androidx.activity.compose.BackHandler
-import androidx.annotation.PluralsRes
-import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,25 +15,21 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -46,44 +38,40 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -93,37 +81,38 @@ import com.axiel7.moelist.data.model.media.BaseMyListStatus
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.model.media.ListStatus.Companion.listStatusValues
 import com.axiel7.moelist.data.model.media.MediaType
+import com.axiel7.moelist.ui.composables.ConfirmationDialog
 import com.axiel7.moelist.ui.composables.connectedButtonShapes
-import com.axiel7.moelist.ui.composables.RollingNumberText
 import com.axiel7.moelist.ui.composables.media.MediaPoster
 import com.axiel7.moelist.ui.composables.score.ScoreSlider
 import com.axiel7.moelist.ui.editmedia.composables.DeleteMediaEntryDialog
 import com.axiel7.moelist.ui.editmedia.composables.EditMediaDatePicker
+import com.axiel7.moelist.ui.editmedia.composables.ProgressStepper
+import com.axiel7.moelist.ui.editmedia.composables.ProgressUnit
+import com.axiel7.moelist.ui.editmedia.composables.SectionCard
 import com.axiel7.moelist.ui.icons.Icons
-import com.axiel7.moelist.ui.icons.rounded.Add
 import com.axiel7.moelist.ui.icons.rounded.CalendarToday
 import com.axiel7.moelist.ui.icons.rounded.Check
+import com.axiel7.moelist.ui.icons.rounded.Close
 import com.axiel7.moelist.ui.icons.rounded.Delete
 import com.axiel7.moelist.ui.icons.rounded.EventAvailable
-import com.axiel7.moelist.ui.icons.rounded.Remove
+import com.axiel7.moelist.ui.icons.rounded.Refresh
 import com.axiel7.moelist.ui.theme.ButtonHeightLarge
 import com.axiel7.moelist.ui.theme.IconSizeMedium
 import com.axiel7.moelist.ui.theme.IconSizeSmall
 import com.axiel7.moelist.ui.theme.MinTouchTarget
-import com.axiel7.moelist.ui.theme.SheetPadding
-import com.axiel7.moelist.ui.theme.Spacing16
-import com.axiel7.moelist.ui.theme.Spacing12
-import com.axiel7.moelist.ui.theme.Spacing8
-import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.Motion
-import com.axiel7.moelist.ui.theme.ShapeExtraLarge
 import com.axiel7.moelist.ui.theme.ShapeMedium
-import com.axiel7.moelist.ui.userlist.composables.ListProgressBar
+import com.axiel7.moelist.ui.theme.SheetPadding
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing4
+import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.utils.DateUtils
 import com.axiel7.moelist.utils.DateUtils.toEpochMillis
 import com.axiel7.moelist.utils.DateUtils.toLocalized
-import com.axiel7.moelist.utils.NumExtensions.toStringPositiveValueOrUnknown
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 import java.time.LocalDate
@@ -141,29 +130,32 @@ private const val SelectedStatusWeight = 2.6f
 /**
  * Edit / add a list entry.
  *
- * @param bottomPadding kept for API compatibility; the sheet now handles the navigation bar
- * and keyboard insets itself (ModalBottomSheet's window insets), so callers don't need it.
+ * The sheet owns its state: it opens fully expanded, asks before throwing edits away and can't
+ * be closed while a save or delete is running. [onEdited] and [onDismissed] are called once it
+ * has finished hiding.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditMediaSheet(
-    sheetState: SheetState,
     mediaInfo: BaseMediaNode,
     myListStatus: BaseMyListStatus?,
-    @Suppress("UNUSED_PARAMETER") bottomPadding: Dp = 0.dp,
     onEdited: (BaseMyListStatus?, removed: Boolean) -> Unit,
     onDismissed: () -> Unit
 ) {
     val viewModel: EditMediaViewModel = koinViewModel { parametersOf(mediaInfo.mediaType) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var hasStarted by rememberSaveable(mediaInfo.id) { mutableStateOf(false) }
 
     // The ViewModel is shared by every entry opened on this screen, so start from a clean state
     // each time: an entry that isn't in the list yet (myListStatus == null) used to inherit the
     // previous entry's status, score and dates.
     // Keyed on the title only: saving changes myListStatus (and so does undoing a failed save),
-    // which must not reset the open sheet
+    // which must not reset the open sheet. Nor may recreating the activity (theme, font size or
+    // language change), which would drop the edits
     LaunchedEffect(mediaInfo.id) {
-        viewModel.startEditing(mediaInfo, myListStatus)
+        if (!hasStarted || viewModel.uiState.value.mediaInfo?.id != mediaInfo.id) {
+            viewModel.startEditing(mediaInfo, myListStatus)
+            hasStarted = true
+        }
     }
     LaunchedEffect(mediaInfo.id, myListStatus) {
         if (myListStatus != null) viewModel.onEntryAvailable(mediaInfo.id, myListStatus)
@@ -172,7 +164,6 @@ fun EditMediaSheet(
     EditMediaSheetContent(
         uiState = uiState,
         event = viewModel,
-        sheetState = sheetState,
         onEdited = onEdited,
         onDismissed = onDismissed,
     )
@@ -183,60 +174,59 @@ fun EditMediaSheet(
  * full height); the cards scroll if the screen is short, and the Delete / Save row stays pinned
  * at the bottom.
  */
-@OptIn(
-    ExperimentalMaterial3Api::class,
-    ExperimentalMaterial3ExpressiveApi::class,
-    androidx.compose.foundation.layout.ExperimentalLayoutApi::class
-)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EditMediaSheetContent(
     uiState: EditMediaUiState,
     event: EditMediaEvent?,
-    sheetState: SheetState,
     onEdited: (BaseMyListStatus?, removed: Boolean) -> Unit,
     onDismissed: () -> Unit
 ) {
     val datePickerState = rememberDatePickerState()
-    val isKeyboardVisible = WindowInsets.isImeVisible
-    val keyboardController = LocalSoftwareKeyboardController.current
+    val scope = rememberCoroutineScope()
 
-    if (uiState.openStartDatePicker || uiState.openFinishDatePicker) {
-        val clearDate: (() -> Unit)? = when {
-            uiState.openStartDatePicker && uiState.startDate != null ->
-                { { event?.onChangeStartDate(null) } }
-            uiState.openFinishDatePicker && uiState.finishDate != null ->
-                { { event?.onChangeFinishDate(null) } }
-            else -> null
-        }
-        EditMediaDatePicker(
-            datePickerState = datePickerState,
-            onDateSelected = {
-                if (uiState.openStartDatePicker) {
-                    event?.onChangeStartDate(DateUtils.getLocalDateFromMillis(it))
-                } else {
-                    event?.onChangeFinishDate(DateUtils.getLocalDateFromMillis(it))
+    val currentState by rememberUpdatedState(uiState)
+    var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
+    // Set once closing is decided (saved, deleted or discarded), so nothing holds it back
+    var allowHide by remember { mutableStateOf(false) }
+
+    // One instance: a new lambda would make rememberBottomSheetState build a new state
+    val confirmSheetValue: (SheetValue) -> Boolean = remember {
+        { value ->
+            when {
+                value != SheetValue.Hidden || allowHide -> true
+                currentState.isSaving -> false
+                currentState.hasUnsavedChanges -> {
+                    showDiscardDialog = true
+                    false
                 }
-            },
-            onDismiss = {
-                event?.closeDatePickers()
-            },
-            // Clearing now happens here (the date tiles have no ✕); only offered if a date is set
-            onClear = clearDate,
-        )
-    }
 
-    if (uiState.openDeleteDialog) {
-        DeleteMediaEntryDialog(
-            mediaTitle = uiState.mediaInfo?.userPreferredTitle(),
-            onConfirm = { event?.deleteEntry() },
-            onDismiss = { event?.toggleDeleteDialog(false) }
-        )
+                else -> true
+            }
+        }
+    }
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        // No half-height state: it would leave the Delete / Save row off screen
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        confirmValueChange = confirmSheetValue,
+    )
+
+    // Back has to be intercepted only while there's something to lose. Otherwise the sheet
+    // handles it itself, with its predictive back animation
+    val holdsBack = uiState.isSaving || uiState.hasUnsavedChanges
+
+    fun close(then: () -> Unit) {
+        allowHide = true
+        scope.launch { sheetState.hide() }.invokeOnCompletion { then() }
     }
 
     LaunchedEffect(uiState.updateSuccess) {
         // Asked live: on opening, uiState can still hold the success of the previous title
         if (uiState.updateSuccess == true && event?.consumeSuccess() == true) {
-            onEdited(uiState.myListStatus, uiState.removed)
+            val status = uiState.myListStatus
+            val removed = uiState.removed
+            close { onEdited(status, removed) }
         }
     }
 
@@ -253,14 +243,13 @@ private fun EditMediaSheetContent(
         // responding until the sheet was closed.
         modifier = Modifier.statusBarsPadding(),
         contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom) },
-        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !holdsBack),
         shape = BottomSheetDefaults.ExpandedShape,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
-        BackHandler(enabled = true) {
-            if (isKeyboardVisible) keyboardController?.hide()
-            else onDismissed()
+        BackHandler(enabled = holdsBack) {
+            if (!uiState.isSaving) showDiscardDialog = true
         }
 
         // Scrollable cards: take the space they need, scroll only if the screen is too short
@@ -297,6 +286,56 @@ private fun EditMediaSheetContent(
 
         // Pinned action row
         ActionRow(uiState = uiState, event = event)
+    }
+
+    // Dialogs come after the sheet, so they stay on top of it
+    if (uiState.openStartDatePicker || uiState.openFinishDatePicker) {
+        val clearDate: (() -> Unit)? = when {
+            uiState.openStartDatePicker && uiState.startDate != null ->
+                { { event?.onChangeStartDate(null) } }
+            uiState.openFinishDatePicker && uiState.finishDate != null ->
+                { { event?.onChangeFinishDate(null) } }
+            else -> null
+        }
+        EditMediaDatePicker(
+            datePickerState = datePickerState,
+            onDateSelected = {
+                if (uiState.openStartDatePicker) {
+                    event?.onChangeStartDate(DateUtils.getLocalDateFromMillis(it))
+                } else {
+                    event?.onChangeFinishDate(DateUtils.getLocalDateFromMillis(it))
+                }
+            },
+            onDismiss = {
+                event?.closeDatePickers()
+            },
+            // Clearing now happens here (the date tiles have no ✕); only offered if a date is set
+            onClear = clearDate,
+        )
+    }
+
+    if (uiState.openDeleteDialog) {
+        DeleteMediaEntryDialog(
+            mediaTitle = uiState.mediaInfo?.userPreferredTitle(),
+            onConfirm = { event?.deleteEntry() },
+            onDismiss = { event?.toggleDeleteDialog(false) },
+            confirmEnabled = !uiState.isLoading,
+        )
+    }
+
+    if (showDiscardDialog) {
+        ConfirmationDialog(
+            icon = rememberVectorPainter(Icons.Rounded.Close),
+            title = stringResource(R.string.discard_changes_title),
+            message = stringResource(R.string.discard_changes_message),
+            confirmLabel = stringResource(R.string.discard),
+            onConfirm = {
+                showDiscardDialog = false
+                close(onDismissed)
+            },
+            onDismiss = { showDiscardDialog = false },
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -354,6 +393,7 @@ private fun SheetHeader(uiState: EditMediaUiState) {
                 style = MaterialTheme.typography.titleLargeEmphasized,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
             )
             // Quiet metadata line, as on the list rows
             uiState.mediaInfo?.mediaFormat?.let { format ->
@@ -364,28 +404,6 @@ private fun SheetHeader(uiState: EditMediaUiState) {
                 )
             }
         }
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Section card
-// ---------------------------------------------------------------------------------------------
-
-@Composable
-private fun SectionCard(
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = ShapeExtraLarge
-    ) {
-        Column(
-            modifier = Modifier.padding(Spacing16),
-            verticalArrangement = Arrangement.spacedBy(Spacing12),
-            content = content,
-        )
     }
 }
 
@@ -405,53 +423,65 @@ private fun StatusSection(
     val haptic = LocalHapticFeedback.current
     val statusValues = remember(uiState.mediaType) { listStatusValues(uiState.mediaType) }
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-    ) {
-        statusValues.forEachIndexed { index, status ->
-            val isSelected = uiState.status == status
-            val widthWeight by animateFloatAsState(
-                targetValue = if (isSelected) SelectedStatusWeight else 1f,
-                animationSpec = Motion.fastSpatial(),
-                label = "statusWeight"
-            )
-            ToggleButton(
-                checked = isSelected,
-                onCheckedChange = {
-                    if (!isSelected) {
-                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        event?.onChangeStatus(status)
-                    }
-                },
-                shapes = connectedButtonShapes(index, statusValues.size),
-                contentPadding = PaddingValues(horizontal = Spacing4),
-                modifier = Modifier
-                    // The spring can overshoot; a weight must stay positive
-                    .weight(widthWeight.coerceAtLeast(0.5f))
-                    .heightIn(min = ButtonHeightLarge)
-            ) {
-                Icon(
-                    imageVector = status.icon,
-                    // The selected button's text already names it
-                    contentDescription = if (isSelected) null else status.localized(),
-                    modifier = Modifier.size(IconSizeMedium),
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        // On narrow screens the selected button widens less, so the others stay tappable
+        val gaps = ButtonGroupDefaults.ConnectedSpaceBetween * (statusValues.size - 1)
+        val selectedWeight = ((maxWidth - gaps) / MinTouchTarget - (statusValues.size - 1))
+            .coerceIn(1f, SelectedStatusWeight)
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+        ) {
+            statusValues.forEachIndexed { index, status ->
+                val isSelected = uiState.status == status
+                val widthWeight by animateFloatAsState(
+                    targetValue = if (isSelected) selectedWeight else 1f,
+                    animationSpec = Motion.fastSpatial(),
+                    label = "statusWeight"
                 )
-                if (isSelected) {
-                    Spacer(Modifier.size(Spacing8))
-                    val style = MaterialTheme.typography.labelLargeEmphasized
-                    Text(
-                        text = status.localized(),
-                        style = style,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        // Shrinks a little for long names rather than cutting them off
-                        autoSize = TextAutoSize.StepBased(
-                            minFontSize = 10.sp,
-                            maxFontSize = style.fontSize
-                        ),
-                        modifier = Modifier.weight(1f, fill = false),
+                ToggleButton(
+                    checked = isSelected,
+                    onCheckedChange = {
+                        if (!isSelected) {
+                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            event?.onChangeStatus(status)
+                        }
+                    },
+                    enabled = uiState.isEditable,
+                    shapes = connectedButtonShapes(index, statusValues.size),
+                    contentPadding = PaddingValues(horizontal = Spacing4),
+                    modifier = Modifier
+                        // The spring can overshoot; a weight must stay positive
+                        .weight(widthWeight.coerceAtLeast(0.5f))
+                        .heightIn(min = ButtonHeightLarge)
+                        // A one-of-several choice: TalkBack reads "radio button"
+                        .semantics { role = Role.RadioButton }
+                ) {
+                    Icon(
+                        imageVector = status.icon,
+                        // The selected button's text already names it
+                        contentDescription = if (isSelected) null else status.localized(),
+                        modifier = Modifier.size(IconSizeMedium),
                     )
+                    if (isSelected) {
+                        Spacer(Modifier.size(Spacing8))
+                        val style = MaterialTheme.typography.labelLargeEmphasized
+                        Text(
+                            text = status.localized(),
+                            style = style,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            // Shrinks a little for long names rather than cutting them off
+                            autoSize = TextAutoSize.StepBased(
+                                minFontSize = 10.sp,
+                                maxFontSize = style.fontSize
+                            ),
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
                 }
             }
         }
@@ -461,28 +491,6 @@ private fun StatusSection(
 // ---------------------------------------------------------------------------------------------
 // Progress
 // ---------------------------------------------------------------------------------------------
-
-/** What a progress stepper counts, with the texts that go with it. */
-private enum class ProgressUnit(
-    @field:StringRes val titleRes: Int,
-    @field:StringRes val addRes: Int,
-    @field:StringRes val removeRes: Int,
-    @field:StringRes val descriptionRes: Int,
-    @field:PluralsRes val countRes: Int,
-) {
-    EPISODES(
-        R.string.episodes, R.string.add_one_episode, R.string.remove_one_episode,
-        R.string.progress_episodes_description, R.plurals.num_episodes,
-    ),
-    CHAPTERS(
-        R.string.chapters, R.string.add_one_chapter, R.string.remove_one_chapter,
-        R.string.progress_chapters_description, R.plurals.num_chapters,
-    ),
-    VOLUMES(
-        R.string.volumes, R.string.add_one_volume, R.string.remove_one_volume,
-        R.string.progress_volumes_description, R.plurals.num_volumes,
-    ),
-}
 
 /** Episode progress, or chapter and volume progress together for manga. */
 @Composable
@@ -498,6 +506,7 @@ private fun ProgressSection(
             current = uiState.progress ?: 0,
             total = uiState.mediaInfo?.totalDuration(),
             onChange = { event?.onChangeProgress(it) },
+            enabled = uiState.isEditable,
         )
         if (isManga) {
             ProgressStepper(
@@ -505,119 +514,8 @@ private fun ProgressSection(
                 current = uiState.volumeProgress ?: 0,
                 total = uiState.mediaInfo?.totalVolumes(),
                 onChange = { event?.onChangeVolumeProgress(it) },
+                enabled = uiState.isEditable,
             )
-        }
-    }
-}
-
-/**
- * One counter: name and "current / total" on the left, − and + on the right, and a wavy bar
- * underneath when the total is known. Tapping the number lets it be typed, for long series.
- */
-@Composable
-private fun ProgressStepper(
-    unit: ProgressUnit,
-    current: Int,
-    total: Int?,
-    onChange: (Int) -> Unit,
-) {
-    val haptic = LocalHapticFeedback.current
-    val knownTotal = total?.takeIf { it > 0 }
-    // One sentence for screen readers instead of the separate rolling digits
-    val description = stringResource(unit.titleRes) + ": " + if (knownTotal != null) {
-        stringResource(unit.descriptionRes, current, knownTotal)
-    } else {
-        stringResource(
-            R.string.progress_unknown_total_description,
-            pluralStringResource(unit.countRes, current, current),
-        )
-    }
-
-    fun change(value: Int) {
-        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-        onChange(value)
-    }
-
-    var showInput by remember { mutableStateOf(false) }
-    if (showInput) {
-        ProgressInputDialog(
-            initialValue = current,
-            total = total,
-            onConfirm = { value ->
-                showInput = false
-                if (value != current) change(value)
-            },
-            onDismiss = { showInput = false },
-        )
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing4)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing8),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(modifier = Modifier.weight(1f)) {
-                Column(
-                    modifier = Modifier
-                        .clip(MaterialTheme.shapes.medium)
-                        .clickable(
-                            onClickLabel = stringResource(R.string.edit_progress_count),
-                            role = Role.Button,
-                            onClick = { showInput = true }
-                        )
-                        .heightIn(min = MinTouchTarget)
-                        .padding(horizontal = Spacing4)
-                        .clearAndSetSemantics { contentDescription = description }
-                ) {
-                    Text(
-                        text = stringResource(unit.titleRes),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RollingNumberText(
-                            targetValue = current,
-                            style = MaterialTheme.typography.titleLargeEmphasized,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = " / ${total.toStringPositiveValueOrUnknown()}",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-
-            FilledTonalIconButton(
-                onClick = { change(current - 1) },
-                enabled = current > 0,
-                shapes = IconButtonShapes(
-                    shape = IconButtonDefaults.mediumRoundShape,
-                    pressedShape = IconButtonDefaults.mediumPressedShape,
-                ),
-                modifier = Modifier.size(MinTouchTarget)
-            ) {
-                Icon(Icons.Rounded.Remove, contentDescription = stringResource(unit.removeRes))
-            }
-
-            FilledIconButton(
-                onClick = { change(current + 1) },
-                enabled = knownTotal == null || current < knownTotal,
-                shapes = IconButtonShapes(
-                    shape = IconButtonDefaults.mediumRoundShape,
-                    pressedShape = IconButtonDefaults.mediumPressedShape,
-                ),
-                modifier = Modifier.size(MinTouchTarget)
-            ) {
-                Icon(Icons.Rounded.Add, contentDescription = stringResource(unit.addRes))
-            }
-        }
-
-        if (knownTotal != null) {
-            ListProgressBar(progress = current / knownTotal.toFloat())
         }
     }
 }
@@ -640,7 +538,8 @@ private fun ScoreSection(
         ScoreSlider(
             score = uiState.score,
             onValueChange = { event?.onChangeScore(it) },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            enabled = uiState.isEditable
         )
     }
 }
@@ -668,6 +567,7 @@ private fun DatesSection(
             date = uiState.startDate,
             icon = Icons.Rounded.CalendarToday,
             onClick = onStartDateClick,
+            enabled = uiState.isEditable,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
@@ -677,6 +577,7 @@ private fun DatesSection(
             date = uiState.finishDate,
             icon = Icons.Rounded.EventAvailable,
             onClick = onFinishDateClick,
+            enabled = uiState.isEditable,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
@@ -695,15 +596,19 @@ private fun DateTile(
     date: LocalDate?,
     icon: ImageVector,
     onClick: () -> Unit,
+    enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val dateText = date?.toLocalized()?.ifEmpty { null }
     val isSet = dateText != null
+    val notSet = stringResource(R.string.not_set)
 
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        enabled = enabled,
+        // Said in words: the dash alone means nothing to a screen reader
+        modifier = modifier.semantics { if (!isSet) stateDescription = notSet },
         shape = MaterialTheme.shapes.large,
         color = if (isSet) colors.primaryContainer else colors.surfaceContainerHigh,
         contentColor = if (isSet) colors.onPrimaryContainer else colors.onSurfaceVariant,
@@ -730,6 +635,7 @@ private fun DateTile(
                 color = if (isSet) colors.onPrimaryContainer else colors.onSurfaceVariant,
                 maxLines = 1,
                 softWrap = false,
+                modifier = if (isSet) Modifier else Modifier.clearAndSetSemantics {},
                 autoSize = TextAutoSize.StepBased(
                     minFontSize = 11.sp,
                     maxFontSize = MaterialTheme.typography.titleSmallEmphasized.fontSize
@@ -745,7 +651,8 @@ private fun DateTile(
 
 /**
  * Pinned Delete / Save row. Delete opens the confirmation dialog; Save shows the Expressive
- * loading indicator while the update runs. Both buttons morph on press.
+ * loading indicator while the update runs, and turns into Retry if the entry couldn't be
+ * fetched. Both buttons morph on press.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -753,6 +660,11 @@ private fun ActionRow(
     uiState: EditMediaUiState,
     event: EditMediaEvent?,
 ) {
+    val isLoadFailed = uiState.isEntryUnknown && !uiState.isLoading
+    val busyDescription = stringResource(
+        if (uiState.isSaving) R.string.saving else R.string.loading
+    )
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -763,6 +675,7 @@ private fun ActionRow(
         if (!uiState.isNewEntry) {
             FilledTonalIconButton(
                 onClick = { event?.toggleDeleteDialog(true) },
+                enabled = !uiState.isLoading,
                 shapes = IconButtonShapes(
                     shape = IconButtonDefaults.mediumSquareShape,
                     pressedShape = IconButtonDefaults.mediumPressedShape,
@@ -778,30 +691,41 @@ private fun ActionRow(
         }
 
         Button(
-            onClick = { if (!uiState.isLoading) event?.updateListItem() },
-            // Off when the entry couldn't be fetched. While it loads, the indicator stays visible
-            enabled = uiState.isLoading || !uiState.isEntryUnknown,
+            // Stays enabled while busy, so the indicator keeps its colors; taps do nothing then
+            onClick = {
+                when {
+                    uiState.isLoading -> {}
+                    isLoadFailed -> event?.retryLoadEntry()
+                    else -> event?.updateListItem()
+                }
+            },
             shapes = ButtonDefaults.shapes(),
             modifier = Modifier
                 .weight(1f)
-                .height(ButtonHeightLarge),
+                // Grows with large text
+                .heightIn(min = ButtonHeightLarge),
         ) {
             if (uiState.isLoading) {
                 LoadingIndicator(
-                    modifier = Modifier.size(SavingIndicatorSize),
+                    modifier = Modifier
+                        .size(SavingIndicatorSize)
+                        .semantics { contentDescription = busyDescription },
                     color = MaterialTheme.colorScheme.onPrimary
                 )
             } else {
                 Icon(
-                    imageVector = Icons.Rounded.Check,
+                    imageVector = if (isLoadFailed) Icons.Rounded.Refresh else Icons.Rounded.Check,
                     contentDescription = null,
                     modifier = Modifier.size(IconSizeMedium)
                 )
                 Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                 Text(
                     text = stringResource(
-                        if (uiState.isNewEntry && !uiState.isEntryUnknown) R.string.add
-                        else R.string.apply
+                        when {
+                            isLoadFailed -> R.string.retry
+                            uiState.isNewEntry -> R.string.add
+                            else -> R.string.apply
+                        }
                     ),
                     style = MaterialTheme.typography.titleMediumEmphasized,
                 )
@@ -810,7 +734,6 @@ private fun ActionRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Preview
 @Composable
 fun EditMediaSheetPreview() {
@@ -823,73 +746,9 @@ fun EditMediaSheetPreview() {
                     progress = 12
                 ),
                 event = null,
-                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
                 onEdited = { _, _ -> },
                 onDismissed = {},
             )
         }
     }
-}
-
-/**
- * Number entry for the progress stepper. Digits only; the value is kept between 0 and the
- * total (when the total is known). The field opens focused with the current value selected,
- * so typing replaces it straight away.
- */
-@Composable
-private fun ProgressInputDialog(
-    initialValue: Int,
-    total: Int?,
-    onConfirm: (Int) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val initialText = initialValue.toString()
-    var text by remember {
-        mutableStateOf(TextFieldValue(initialText, selection = TextRange(0, initialText.length)))
-    }
-    val max = total?.takeIf { it > 0 }
-    val parsed = text.text.toIntOrNull()
-    val isValid = parsed != null && parsed >= 0 && (max == null || parsed <= max)
-    val focusRequester = remember { FocusRequester() }
-
-    fun confirm() {
-        if (isValid) onConfirm(parsed!!)
-    }
-
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.edit_progress_count)) },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { new ->
-                    // Digits only, at most 5 (no series runs past 99,999)
-                    if (new.text.length <= 5 && new.text.all { it.isDigit() }) text = new
-                },
-                singleLine = true,
-                isError = text.text.isNotEmpty() && !isValid,
-                suffix = max?.let { { Text(text = "/ $it") } },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Done
-                ),
-                keyboardActions = KeyboardActions(onDone = { confirm() }),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester)
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { confirm() }, enabled = isValid) {
-                Text(text = stringResource(R.string.apply))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(R.string.cancel))
-            }
-        },
-    )
 }

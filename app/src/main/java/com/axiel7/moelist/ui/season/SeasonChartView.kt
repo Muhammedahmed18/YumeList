@@ -62,6 +62,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,7 +82,6 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.axiel7.moelist.R
-import com.axiel7.moelist.data.model.anime.AnimeSeasonal
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
@@ -165,10 +165,10 @@ private fun SeasonChartViewContent(
         scope.launch { seasonSheetState.hide() }.invokeOnCompletion { showSeasonSheet = false }
     }
 
-    val editSheetState = rememberModalBottomSheetState()
-    var selectedAnimeForEdit by remember { mutableStateOf<AnimeSeasonal?>(null) }
-    fun hideEditSheet() {
-        scope.launch { editSheetState.hide() }.invokeOnCompletion { selectedAnimeForEdit = null }
+    // The id is saved rather than the item, so the sheet survives the activity being recreated
+    var animeIdForEdit by rememberSaveable { mutableStateOf<Int?>(null) }
+    val selectedAnimeForEdit = animeIdForEdit?.let { id ->
+        uiState.animes.firstOrNull { it.node.id == id }
     }
 
     val bottomBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -221,11 +221,10 @@ private fun SeasonChartViewContent(
 
     selectedAnimeForEdit?.let { anime ->
         EditMediaSheet(
-            sheetState = editSheetState,
             mediaInfo = anime.node,
             myListStatus = event?.getMyListStatusOf(anime.node.id),
-            onEdited = { _, _ -> hideEditSheet() },
-            onDismissed = { hideEditSheet() }
+            onEdited = { _, _ -> animeIdForEdit = null },
+            onDismissed = { animeIdForEdit = null }
         )
     }
 
@@ -434,7 +433,7 @@ private fun SeasonChartViewContent(
                                         },
                                         onLongClick = {
                                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            selectedAnimeForEdit = item
+                                            animeIdForEdit = item.node.id
                                         }
                                     )
                                 }

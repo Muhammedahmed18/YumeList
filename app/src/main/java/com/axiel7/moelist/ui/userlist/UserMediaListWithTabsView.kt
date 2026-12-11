@@ -16,13 +16,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -78,14 +79,18 @@ fun UserMediaListWithTabsView(
     val pagerState = rememberPagerState(
         initialPage = tabRowItems.indexOfFirst { it.value == initialStatus }.coerceAtLeast(0)
     ) { tabRowItems.size }
-    val editSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
-    var showEditSheet by remember { mutableStateOf(false) }
+    var showEditSheet by rememberSaveable { mutableStateOf(false) }
     var showStatusSheet by remember { mutableStateOf(false) }
 
-    fun hideEditSheet(onComplete: () -> Unit = {}) {
-        scope.launch { editSheetState.hide() }.invokeOnCompletion {
-            showEditSheet = false
-            onComplete()
+    // The sheet belongs to one tab: close it when the tab changes. Recreating the activity is
+    // not a change
+    var editSheetPage by rememberSaveable { mutableIntStateOf(pagerState.currentPage) }
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.currentPage }.collect { page ->
+            if (page != editSheetPage) {
+                showEditSheet = false
+                editSheetPage = page
+            }
         }
     }
 
@@ -210,21 +215,15 @@ fun UserMediaListWithTabsView(
                 )
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-                LaunchedEffect(currentPage) {
-                    showEditSheet = false
-                }
-
                 if (showEditSheet && uiState.mediaInfo != null && page == currentPage) {
                     EditMediaSheet(
-                        sheetState = editSheetState,
                         mediaInfo = uiState.mediaInfo!!,
                         myListStatus = uiState.myListStatus,
                         onEdited = { status, removed ->
-                            hideEditSheet {
-                                viewModel.onChangeItemMyListStatus(status, removed)
-                            }
+                            showEditSheet = false
+                            viewModel.onChangeItemMyListStatus(status, removed)
                         },
-                        onDismissed = { hideEditSheet() }
+                        onDismissed = { showEditSheet = false }
                     )
                 }
 

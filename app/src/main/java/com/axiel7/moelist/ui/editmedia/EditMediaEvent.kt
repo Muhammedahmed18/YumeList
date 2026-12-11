@@ -44,6 +44,9 @@ interface EditMediaEvent : UiEvent {
 
     fun updateListItem()
 
+    /** Fetches the entry again after it couldn't be loaded. */
+    fun retryLoadEntry()
+
     fun toggleDeleteDialog(open: Boolean)
 
     fun deleteEntry()

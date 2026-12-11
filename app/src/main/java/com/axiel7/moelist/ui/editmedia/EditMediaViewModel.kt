@@ -62,7 +62,13 @@ class EditMediaViewModel(
             isLoading = isEntryMissing,
         )
         if (myListStatus != null) setEditVariables(myListStatus)
-        else if (isEntryMissing) loadEntry(mediaInfo.id)
+        rememberInitialFields()
+        if (isEntryMissing) loadEntry(mediaInfo.id)
+    }
+
+    /** From here on, any difference counts as an unsaved change. */
+    private fun rememberInitialFields() {
+        mutableUiState.update { it.copy(initialFields = it.editableFields) }
     }
 
     /**
@@ -74,6 +80,7 @@ class EditMediaViewModel(
         if (!state.isEntryUnknown || state.mediaInfo?.id != mediaId) return
         entryJob?.cancel()
         setEditVariables(myListStatus)
+        rememberInitialFields()
         mutableUiState.update { it.copy(isEntryUnknown = false, isLoading = false, message = null) }
     }
 
@@ -87,7 +94,10 @@ class EditMediaViewModel(
             try {
                 val entry = animeRepository.fetchMyListStatus(animeId)
                 // Null: it has been removed meanwhile, so it really is a new entry
-                if (entry != null) setEditVariables(entry)
+                if (entry != null) {
+                    setEditVariables(entry)
+                    rememberInitialFields()
+                }
                 mutableUiState.update { it.copy(isEntryUnknown = false, isLoading = false) }
             } catch (e: CancellationException) {
                 throw e
@@ -280,9 +290,19 @@ class EditMediaViewModel(
         mutableUiState.update { it.copy(repeatValue = value) }
     }
 
+    override fun retryLoadEntry() {
+        val state = mutableUiState.value
+        if (!state.isEntryUnknown || state.isLoading) return
+        val mediaId = state.mediaInfo?.id ?: return
+        setLoading(true)
+        onMessageDisplayed()
+        loadEntry(mediaId)
+    }
+
     override fun updateListItem() {
         val state = mutableUiState.value
-        if (state.isEntryUnknown || state.mediaInfo == null) return
+        // One save or delete at a time
+        if (state.isLoading || state.isEntryUnknown || state.mediaInfo == null) return
         val session = editSession
         setLoading(true)
         onMessageDisplayed() // drop the previous attempt's error
@@ -383,6 +403,7 @@ class EditMediaViewModel(
 
     override fun deleteEntry() {
         val state = mutableUiState.value
+        if (state.isLoading) return
         val mediaId = state.mediaInfo?.id ?: return
         val session = editSession
         setLoading(true)

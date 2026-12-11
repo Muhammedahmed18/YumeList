@@ -30,6 +30,8 @@ data class EditMediaUiState(
     val myListStatus: BaseMyListStatus? = null,
     /** The title is on the list, but its entry isn't here (yet): saving would overwrite it. */
     val isEntryUnknown: Boolean = false,
+    /** The entry as the sheet opened with it, to tell whether anything was changed. */
+    val initialFields: EditableFields? = null,
     override val isLoading: Boolean = false,
     override val message: String? = null
 ) : UiState() {
@@ -41,4 +43,48 @@ data class EditMediaUiState(
 
     val isPlanned
         get() = isNewEntry || status.isPlanning()
+
+    /** A save or delete is running. */
+    val isSaving
+        get() = isLoading && !isEntryUnknown
+
+    /** The controls take input: the entry is here and nothing is being saved. */
+    val isEditable
+        get() = !isLoading && !isEntryUnknown
+
+    // An empty value and a missing one look the same in the sheet, so they compare as equal
+    val editableFields
+        get() = EditableFields(
+            status = status,
+            progress = progress ?: 0,
+            volumeProgress = volumeProgress ?: 0,
+            score = score,
+            startDate = startDate,
+            finishDate = finishDate,
+            isRepeating = isRepeating,
+            repeatCount = repeatCount ?: 0,
+            repeatValue = repeatValue,
+            priority = priority,
+            tags = tags.orEmpty(),
+            comments = comments.orEmpty(),
+        )
+
+    val hasUnsavedChanges
+        get() = initialFields != null && editableFields != initialFields
 }
+
+/** Every value the sheet can change. */
+data class EditableFields(
+    val status: ListStatus,
+    val progress: Int,
+    val volumeProgress: Int,
+    val score: Int,
+    val startDate: LocalDate?,
+    val finishDate: LocalDate?,
+    val isRepeating: Boolean,
+    val repeatCount: Int,
+    val repeatValue: Int,
+    val priority: Int,
+    val tags: String,
+    val comments: String,
+)

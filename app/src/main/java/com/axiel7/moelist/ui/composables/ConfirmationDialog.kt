@@ -35,6 +35,7 @@ fun ConfirmationDialog(
     onDismiss: () -> Unit,
     textAlign: TextAlign? = null,
     titleMaxLines: Int = Int.MAX_VALUE,
+    confirmEnabled: Boolean = true,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -61,6 +62,7 @@ fun ConfirmationDialog(
         confirmButton = {
             Button(
                 onClick = onConfirm,
+                enabled = confirmEnabled,
                 shapes = ButtonDefaults.shapes(),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.error,

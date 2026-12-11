@@ -20,6 +20,7 @@ fun DeleteMediaEntryDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     mediaTitle: String? = null,
+    confirmEnabled: Boolean = true,
 ) {
     ConfirmationDialog(
         icon = rememberVectorPainter(Icons.Rounded.Delete),
@@ -30,5 +31,6 @@ fun DeleteMediaEntryDialog(
         onDismiss = onDismiss,
         textAlign = TextAlign.Center,
         titleMaxLines = 2,
+        confirmEnabled = confirmEnabled,
     )
 }

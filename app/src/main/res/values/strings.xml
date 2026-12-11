@@ -676,4 +676,13 @@
         <item quantity="other">%d users</item>
     </plurals>
     <string name="snackbar_type_error">Error</string>
+
+    <!-- Edit entry sheet -->
+    <string name="discard_changes_title">Discard changes?</string>
+    <string name="discard_changes_message">Your edits to this entry won\'t be saved.</string>
+    <string name="discard">Discard</string>
+    <string name="saving">Saving</string>
+    <string name="not_set">Not set</string>
+    <string name="number_range_error">Enter a number from 0 to %1$d</string>
+    <string name="number_empty_error">Enter a number</string>
 </resources>
