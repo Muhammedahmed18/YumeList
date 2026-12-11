@@ -245,7 +245,8 @@ internal fun MediaStatus.statusColor(): Color = when (this) {
     MediaStatus.NOT_AIRED -> MaterialTheme.colorScheme.tertiary
     MediaStatus.HIATUS -> MaterialTheme.colorScheme.secondary
     MediaStatus.DISCONTINUED -> MaterialTheme.colorScheme.error
-    MediaStatus.FINISHED_AIRING, MediaStatus.FINISHED -> MaterialTheme.colorScheme.outline
+    // Not `outline`: as label text on its own tint it is too faint to read
+    MediaStatus.FINISHED_AIRING, MediaStatus.FINISHED -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
 /**

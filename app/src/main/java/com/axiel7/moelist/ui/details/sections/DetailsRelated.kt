@@ -122,9 +122,16 @@ fun DetailsRelated(
         }
 
         if (showOthers && others.isNotEmpty()) {
+            // Named after what is actually listed: adaptations can mix anime and manga
+            val types = others.map { it.mediaType }.distinct()
             DetailsSectionTitle(
-                text = if (uiState.isAnime) stringResource(R.string.related_anime)
-                else stringResource(R.string.related_manga)
+                text = stringResource(
+                    when (types.singleOrNull()) {
+                        MediaType.ANIME -> R.string.related_anime
+                        MediaType.MANGA -> R.string.related_manga
+                        null -> R.string.related_anime_manga
+                    }
+                )
             )
 
             val categories = listOf<String?>(null) + others.map { it.relation }.distinct()

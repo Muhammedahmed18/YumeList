@@ -56,9 +56,9 @@ private val HeroStatusCardPlaceholderHeight = 40.dp
 
 /**
  * Header of the details screen, drawn over [DetailsBackdrop]: the poster (the landing spot of
- * the shared poster transition) and, next to it, quick facts, studios / authors, the airing
- * status and the list-status split button. The title lives in the top app bar, which collapses
- * into it.
+ * the shared poster transition) and, next to it, quick facts, studios / authors and the airing
+ * status, with the list-status split button full width below. The title lives in the top app
+ * bar, which collapses into it.
  */
 @Composable
 fun DetailsHero(
@@ -72,125 +72,129 @@ fun DetailsHero(
 ) {
     val details = uiState.mediaDetails
 
-    Row(
+    Column(
         modifier = modifier.padding(
             start = DetailsHorizontalPadding,
             end = DetailsHorizontalPadding,
             top = Spacing4,
             bottom = Spacing16
         ),
-        horizontalArrangement = Arrangement.spacedBy(Spacing16)
+        verticalArrangement = Arrangement.spacedBy(Spacing12)
     ) {
-        val posterDescription = stringResource(R.string.poster)
-        MediaPoster(
-            url = details?.mainPicture?.large ?: initialPosterUrl,
-            // The image tapped on the previous screen stays underneath until the large
-            // one has loaded (the Home airing row passes the smaller `medium` image)
-            lowResUrl = initialPosterUrl,
-            shape = ShapePoster,
-            sharedKey = initialPosterKey,
-            // Back swipe: the hero slides away with the page instead of flying to the list
-            flyOnExit = false,
-            modifier = Modifier
-                .size(
-                    width = MEDIA_POSTER_BIG_WIDTH.dp,
-                    height = MEDIA_POSTER_BIG_HEIGHT.dp
-                )
-                // Same shape as the poster (MediaPoster clips itself too); kept here so
-                // the placeholder and the click ripple are rounded as well
-                .clip(ShapePoster)
-                // No skeleton over the poster when we already have it from the previous screen
-                .defaultPlaceholder(visible = uiState.isLoading && initialPosterUrl == null)
-                .clickable(
-                    onClickLabel = stringResource(R.string.view_poster),
-                    role = Role.Button,
-                    onClick = dropUnlessResumed { onPosterClick() }
-                )
-                .semantics { contentDescription = posterDescription }
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing16)) {
+            val posterDescription = stringResource(R.string.poster)
+            MediaPoster(
+                url = details?.mainPicture?.large ?: initialPosterUrl,
+                // The image tapped on the previous screen stays underneath until the large
+                // one has loaded (the Home airing row passes the smaller `medium` image)
+                lowResUrl = initialPosterUrl,
+                shape = ShapePoster,
+                sharedKey = initialPosterKey,
+                // Back swipe: the hero slides away with the page instead of flying to the list
+                flyOnExit = false,
+                modifier = Modifier
+                    .size(
+                        width = MEDIA_POSTER_BIG_WIDTH.dp,
+                        height = MEDIA_POSTER_BIG_HEIGHT.dp
+                    )
+                    // Same shape as the poster (MediaPoster clips itself too); kept here so
+                    // the placeholder and the click ripple are rounded as well
+                    .clip(ShapePoster)
+                    // No skeleton over the poster when we already have it from the previous screen
+                    .defaultPlaceholder(visible = uiState.isLoading && initialPosterUrl == null)
+                    .clickable(
+                        onClickLabel = stringResource(R.string.view_poster),
+                        role = Role.Button,
+                        onClick = dropUnlessResumed { onPosterClick() }
+                    )
+                    .semantics { contentDescription = posterDescription }
+            )
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                // At least the poster's height, but free to grow: with a large font or a long
-                // airing schedule the status button must not be pushed out and clipped
-                .heightIn(min = MEDIA_POSTER_BIG_HEIGHT.dp),
-            verticalArrangement = Arrangement.spacedBy(Spacing8)
-        ) {
-            if (details == null) {
-                HeroPlaceholder(width = HeroFactsPlaceholderWidth, height = HeroPillPlaceholderHeight)
-                HeroPlaceholder(width = HeroCountPlaceholderWidth, height = HeroPillPlaceholderHeight)
-                HeroPlaceholder(width = HeroCreatorPlaceholderWidth, height = Spacing16)
-            } else {
-                // Quick facts: [ TV | 2026 ] on top, [ Episodes (12) ] below, then who made it
-                val formatAndYear = listOfNotNull(
-                    details.mediaFormat?.localized(),
-                    details.startYear?.takeIf { it.isNotBlank() },
-                ).ifEmpty { listOf(stringResource(R.string.unknown)) }
-                DetailsConnectedPills(segments = formatAndYear)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    // At least the poster's height, but free to grow: with a large font or a long
+                    // airing schedule the airing status must not be pushed out and clipped
+                    .heightIn(min = MEDIA_POSTER_BIG_HEIGHT.dp),
+                verticalArrangement = Arrangement.spacedBy(Spacing8)
+            ) {
+                if (details == null) {
+                    HeroPlaceholder(width = HeroFactsPlaceholderWidth, height = HeroPillPlaceholderHeight)
+                    HeroPlaceholder(width = HeroCountPlaceholderWidth, height = HeroPillPlaceholderHeight)
+                    HeroPlaceholder(width = HeroCreatorPlaceholderWidth, height = Spacing16)
+                } else {
+                    // Quick facts: [ TV | 2026 ] on top, [ Episodes (12) ] below, then who made it
+                    val formatAndYear = listOfNotNull(
+                        details.mediaFormat?.localized(),
+                        details.startYear?.takeIf { it.isNotBlank() },
+                    ).ifEmpty { listOf(stringResource(R.string.unknown)) }
+                    DetailsConnectedPills(segments = formatAndYear)
 
-                val countText = when (details) {
-                    is AnimeDetails ->
-                        "${stringResource(R.string.episodes).replaceFirstChar { it.uppercase() }} (${details.numEpisodes.countOrDash()})"
-                    is MangaDetails ->
-                        "${stringResource(R.string.chapters).replaceFirstChar { it.uppercase() }} (${details.numChapters.countOrDash()})"
-                    else -> null
+                    val countText = when (details) {
+                        is AnimeDetails ->
+                            "${stringResource(R.string.episodes).replaceFirstChar { it.uppercase() }} (${details.numEpisodes.countOrDash()})"
+                        is MangaDetails ->
+                            "${stringResource(R.string.chapters).replaceFirstChar { it.uppercase() }} (${details.numChapters.countOrDash()})"
+                        else -> null
+                    }
+                    if (countText != null) {
+                        DetailsConnectedPills(
+                            segments = listOf(countText),
+                            accentFirst = false
+                        )
+                    }
+
+                    val creators = if (uiState.isAnime) uiState.studiosJoined
+                    else uiState.authorsJoined
+                    if (creators != null) {
+                        val creatorsLabel = stringResource(
+                            if (uiState.isAnime) R.string.studios else R.string.authors
+                        )
+                        Text(
+                            text = creators,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.semantics {
+                                contentDescription = "$creatorsLabel, $creators"
+                            }
+                        )
+                    }
                 }
-                if (countText != null) {
-                    DetailsConnectedPills(
-                        segments = listOf(countText),
-                        accentFirst = false
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                if (details == null) {
+                    // Where the airing status will be
+                    HeroPlaceholder(height = HeroStatusCardPlaceholderHeight)
+                }
+
+                details?.status?.let { status ->
+                    AiringStatusCard(
+                        status = status,
+                        scheduleText = if (status == MediaStatus.AIRING) {
+                            (details as? AnimeDetails)?.broadcast?.localDayAndTimeText()
+                        } else null
                     )
                 }
-
-                val creators = if (uiState.isAnime) uiState.studiosJoined
-                else uiState.authorsJoined
-                if (creators != null) {
-                    val creatorsLabel = stringResource(
-                        if (uiState.isAnime) R.string.studios else R.string.authors
-                    )
-                    Text(
-                        text = creators,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics {
-                            contentDescription = "$creatorsLabel, $creators"
-                        }
-                    )
-                }
             }
+        }
 
-            Spacer(modifier = Modifier.weight(1f))
-
-            if (details == null) {
-                // Where the airing status and the list button will be
-                HeroPlaceholder(height = HeroStatusCardPlaceholderHeight)
-                HeroPlaceholder(height = MinTouchTarget)
-            }
-
-            details?.status?.let { status ->
-                AiringStatusCard(
-                    status = status,
-                    scheduleText = if (status == MediaStatus.AIRING) {
-                        (details as? AnimeDetails)?.broadcast?.localDayAndTimeText()
-                    } else null
-                )
-            }
-
-            if (details != null) {
-                DetailsStatusButton(
-                    currentStatus = uiState.myListStatus?.status,
-                    statuses = if (uiState.isAnime) ListStatus.listStatusAnimeValues
-                    else ListStatus.listStatusMangaValues,
-                    onEditClick = onEditClick,
-                    onStatusSelected = onStatusSelected,
-                    modifier = Modifier.fillMaxWidth(),
-                    isUpdating = uiState.isUpdatingStatus,
-                    pendingStatus = uiState.pendingStatus,
-                )
-            }
+        // Full width, below the poster, so long status names fit on narrow screens
+        if (details == null) {
+            HeroPlaceholder(height = MinTouchTarget)
+        } else {
+            DetailsStatusButton(
+                currentStatus = uiState.myListStatus?.status,
+                statuses = if (uiState.isAnime) ListStatus.listStatusAnimeValues
+                else ListStatus.listStatusMangaValues,
+                onEditClick = onEditClick,
+                onStatusSelected = onStatusSelected,
+                modifier = Modifier.fillMaxWidth(),
+                isUpdating = uiState.isUpdatingStatus,
+                pendingStatus = uiState.pendingStatus,
+            )
         }
     }
 }

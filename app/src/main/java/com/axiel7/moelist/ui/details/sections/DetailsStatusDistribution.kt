@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
@@ -117,7 +118,11 @@ private fun StatusBarRow(
 ) {
     val fraction = if (total > 0) (value / total).toFloat() else 0f
     val percentString = (fraction * 100).format() ?: "0"
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing8)) {
+    // One TalkBack item per status: label, percentage and count together
+    Column(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(Spacing8)
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically

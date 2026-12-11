@@ -45,7 +45,7 @@ class MediaDetailsViewModel(
     private val mediaType = args.mediaType
     private val mediaId = args.mediaId
 
-    override val mutableUiState = MutableStateFlow(MediaDetailsUiState())
+    override val mutableUiState = MutableStateFlow(MediaDetailsUiState(mediaType = mediaType))
 
     override fun onChangedMyListStatus(value: BaseMyListStatus?, removed: Boolean) {
         mutableUiState.update {

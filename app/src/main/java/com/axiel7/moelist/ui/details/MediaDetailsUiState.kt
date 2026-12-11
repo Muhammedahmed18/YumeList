@@ -13,6 +13,7 @@ import com.axiel7.moelist.data.model.media.BaseRelated
 import com.axiel7.moelist.data.model.media.Character
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.model.media.MediaFormat
+import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.data.model.media.RelationType
 import com.axiel7.moelist.data.model.media.Stat
 import com.axiel7.moelist.ui.base.state.UiState
@@ -20,6 +21,8 @@ import com.axiel7.moelist.ui.base.state.UiState
 @Immutable
 data class MediaDetailsUiState(
     val mediaDetails: BaseMediaDetails? = null,
+    // Known from the route, so the screen has the right layout before the details load
+    val mediaType: MediaType? = null,
     val statusDistribution: List<Stat<ListStatus>>? = null,
     val isLoadingStatusDistribution: Boolean = false,
     val hideScore: Boolean = false,
@@ -53,7 +56,9 @@ data class MediaDetailsUiState(
     val isNewEntry
         get() = mediaDetails?.myListStatus == null
 
-    val isAnime get() = mediaDetails is AnimeDetails
+    val isAnime
+        get() = if (mediaDetails != null) mediaDetails is AnimeDetails
+        else mediaType == MediaType.ANIME
 
     // Null (shown as "Unknown") when the API sends nothing or an empty list
     val studiosJoined = (mediaDetails as? AnimeDetails)?.studios

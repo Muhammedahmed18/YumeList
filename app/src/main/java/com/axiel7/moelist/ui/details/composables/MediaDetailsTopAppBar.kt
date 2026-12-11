@@ -63,8 +63,10 @@ import com.axiel7.moelist.utils.ContextExtensions.copyToClipBoard
 import com.axiel7.moelist.utils.DateUtils.parseDate
 import kotlinx.coroutines.launch
 import java.time.LocalTime
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Box
@@ -175,8 +177,10 @@ fun MediaDetailsTopAppBar(
 
     val details = uiState.mediaDetails
     val title = details?.userPreferredTitle().orEmpty()
-    val altTitle = if (App.titleLanguage == TitleLanguage.ENGLISH) details?.title
-    else details?.alternativeTitles?.en
+    // Hidden when it would only repeat the title (e.g. English titles with no English name)
+    val altTitle = (if (App.titleLanguage == TitleLanguage.ENGLISH) details?.title
+    else details?.alternativeTitles?.en)
+        ?.takeUnless { it == title }
     // Only true once the bar has (almost) collapsed; derivedStateOf so scrolling doesn't
     // recompose the bar on every frame
     var showOverflowMenu by remember { mutableStateOf(false) }
@@ -292,36 +296,41 @@ fun MediaDetailsTopAppBar(
                         contentDescription = stringResource(R.string.more_options)
                     )
                 }
-                DropdownMenu(
+                // Same M3 Expressive menu as the status button
+                DropdownMenuPopup(
                     expanded = showOverflowMenu,
                     onDismissRequest = { showOverflowMenu = false },
                 ) {
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(R.string.view_on_mal)) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                                contentDescription = null
-                            )
-                        },
-                        onClick = {
-                            showOverflowMenu = false
-                            onOpenClick()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(R.string.share)) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Rounded.Share,
-                                contentDescription = null
-                            )
-                        },
-                        onClick = {
-                            showOverflowMenu = false
-                            onShareClick()
-                        },
-                    )
+                    DropdownMenuGroup(
+                        shapes = MenuDefaults.groupShape(index = 0, count = 1),
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(text = stringResource(R.string.view_on_mal)) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                                    contentDescription = null
+                                )
+                            },
+                            onClick = {
+                                showOverflowMenu = false
+                                onOpenClick()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(text = stringResource(R.string.share)) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.Share,
+                                    contentDescription = null
+                                )
+                            },
+                            onClick = {
+                                showOverflowMenu = false
+                                onShareClick()
+                            },
+                        )
+                    }
                 }
             }
         },

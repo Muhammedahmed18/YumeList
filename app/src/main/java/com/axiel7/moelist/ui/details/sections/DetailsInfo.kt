@@ -33,8 +33,9 @@ import com.axiel7.moelist.ui.composables.defaultPlaceholder
 import com.axiel7.moelist.ui.details.MediaDetailsUiState
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.automirrored.rounded.MenuBook
-import com.axiel7.moelist.ui.icons.rounded.Add
 import com.axiel7.moelist.ui.icons.rounded.Bookmark
+import com.axiel7.moelist.ui.icons.rounded.CalendarToday
+import com.axiel7.moelist.ui.icons.rounded.Person
 import com.axiel7.moelist.ui.icons.rounded.Event
 import com.axiel7.moelist.ui.icons.rounded.History
 import com.axiel7.moelist.ui.icons.rounded.Info
@@ -74,7 +75,7 @@ fun DetailsInfo(
         listOf(
             InfoEntry(stringResource(R.string.studios), uiState.studiosJoined, Icons.Rounded.Movie),
             InfoEntry(stringResource(R.string.source), anime?.source?.localized(), Icons.Rounded.History),
-            InfoEntry(stringResource(R.string.start_date), details?.startDate?.parseDateAndLocalize(), Icons.Rounded.Add),
+            InfoEntry(stringResource(R.string.start_date), details?.startDate?.parseDateAndLocalize(), Icons.Rounded.CalendarToday),
             InfoEntry(stringResource(R.string.end_date), details?.endDate?.parseDateAndLocalize(), Icons.Rounded.Event),
             InfoEntry(stringResource(R.string.season), anime?.startSeason?.seasonYearText(), Icons.Rounded.RssFeed),
             InfoEntry(
@@ -86,9 +87,9 @@ fun DetailsInfo(
     } else {
         val manga = details as? MangaDetails
         listOf(
-            InfoEntry(stringResource(R.string.authors), uiState.authorsJoined, Icons.Rounded.Movie),
+            InfoEntry(stringResource(R.string.authors), uiState.authorsJoined, Icons.Rounded.Person),
             InfoEntry(stringResource(R.string.serialization), uiState.serializationJoined, Icons.Rounded.Bookmark),
-            InfoEntry(stringResource(R.string.start_date), details?.startDate?.parseDateAndLocalize(), Icons.Rounded.Add),
+            InfoEntry(stringResource(R.string.start_date), details?.startDate?.parseDateAndLocalize(), Icons.Rounded.CalendarToday),
             InfoEntry(stringResource(R.string.end_date), details?.endDate?.parseDateAndLocalize(), Icons.Rounded.Event),
             InfoEntry(stringResource(R.string.status), details?.status?.localized(), Icons.Rounded.Info),
             InfoEntry(
@@ -152,8 +153,10 @@ private fun InfoTile(
         modifier = modifier
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .defaultPlaceholder(visible = isLoading)
-            // Read as one item by TalkBack: "Studios, Wit Studio"
-            .clearAndSetSemantics { contentDescription = "${entry.title}, $value" }
+            // Read as one item by TalkBack: "Studios, Wit Studio" (nothing while loading)
+            .clearAndSetSemantics {
+                if (!isLoading) contentDescription = "${entry.title}, $value"
+            }
             .padding(Spacing12),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing12)
@@ -183,9 +186,8 @@ private fun InfoTile(
             Text(
                 text = value,
                 style = MaterialTheme.typography.bodyMediumEmphasized,
+                // No line limit: long studio / author lists must be readable in full
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
             )
         }
     }

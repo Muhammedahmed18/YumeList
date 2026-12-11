@@ -1,7 +1,6 @@
 package com.axiel7.moelist.ui.details.composables
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -97,29 +96,29 @@ fun MusicStreamingSheet(
             
             MusicStreaming.entries.forEachIndexed { index, service ->
                 ListItem(
-                    headlineContent = {
-                        Text(
-                            text = service.localized(),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium
+                    onClick = {
+                        context.openAction(
+                            service.searchUrl + songTitle.buildQueryFromThemeText()
                         )
+                        onDismiss()
                     },
                     leadingContent = {
                         Icon(
                             painter = painterResource(service.icon),
-                            contentDescription = service.localized(),
+                            // The name is right next to it
+                            contentDescription = null,
                             modifier = Modifier.size(ServiceIconSize),
                             tint = Color.Unspecified
                         )
                     },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    modifier = Modifier.clickable {
-                        context.openAction(
-                            service.searchUrl + songTitle.buildQueryFromThemeText()
-                        )
-                        onDismiss()
-                    }
-                )
+                ) {
+                    Text(
+                        text = service.localized(),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
                 if (index < MusicStreaming.entries.lastIndex) {
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = Spacing24),

@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -36,12 +37,10 @@ import com.axiel7.moelist.ui.icons.rounded.Star
 import com.axiel7.moelist.utils.NumExtensions.format
 import com.axiel7.moelist.utils.StringExtensions.toStringOrNull
 import com.axiel7.moelist.utils.UNKNOWN_CHAR
-import androidx.compose.foundation.shape.CornerSize
 import com.axiel7.moelist.ui.theme.IconSizeEmphasized
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing16
-import com.axiel7.moelist.ui.theme.connectedRowShape
 
 /**
  * Score, rank, popularity and members as four **connected tiles**: they sit 2dp apart, with
@@ -66,7 +65,7 @@ fun DetailsStatTiles(
             iconTint = MaterialTheme.colorScheme.tertiary,
         ),
         StatTile(
-            value = details?.rankText() ?: UNKNOWN_CHAR,
+            value = details?.rank?.let { "#$it" } ?: UNKNOWN_CHAR,
             label = stringResource(R.string.top_ranked),
             icon = Icons.Rounded.EmojiEvents,
         ),
@@ -82,33 +81,48 @@ fun DetailsStatTiles(
         ),
     )
 
-    Row(
+    // 2 x 2 at large font sizes, where four across would cut the labels off
+    val columns = if (LocalDensity.current.fontScale > LargeFontScale) 2 else tiles.size
+    val rows = tiles.chunked(columns)
+
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            // Equal tile heights even if one label wraps differently
-            .height(IntrinsicSize.Min)
             .padding(horizontal = DetailsHorizontalPadding, vertical = Spacing4),
-        horizontalArrangement = Arrangement.spacedBy(DetailsTileGap)
+        verticalArrangement = Arrangement.spacedBy(DetailsTileGap)
     ) {
-        tiles.forEachIndexed { index, tile ->
-            val isFirst = index == 0
-            val isLast = index == tiles.lastIndex
-            val shape = connectedRowShape(
-                isFirst = isFirst,
-                isLast = isLast,
-                outer = CornerSize(DetailsCardCorner),
-            )
-            StatTileView(
-                tile = tile,
-                isLoading = uiState.isLoading,
+        rows.forEachIndexed { rowIndex, rowTiles ->
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clip(shape)
-            )
+                    .fillMaxWidth()
+                    // Equal tile heights even if one label wraps differently
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(DetailsTileGap)
+            ) {
+                rowTiles.forEachIndexed { columnIndex, tile ->
+                    StatTileView(
+                        tile = tile,
+                        isLoading = uiState.isLoading,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(
+                                connectedGridShape(
+                                    row = rowIndex,
+                                    column = columnIndex,
+                                    rows = rows.size,
+                                    columns = columns
+                                )
+                            )
+                    )
+                }
+            }
         }
     }
 }
+
+/** Font scale above which the tiles move to two columns. */
+private const val LargeFontScale = 1.3f
 
 private data class StatTile(
     val value: String,
@@ -128,7 +142,9 @@ private fun StatTileView(
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .defaultPlaceholder(visible = isLoading)
             // Read as one item by TalkBack: "Score, 8.61"
-            .clearAndSetSemantics { contentDescription = "${tile.label}, ${tile.value}" }
+            .clearAndSetSemantics {
+                if (!isLoading) contentDescription = "${tile.label}, ${tile.value}"
+            }
             .padding(horizontal = Spacing8, vertical = Spacing16),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing4)

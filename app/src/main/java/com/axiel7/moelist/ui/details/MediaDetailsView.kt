@@ -14,7 +14,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,6 +50,7 @@ import com.axiel7.moelist.ui.details.sections.DetailsCharacters
 import com.axiel7.moelist.ui.details.sections.DetailsGenres
 import com.axiel7.moelist.ui.details.sections.DetailsHero
 import com.axiel7.moelist.ui.details.sections.DetailsInfo
+import com.axiel7.moelist.ui.details.sections.DetailsProgress
 import com.axiel7.moelist.ui.details.sections.DetailsRelated
 import com.axiel7.moelist.ui.details.sections.DetailsRecommendations
 import com.axiel7.moelist.ui.details.sections.DetailsStatTiles
@@ -57,6 +59,7 @@ import com.axiel7.moelist.ui.details.sections.DetailsSynopsis
 import com.axiel7.moelist.ui.details.sections.DetailsThemes
 import com.axiel7.moelist.ui.details.sections.ThemesSheet
 import com.axiel7.moelist.ui.editmedia.EditMediaSheet
+import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.utils.ContextExtensions.openLink
@@ -117,7 +120,7 @@ private fun MediaDetailsContent(
     val bottomBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     // Edit sheet
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     var showSheet by remember { mutableStateOf(false) }
     fun hideSheet() {
         scope.launch { sheetState.hide() }.invokeOnCompletion { showSheet = false }
@@ -127,7 +130,7 @@ private fun MediaDetailsContent(
     var showThemesSheet by remember { mutableStateOf(false) }
     var themesSheetTitle by remember { mutableStateOf("") }
     var themesSheetItems by remember { mutableStateOf<List<String>>(emptyList()) }
-    val themesSheetState = rememberModalBottomSheetState()
+    val themesSheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
 
     // Music streaming (per-song)
     var showMusicSheet by remember { mutableStateOf(false) }
@@ -344,6 +347,16 @@ private fun MediaDetailsContent(
                         )
                     }
 
+                    if (uiState.myListStatus != null) {
+                        item(key = "progress", contentType = "progress") {
+                            DetailsProgress(
+                                uiState = uiState,
+                                onClick = openEditSheet,
+                                modifier = Modifier.padding(bottom = Spacing12),
+                            )
+                        }
+                    }
+
                     item(key = "stats", contentType = "stats") {
                         DetailsStatTiles(uiState = uiState)
                     }
@@ -376,7 +389,7 @@ private fun MediaDetailsContent(
                         }
                     }
 
-                    if (uiState.isAnime) {
+                    if (uiState.isAnime && uiState.mediaDetails != null) {
                         item(key = "characters", contentType = "characters") {
                             DetailsCharacters(
                                 uiState = uiState,
