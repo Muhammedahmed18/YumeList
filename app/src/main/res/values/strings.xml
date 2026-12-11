@@ -60,6 +60,7 @@
     <string name="top_manga">Top manga</string>
     <string name="weekly_schedule">Weekly schedule</string>
     <string name="see_all">See all</string>
+    <string name="see_all_section">See all, %1$s</string>
     <string name="anime_count">%d Anime</string>
     <string name="mean_score">Mean Score</string>
     <string name="rewatched">Rewatched</string>
@@ -416,6 +417,7 @@
     <string name="login_failed">Couldn\'t sign in. Please try again.</string>
     <string name="session_expired">Session expired</string>
     <string name="session_expired_desc">Sign in again to get back to your lists.</string>
+    <string name="sign_in">Sign in</string>
     <string name="sign_in_again">Sign in again</string>
     <string name="not_found">Not found</string>
     <string name="error_rate_limit">Too many requests. Wait a moment, then try again</string>

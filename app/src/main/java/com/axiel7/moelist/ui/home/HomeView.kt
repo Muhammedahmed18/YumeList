@@ -5,10 +5,12 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,17 +24,22 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -42,8 +49,8 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -76,6 +83,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -234,7 +242,6 @@ fun HomeView(
                 // touch area has 4dp of invisible padding: the visible spacing is unchanged
                 .padding(start = Spacing16, end = Spacing12, top = Spacing8, bottom = Spacing8),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing8),
         ) {
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,
@@ -286,8 +293,12 @@ fun HomeView(
             // ColumnScope.AnimatedVisibility isn't picked up by the implicit receiver
             androidx.compose.animation.AnimatedVisibility(
                 visible = !expanded,
-                enter = fadeIn(Motion.fastEffects()) + scaleIn(Motion.fastSpatial()),
-                exit = fadeOut(Motion.fastEffects()) + scaleOut(Motion.fastSpatial()),
+                // The width animates too, so the search field grows as the avatar leaves. The gap
+                // before the avatar is its own padding, so it collapses with it
+                enter = fadeIn(Motion.fastEffects()) + scaleIn(Motion.fastSpatial()) +
+                    expandHorizontally(Motion.fastSpatial()),
+                exit = fadeOut(Motion.fastEffects()) + scaleOut(Motion.fastSpatial()) +
+                    shrinkHorizontally(Motion.fastSpatial()),
             ) {
                 if (isLoggedIn && profilePicture != null) {
                     AsyncImage(
@@ -297,6 +308,7 @@ fun HomeView(
                         error = painterResource(R.drawable.ic_round_account_circle_24),
                         // 40dp avatar inside a 48dp circular touch target
                         modifier = Modifier
+                            .padding(start = Spacing8)
                             .size(MinTouchTarget)
                             .clip(CircleShape)
                             .clickable(role = Role.Button, onClick = onAccountClick)
@@ -310,6 +322,7 @@ fun HomeView(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         // 40dp avatar inside a 48dp circular touch target
                         modifier = Modifier
+                            .padding(start = Spacing8)
                             .size(MinTouchTarget)
                             .clip(CircleShape)
                             .clickable(role = Role.Button, onClick = onAccountClick)
@@ -326,6 +339,7 @@ fun HomeView(
                 uiState = uiState,
                 event = viewModel,
                 isLoggedIn = isLoggedIn,
+                isCompactScreen = isCompactScreen,
                 navActionManager = navActionManager,
             )
 
@@ -402,12 +416,13 @@ private fun HomeSearchResults(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun HomeViewContent(
     uiState: HomeUiState,
     event: HomeEvent?,
     isLoggedIn: Boolean,
+    isCompactScreen: Boolean,
     navActionManager: NavActionManager,
 ) {
     val seasonalListState = rememberLazyListState()
@@ -443,24 +458,10 @@ private fun HomeViewContent(
 
     val seasonRowHeight = mediaRowHeight()
 
-    @Composable
-    fun SectionError(message: String?, height: Dp) {
-        val sessionExpired = isSessionExpiredMessage(message)
-        ErrorState(
-            modifier = Modifier
-                .cappedWidth()
-                .heightIn(min = height),
-            icon = if (sessionExpired) Icons.Outlined.LockReset else Icons.Outlined.CloudOff,
-            message = message,
-            actionLabel = if (sessionExpired) stringResource(R.string.sign_in_again)
-            else stringResource(R.string.retry),
-            onAction = {
-                if (sessionExpired) navActionManager.toLogin()
-                else event?.initRequestChain(isLoggedIn)
-            },
-            compact = true,
-        )
-    }
+    // Phones get the bottom inset from the Scaffold (with the navigation bar). Beside the rail
+    // nothing applies it, so the list adds it to scroll clear of the system navigation bar
+    val bottomInset = if (isCompactScreen) 0.dp
+    else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     YumeListPullToRefreshBox(
         isRefreshing = uiState.isRefreshing,
@@ -471,7 +472,7 @@ private fun HomeViewContent(
         // verticalScroll built everything up front)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = Spacing16),
+            contentPadding = PaddingValues(bottom = Spacing16 + bottomInset),
         ) {
             item(key = "title", contentType = "title") {
                 Text(
@@ -597,6 +598,8 @@ private fun HomeViewContent(
                         TodaySectionState.ERROR -> SectionError(
                             message = uiState.todayError,
                             height = SectionStateHeight,
+                            onRetry = { event?.initRequestChain(isLoggedIn) },
+                            onSignIn = { navActionManager.toLogin() },
                         )
 
                         TodaySectionState.EMPTY -> EmptyState(
@@ -641,7 +644,12 @@ private fun HomeViewContent(
             item(key = "season", contentType = "season") {
                 when {
                     uiState.seasonError != null && !uiState.isLoadingSeason ->
-                        SectionError(message = uiState.seasonError, height = seasonRowHeight)
+                        SectionError(
+                            message = uiState.seasonError,
+                            height = seasonRowHeight,
+                            onRetry = { event?.initRequestChain(isLoggedIn) },
+                            onSignIn = { navActionManager.toLogin() },
+                        )
 
                     uiState.seasonalAnimes.isEmpty() &&
                         (uiState.seasonLoaded || !uiState.isLoadingSeason) -> EmptyState(
@@ -656,14 +664,9 @@ private fun HomeViewContent(
                         compact = true,
                     )
 
-                    else -> LazyRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(seasonRowHeight),
+                    else -> HomeMediaRow(
+                        height = seasonRowHeight,
                         state = seasonalListState,
-                        contentPadding = PaddingValues(horizontal = ScreenPadding),
-                        flingBehavior = rememberSnapFlingBehavior(lazyListState = seasonalListState),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing12)
                     ) {
                         items(
                             items = uiState.seasonalAnimes,
@@ -692,9 +695,7 @@ private fun HomeViewContent(
                         }
                         // Placeholders only before the first successful load
                         if (uiState.isLoadingSeason && !uiState.seasonLoaded) {
-                            items(5, contentType = { "placeholder" }) {
-                                MediaItemVerticalPlaceholder()
-                            }
+                            mediaPlaceholders()
                         }
                     }
                 }
@@ -727,6 +728,30 @@ private fun HomeViewContent(
             }
         }
     }
+}
+
+/** A section that couldn't load: retry, or sign in again once the session has expired. */
+@Composable
+private fun SectionError(
+    message: String?,
+    height: Dp,
+    onRetry: () -> Unit,
+    onSignIn: () -> Unit,
+    title: String = stringResource(R.string.something_went_wrong),
+) {
+    val sessionExpired = isSessionExpiredMessage(message)
+    ErrorState(
+        modifier = Modifier
+            .cappedWidth()
+            .heightIn(min = height),
+        icon = if (sessionExpired) Icons.Outlined.LockReset else Icons.Outlined.CloudOff,
+        title = title,
+        message = message,
+        actionLabel = if (sessionExpired) stringResource(R.string.sign_in_again)
+        else stringResource(R.string.retry),
+        onAction = if (sessionExpired) onSignIn else onRetry,
+        compact = true,
+    )
 }
 
 /**
@@ -776,14 +801,9 @@ private fun ForYouSection(
         }
 
         when {
-            picks.isNotEmpty() -> LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(rowHeight),
+            picks.isNotEmpty() -> HomeMediaRow(
+                height = rowHeight,
                 state = forYouListState,
-                contentPadding = PaddingValues(horizontal = ScreenPadding),
-                flingBehavior = rememberSnapFlingBehavior(lazyListState = forYouListState),
-                horizontalArrangement = Arrangement.spacedBy(Spacing12)
             ) {
                 items(
                     items = picks,
@@ -811,15 +831,12 @@ private fun ForYouSection(
                 }
             }
 
-            uiState.forYouError != null && !uiState.isLoadingForYou -> ErrorState(
-                modifier = Modifier
-                    .cappedWidth()
-                    .heightIn(min = rowHeight),
-                icon = Icons.Outlined.CloudOff,
-                title = stringResource(R.string.recommendations_error),
+            uiState.forYouError != null && !uiState.isLoadingForYou -> SectionError(
                 message = uiState.forYouError,
-                onAction = { event?.retryForYou(isLoggedIn) },
-                compact = true,
+                height = rowHeight,
+                title = stringResource(R.string.recommendations_error),
+                onRetry = { event?.retryForYou(isLoggedIn) },
+                onSignIn = { navActionManager.toLogin() },
             )
 
             uiState.forYouLoaded && !uiState.isLoadingForYou -> EmptyState(
@@ -835,19 +852,40 @@ private fun ForYouSection(
             )
 
             // Loading (first time): poster placeholders
-            else -> LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(rowHeight),
-                contentPadding = PaddingValues(horizontal = ScreenPadding),
-                horizontalArrangement = Arrangement.spacedBy(Spacing12),
+            else -> HomeMediaRow(
+                height = rowHeight,
                 userScrollEnabled = false,
             ) {
-                items(5, contentType = { "placeholder" }) {
-                    MediaItemVerticalPlaceholder()
-                }
+                mediaPlaceholders()
             }
         }
+    }
+}
+
+/** A snapping row of poster cards, used by This Season and For You. */
+@Composable
+private fun HomeMediaRow(
+    height: Dp,
+    state: LazyListState = rememberLazyListState(),
+    userScrollEnabled: Boolean = true,
+    content: LazyListScope.() -> Unit,
+) {
+    LazyRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(height),
+        state = state,
+        contentPadding = PaddingValues(horizontal = ScreenPadding),
+        flingBehavior = rememberSnapFlingBehavior(lazyListState = state),
+        horizontalArrangement = Arrangement.spacedBy(Spacing12),
+        userScrollEnabled = userScrollEnabled,
+        content = content,
+    )
+}
+
+private fun LazyListScope.mediaPlaceholders() {
+    items(5, contentType = { "placeholder" }) {
+        MediaItemVerticalPlaceholder()
     }
 }
 
@@ -855,7 +893,6 @@ private fun ForYouSection(
  * Height of a row of poster cards. It grows with the font size, so the two title lines (and the
  * recommendation reason) aren't clipped.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun mediaRowHeight(withReason: Boolean = false): Dp {
     val typography = MaterialTheme.typography
@@ -891,7 +928,6 @@ private fun HomeNavTileRow(tiles: List<@Composable (Modifier) -> Unit>) {
  * Shortcut tile. The icon sits in an M3 Expressive shape (sunny, flower, cookie, clover), each
  * tile with its own, and the tile's corners tighten while pressed (Expressive pressed shape).
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun HomeNavTile(
     title: String,
@@ -966,19 +1002,23 @@ private fun HomeNavTile(
 private val TileCorner = 24.dp
 private val TilePressedCorner = 12.dp
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun HomeSectionHeader(
     title: String,
     onSeeAll: () -> Unit,
 ) {
+    // Screen readers hear which section each "See all" belongs to
+    val seeAllDescription = stringResource(R.string.see_all_section, title)
     SectionHeader(
         title = title,
         // 16dp: same start as the rows below and the other screens' sections
         contentPadding = PaddingValues(start = Spacing16, top = Spacing12, end = Spacing8),
         action = {
             TextButton(onClick = onSeeAll, shapes = ButtonDefaults.shapes()) {
-                Text(text = stringResource(R.string.see_all))
+                Text(
+                    text = stringResource(R.string.see_all),
+                    modifier = Modifier.semantics { contentDescription = seeAllDescription },
+                )
             }
         },
     )
@@ -998,7 +1038,7 @@ private fun LoginPrompt(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = Spacing20),
+                .padding(horizontal = Spacing20, vertical = Spacing12),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing16)
         ) {
@@ -1016,12 +1056,20 @@ private fun LoginPrompt(
                     )
                 }
             }
-            Text(
-                text = stringResource(R.string.please_login_to_use_this_feature),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f)
-            )
+            // The button sits under the text, so neither is squeezed on narrow screens
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(Spacing8),
+            ) {
+                Text(
+                    text = stringResource(R.string.please_login_to_use_this_feature),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FilledTonalButton(onClick = onClick, shapes = ButtonDefaults.shapes()) {
+                    Text(text = stringResource(R.string.sign_in))
+                }
+            }
         }
     }
 }
