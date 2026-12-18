@@ -20,6 +20,7 @@ import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Star
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.BadgeIconSize
+import com.axiel7.moelist.ui.theme.tabular
 
 @Composable
 fun PosterScoreChip(
@@ -44,7 +45,7 @@ fun PosterScoreChip(
             )
             Text(
                 text = "%.1f".format(score),
-                style = MaterialTheme.typography.labelSmallEmphasized,
+                style = MaterialTheme.typography.labelSmallEmphasized.tabular(),
                 color = OnImage,
             )
         }

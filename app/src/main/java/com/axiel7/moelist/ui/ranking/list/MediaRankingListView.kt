@@ -69,6 +69,7 @@ import com.axiel7.moelist.utils.UNKNOWN_CHAR
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 import com.axiel7.moelist.ui.theme.MediaGridMinCellWidth
+import com.axiel7.moelist.ui.theme.tabular
 
 @Composable
 fun MediaRankingListView(
@@ -251,7 +252,7 @@ private fun RankBadge(rank: Int) {
         ) {
             Text(
                 text = rank.toString(),
-                style = MaterialTheme.typography.titleLargeEmphasized,
+                style = MaterialTheme.typography.titleLargeEmphasized.tabular(),
                 color = content,
                 maxLines = 1
             )
@@ -265,7 +266,7 @@ private fun RankBadge(rank: Int) {
         ) {
             Text(
                 text = "#$rank",
-                style = MaterialTheme.typography.labelLargeEmphasized,
+                style = MaterialTheme.typography.labelLargeEmphasized.tabular(),
                 maxLines = 1,
                 modifier = Modifier.padding(horizontal = Spacing8, vertical = Spacing2)
             )

@@ -56,6 +56,7 @@ import com.axiel7.moelist.ui.theme.IconSizeInline
 import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.tabular
 import com.axiel7.moelist.ui.userlist.composables.ListProgressBar
 import com.axiel7.moelist.utils.NumExtensions.toStringPositiveValueOrUnknown
 
@@ -169,7 +170,7 @@ internal fun ProgressStepper(
                         )
                         Text(
                             text = " / ${total.toStringPositiveValueOrUnknown()}",
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MaterialTheme.typography.labelLarge.tabular(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                         )

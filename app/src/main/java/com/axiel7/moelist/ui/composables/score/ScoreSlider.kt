@@ -26,6 +26,7 @@ import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.scoreText
 import kotlin.math.roundToInt
 import com.axiel7.moelist.ui.theme.Spacing4
+import com.axiel7.moelist.ui.theme.tabular
 
 private const val MAX_SCORE = 10f
 
@@ -92,7 +93,7 @@ fun ScoreSlider(
             )
             Text(
                 text = if (score > 0) score.toString() else "-",
-                style = MaterialTheme.typography.headlineLargeEmphasized.copy(fontFeatureSettings = "tnum"),
+                style = MaterialTheme.typography.headlineLargeEmphasized.tabular(),
                 color = MaterialTheme.colorScheme.primary
             )
         }

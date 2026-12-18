@@ -21,6 +21,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import com.axiel7.moelist.ui.theme.Motion
+import com.axiel7.moelist.ui.theme.tabular
 
 @Composable
 fun RollingNumberText(
@@ -39,7 +40,7 @@ fun RollingNumberText(
 
     val targetString = targetValue.toString()
     // Tabular figures: every digit has the same width, so the number doesn't jitter as it rolls
-    val digitStyle = remember(style) { style.copy(fontFeatureSettings = "tnum") }
+    val digitStyle = remember(style) { style.tabular() }
 
     // Read once here: AnimatedContent's transitionSpec isn't @Composable.
     // Small element -> fast specs; the slide gets a subtle expressive bounce.

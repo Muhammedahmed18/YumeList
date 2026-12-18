@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.TextStyle as ComposeTextStyle
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -27,15 +28,18 @@ import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
+import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.anime.AnimeNode
 import com.axiel7.moelist.data.repository.AnimeRepository
 import com.axiel7.moelist.data.repository.DefaultPreferencesRepository
 import com.axiel7.moelist.ui.main.MainActivity
 import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.SystemTypography
 import com.axiel7.moelist.ui.theme.AppWidgetColumn
 import com.axiel7.moelist.ui.theme.glanceStringResource
 import kotlinx.coroutines.flow.first
@@ -72,7 +76,8 @@ class AiringWidget : GlanceAppWidget(), KoinComponent {
                                 else R.string.nothing_today
                             ),
                             modifier = GlanceModifier.padding(bottom = Spacing8),
-                            style = TextStyle(
+                            style = glanceTextStyle(
+                                role = SystemTypography.bodyMedium,
                                 color = GlanceTheme.colors.onSurface,
                                 textAlign = TextAlign.Center
                             )
@@ -103,7 +108,8 @@ class AiringWidget : GlanceAppWidget(), KoinComponent {
                                 ) {
                                     Text(
                                         text = item.title(titleLanguage),
-                                        style = TextStyle(
+                                        style = glanceTextStyle(
+                                            role = SystemTypography.titleSmall,
                                             color = GlanceTheme.colors.onSurfaceVariant
                                         ),
                                         maxLines = 1
@@ -111,7 +117,8 @@ class AiringWidget : GlanceAppWidget(), KoinComponent {
                                     Text(
                                         text = item.broadcast?.nextAiringDayFormatted()
                                             ?: glanceStringResource(R.string.unknown),
-                                        style = TextStyle(
+                                        style = glanceTextStyle(
+                                            role = SystemTypography.labelMedium,
                                             color = GlanceTheme.colors.onPrimaryContainer
                                         ),
                                         maxLines = 1
@@ -150,13 +157,33 @@ class AiringWidget : GlanceAppWidget(), KoinComponent {
             )
             Text(
                 text = glanceStringResource(R.string.refresh),
-                style = TextStyle(
+                style = glanceTextStyle(
+                    role = SystemTypography.labelLarge,
                     color = GlanceTheme.colors.onSurface
                 ),
             )
         }
     }
 }
+
+/**
+ * Glance has no MaterialTheme.typography, so a widget text gets the size and weight of the
+ * matching app type role explicitly; otherwise every line falls back to the same default style.
+ */
+private fun glanceTextStyle(
+    role: ComposeTextStyle,
+    color: ColorProvider,
+    textAlign: TextAlign? = null,
+) = TextStyle(
+    color = color,
+    fontSize = role.fontSize,
+    fontWeight = when {
+        (role.fontWeight?.weight ?: 400) >= 700 -> FontWeight.Bold
+        (role.fontWeight?.weight ?: 400) >= 500 -> FontWeight.Medium
+        else -> FontWeight.Normal
+    },
+    textAlign = textAlign,
+)
 
 class AiringWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = AiringWidget()

@@ -38,6 +38,7 @@ import com.axiel7.moelist.ui.theme.ShapeCard
 import com.axiel7.moelist.ui.theme.ShapeChip
 import com.axiel7.moelist.ui.theme.ShapeExtraSmall
 import com.axiel7.moelist.ui.theme.ShapePoster
+import com.axiel7.moelist.ui.theme.tabular
 
 /**
  * The one horizontal media card, used by Search and Ranking.
@@ -113,7 +114,7 @@ fun MediaItemRow(
                         text = members,
                         icon = R.drawable.ic_round_group_24,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.tabular(),
                         iconSize = IconSizeSmall
                     )
                 }

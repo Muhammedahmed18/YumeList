@@ -18,6 +18,7 @@ import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.theme.IconSizeSmall
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.Spacing4
+import com.axiel7.moelist.ui.theme.tabular
 
 /** The community mean score in the stats line of a media card: a small star and the number. */
 @Composable
@@ -41,7 +42,7 @@ fun MeanScore(
             text = score,
             modifier = Modifier.padding(horizontal = Spacing4),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodySmall.tabular(),
         )
     }
 }

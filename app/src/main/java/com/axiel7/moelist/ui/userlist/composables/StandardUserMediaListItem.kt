@@ -5,6 +5,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,10 +28,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -54,14 +53,13 @@ import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.ShapeFull
 import com.axiel7.moelist.ui.theme.ShapePoster
+import com.axiel7.moelist.ui.theme.tabular
 import com.axiel7.moelist.utils.NumExtensions.toStringPositiveValueOrUnknown
 
 /** Gap between the poster and the info column; the placeholder row mirrors it. */
 private val InfoColumnStartPadding = Spacing16
 
-private const val MetadataSeparator = " · "
-
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun StandardUserMediaListItem(
     item: BaseUserMediaList<out BaseMediaNode>,
@@ -122,25 +120,16 @@ fun StandardUserMediaListItem(
     }
     val haptic = LocalHapticFeedback.current
 
-    // One quiet line, e.g. "TV · Airs in 2d 4h". Only the airing state is highlighted,
-    // as it's the part that changes.
+    // Format is quiet text; the airing / not-yet-aired state is a tonal chip, as it's the part
+    // that changes.
     val formatText = item.node.mediaFormat?.localized()
-    val airingText = if (isAiring) {
-        // The countdown is blank when the broadcast day or time is unknown
-        broadcast?.airingInString()?.takeIf { it.isNotBlank() } ?: stringResource(R.string.airing)
-    } else null
-    val notYetAiredText = if (isNotYetAired) stringResource(R.string.not_yet_aired) else null
-    val airingStyle = SpanStyle(
-        color = MaterialTheme.colorScheme.primary,
-        fontWeight = FontWeight.SemiBold,
-    )
-    val metadata = buildAnnotatedString {
-        formatText?.let { append(it) }
-        if (formatText != null && (airingText != null || notYetAiredText != null)) {
-            append(MetadataSeparator)
-        }
-        airingText?.let { withStyle(airingStyle) { append(it) } }
-        notYetAiredText?.let { append(it) }
+    val statusText = when {
+        isAiring ->
+            // The countdown is blank when the broadcast day or time is unknown
+            broadcast?.airingInString()?.takeIf { it.isNotBlank() }
+                ?: stringResource(R.string.airing)
+        isNotYetAired -> stringResource(R.string.not_yet_aired)
+        else -> null
     }
 
     // Segmented row: grouped corners, pressed-shape morph and a ripple clipped to the shape.
@@ -198,16 +187,44 @@ fun StandardUserMediaListItem(
                     maxLines = 2
                 )
 
-                if (metadata.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(Spacing4))
-                    Text(
-                        text = metadata,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium,
-                        overflow = TextOverflow.Ellipsis,
-                        // Wraps rather than cutting off the countdown with large fonts
-                        maxLines = 2
-                    )
+                if (formatText != null || statusText != null) {
+                    Spacer(modifier = Modifier.height(Spacing8))
+                    // Wraps rather than cutting off the countdown with large fonts
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing8),
+                        verticalArrangement = Arrangement.spacedBy(Spacing4),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        formatText?.let {
+                            Text(
+                                text = it,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        statusText?.let {
+                            Surface(
+                                shape = ShapeFull,
+                                color = if (isAiring) MaterialTheme.colorScheme.primaryContainer
+                                else MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = if (isAiring) MaterialTheme.colorScheme.onPrimaryContainer
+                                else MaterialTheme.colorScheme.onSecondaryContainer,
+                            ) {
+                                Text(
+                                    text = it,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(
+                                        horizontal = Spacing8,
+                                        vertical = Spacing4
+                                    )
+                                )
+                            }
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.weight(1f))
@@ -229,7 +246,7 @@ fun StandardUserMediaListItem(
                     ) {
                         RollingNumberText(
                             targetValue = userProgress ?: 0,
-                            style = MaterialTheme.typography.titleMediumEmphasized,
+                            style = MaterialTheme.typography.titleLargeEmphasized,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
@@ -237,7 +254,7 @@ fun StandardUserMediaListItem(
                                 append(" / ${totalProgress.toStringPositiveValueOrUnknown()}")
                                 if (progressUnit != null) append(" $progressUnit")
                             },
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelLarge.tabular(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -259,7 +276,7 @@ fun StandardUserMediaListItem(
                 // empty gap. Always the primary colour (not the status colour), so a
                 // dropped item isn't drawn in the error colour.
                 if ((totalProgress ?: 0) > 0) {
-                    Spacer(modifier = Modifier.height(Spacing4))
+                    Spacer(modifier = Modifier.height(Spacing8))
                     ListProgressBar(progress = item.calculateProgressBarValue())
                 }
             }
@@ -343,13 +360,13 @@ fun StandardUserMediaListItemPlaceholder(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(Spacing4))
+                Spacer(modifier = Modifier.height(Spacing8))
 
                 // Progress bar placeholder — inside info column, same as real item
                 SkeletonBox(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(10.dp),
+                        .height(12.dp),
                     shape = ShapeFull,
                 )
             }

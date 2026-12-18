@@ -109,7 +109,7 @@ private fun SearchHistoryList(
         item(key = 0) {
             Text(
                 text = stringResource(R.string.recent_searches),
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleSmallEmphasized,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .padding(horizontal = ScreenPadding, vertical = Spacing8)

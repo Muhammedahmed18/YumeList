@@ -420,7 +420,7 @@ private fun ListSectionTitle(text: String) {
     )
 }
 
-/** "Because you liked" + the favourite's title on one line, next to its small poster. */
+/** "Because you liked" + the favourite's title (up to two lines), next to its small poster. */
 @Composable
 private fun GroupTitle(group: RecommendationGroup) {
     Row(
@@ -447,7 +447,7 @@ private fun GroupTitle(group: RecommendationGroup) {
                 text = group.seedPreferredTitle(),
                 style = MaterialTheme.typography.titleMediumEmphasized,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }

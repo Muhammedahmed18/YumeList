@@ -37,7 +37,6 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.core.content.ContextCompat
 import com.axiel7.moelist.App
@@ -72,18 +71,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Box
 import com.axiel7.moelist.ui.icons.rounded.MoreVert
 
-/** Font size above which the title lambda is rendering the expanded (large) row. */
-private val ExpandedTitleMinFontSize = 28.sp
-
 /**
- * Sized for a two-line headlineSmall title (2 x 32dp line height) under the 64dp icon row,
- * plus the one-line alternative title (~24dp) and bottom padding, at the default font size.
- * Larger font sizes add the extra line heights on top.
+ * The expanded bar is the icon row, a two-line headlineSmallEmphasized title, the one-line
+ * alternative title (the bar's subtitle, titleMedium) and some bottom padding. The text heights
+ * come from the theme's line heights and scale with the user's font size.
  */
-private val ExpandedHeightWithSubtitle = 168.dp
-private val ExpandedHeightWithoutSubtitle = 144.dp
-private val TitleLineHeight = 32.sp
-private val SubtitleLineHeight = 24.sp
+private val ExpandedIconRowHeight = 64.dp
+private val ExpandedBottomPadding = 16.dp
 
 // Title skeleton while loading
 private val TitlePlaceholderWidth = 200.dp
@@ -189,21 +183,19 @@ fun MediaDetailsTopAppBar(
     }
 
     val hasSubtitle = !altTitle.isNullOrBlank()
-    // How much taller the text gets than at the default font size
-    val extraTextHeight = with(LocalDensity.current) {
-        val titleExtra =
-            (TitleLineHeight.toDp() - TitleLineHeight.value.dp).coerceAtLeast(0.dp) * 2
-        val subtitleExtra = if (hasSubtitle) {
-            (SubtitleLineHeight.toDp() - SubtitleLineHeight.value.dp).coerceAtLeast(0.dp)
-        } else 0.dp
-        titleExtra + subtitleExtra
+    val typography = MaterialTheme.typography
+    val expandedHeight = with(LocalDensity.current) {
+        val titleHeight = typography.headlineSmallEmphasized.lineHeight.toDp() * 2
+        val subtitleHeight = if (hasSubtitle) typography.titleMedium.lineHeight.toDp() else 0.dp
+        ExpandedIconRowHeight + titleHeight + subtitleHeight + ExpandedBottomPadding
     }
 
     LargeFlexibleTopAppBar(
         title = {
             // The same lambda is used for the large (expanded) and small (collapsed) rows.
             // The expanded row allows 2 lines, the collapsed row stays on one line.
-            val isExpandedRow = LocalTextStyle.current.fontSize >= ExpandedTitleMinFontSize
+            // (the bar gives the expanded row displaySmall and the collapsed row titleLarge)
+            val isExpandedRow = LocalTextStyle.current.fontSize >= typography.headlineSmall.fontSize
             if (uiState.isLoading && title.isEmpty()) {
                 Spacer(
                     modifier = Modifier
@@ -215,7 +207,7 @@ fun MediaDetailsTopAppBar(
                 maxLines = if (isExpandedRow) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
                 // Fixed size for every title so short and long titles look the same
-                style = if (isExpandedRow) MaterialTheme.typography.headlineSmall
+                style = if (isExpandedRow) MaterialTheme.typography.headlineSmallEmphasized
                 else LocalTextStyle.current,
                 // Long-press copies the title (was on the hero title before). A plain tap does
                 // nothing, so no ripple: pointerInput instead of combinedClickable
@@ -235,8 +227,7 @@ fun MediaDetailsTopAppBar(
                 )
             }
         } else null,
-        expandedHeight = extraTextHeight + if (hasSubtitle) ExpandedHeightWithSubtitle
-        else ExpandedHeightWithoutSubtitle,
+        expandedHeight = expandedHeight,
         navigationIcon = {
             IconButton(onClick = navigateBack, shapes = IconButtonDefaults.shapes(),) {
                 Icon(

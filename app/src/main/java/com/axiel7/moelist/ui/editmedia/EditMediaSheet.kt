@@ -73,7 +73,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.BaseMediaNode
@@ -109,6 +108,7 @@ import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.MinAutoSizeFontSize
 import com.axiel7.moelist.utils.DateUtils
 import com.axiel7.moelist.utils.DateUtils.toEpochMillis
 import com.axiel7.moelist.utils.DateUtils.toLocalized
@@ -476,7 +476,7 @@ private fun StatusSection(
                             overflow = TextOverflow.Ellipsis,
                             // Shrinks a little for long names rather than cutting them off
                             autoSize = TextAutoSize.StepBased(
-                                minFontSize = 10.sp,
+                                minFontSize = MinAutoSizeFontSize,
                                 maxFontSize = style.fontSize
                             ),
                             modifier = Modifier.weight(1f, fill = false),
@@ -637,7 +637,7 @@ private fun DateTile(
                 softWrap = false,
                 modifier = if (isSet) Modifier else Modifier.clearAndSetSemantics {},
                 autoSize = TextAutoSize.StepBased(
-                    minFontSize = 11.sp,
+                    minFontSize = MinAutoSizeFontSize,
                     maxFontSize = MaterialTheme.typography.titleSmallEmphasized.fontSize
                 )
             )

@@ -300,8 +300,7 @@ fun AppSnackbar(
             TypeBadge(icon = badgeIcon, container = badgeContainer, content = badgeContent)
             Text(
                 text = text,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.bodyMediumEmphasized,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier

@@ -25,7 +25,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.composables.defaultPlaceholder
 import com.axiel7.moelist.ui.details.MediaDetailsUiState
@@ -41,6 +40,8 @@ import com.axiel7.moelist.ui.theme.IconSizeEmphasized
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.tabular
+import com.axiel7.moelist.ui.theme.MinAutoSizeFontSize
 
 /**
  * Score, rank, popularity and members as four **connected tiles**: they sit 2dp apart, with
@@ -157,10 +158,10 @@ private fun StatTileView(
         )
         Text(
             text = tile.value,
-            style = MaterialTheme.typography.titleMediumEmphasized.copy(fontFeatureSettings = "tnum"),
+            style = MaterialTheme.typography.titleMediumEmphasized.tabular(),
             maxLines = 1,
             autoSize = TextAutoSize.StepBased(
-                minFontSize = 11.sp,
+                minFontSize = MinAutoSizeFontSize,
                 maxFontSize = MaterialTheme.typography.titleMedium.fontSize
             )
         )

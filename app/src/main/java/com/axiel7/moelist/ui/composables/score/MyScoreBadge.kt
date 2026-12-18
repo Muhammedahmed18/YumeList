@@ -21,6 +21,7 @@ import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.ShapeChip
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.BadgeIconSize
+import com.axiel7.moelist.ui.theme.tabular
 
 /**
  * The user's own score. Same pill as [PosterScoreChip] (so the two read as one family), but
@@ -52,7 +53,7 @@ fun MyScoreBadge(
             )
             Text(
                 text = score.toString(),
-                style = MaterialTheme.typography.labelSmallEmphasized,
+                style = MaterialTheme.typography.labelSmallEmphasized.tabular(),
             )
         }
     }

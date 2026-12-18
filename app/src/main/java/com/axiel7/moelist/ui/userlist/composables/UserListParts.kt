@@ -10,14 +10,14 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -131,14 +132,15 @@ fun ListSegment(
 // Progress
 // ---------------------------------------------------------------------------------------------
 
+/** Thickness of the progress bar (the M3 default is 4dp). */
+private val ProgressBarHeight = 12.dp
+
 /**
- * Episode / chapter progress as an M3 Expressive wavy bar: a static wave on the filled part,
- * a small gap before the track and a stop dot at the end.
- * The fill still grows smoothly when progress changes (e.g. after +1).
+ * Episode / chapter progress as a thick, rounded linear bar with a small gap before the track.
+ * The fill grows smoothly when progress changes (e.g. after +1).
  *
  * @param progress 0..1
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ListProgressBar(
     progress: Float,
@@ -150,14 +152,17 @@ fun ListProgressBar(
         animationSpec = Motion.spatial(),
         label = "listProgress"
     )
-    LinearWavyProgressIndicator(
+    LinearProgressIndicator(
         // The spring can overshoot slightly, keep it inside the track
         progress = { animatedProgress.coerceIn(0f, 1f) },
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(ProgressBarHeight),
         color = color,
         trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        // Static wave: no constant motion, the fill still animates on progress change
-        waveSpeed = 0.dp,
+        strokeCap = StrokeCap.Round,
+        gapSize = 3.dp,
+        drawStopIndicator = {},
     )
 }
 
