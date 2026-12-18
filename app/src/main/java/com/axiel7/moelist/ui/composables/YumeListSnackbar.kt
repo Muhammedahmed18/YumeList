@@ -63,6 +63,7 @@ import com.axiel7.moelist.ui.icons.rounded.PriorityHigh
 import com.axiel7.moelist.ui.theme.ContentMaxWidth
 import com.axiel7.moelist.ui.theme.ElevationOverlay
 import com.axiel7.moelist.ui.theme.IconSizeCompact
+import com.axiel7.moelist.ui.theme.LocalPureBlack
 import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
@@ -244,7 +245,7 @@ fun AppSnackbar(
     val visuals = data.visuals as? AppSnackbarVisuals
     val type = visuals?.type ?: SnackbarType.INFO
     val colors = MaterialTheme.colorScheme
-    val isAmoled = colors.surface == Color.Black
+    val isAmoled = LocalPureBlack.current
     val errorLabel = stringResource(R.string.snackbar_type_error)
 
     val container = if (isAmoled) colors.surfaceContainerHighest else colors.inverseSurface

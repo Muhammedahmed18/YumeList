@@ -1,4 +1,4 @@
-package com.axiel7.moelist.ui.theme
+﻿package com.axiel7.moelist.ui.theme
 
 import android.content.Context
 import android.os.Build
@@ -128,25 +128,42 @@ val LocalPureBlack = staticCompositionLocalOf { false }
  * theme itself and by the colour picker swatches, so a swatch always shows the real colours.
  * [ColorPalette.DYNAMIC] needs Android 12+ (wallpaper colours); older versions get Yume Blue.
  */
-fun colorSchemeFor(palette: ColorPalette, darkTheme: Boolean, context: Context): ColorScheme =
-    when (palette) {
-        ColorPalette.DYNAMIC -> {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (darkTheme) dynamicDarkColorScheme(context)
-                else dynamicLightColorScheme(context)
-            } else {
-                if (darkTheme) DarkColors else LightColors
-            }
-        }
-        // YumeList's own palette
-        ColorPalette.YUME -> if (darkTheme) DarkColors else LightColors
-        // Accent palettes (AccentSchemes.kt)
-        ColorPalette.LAVENDER -> if (darkTheme) LavenderDarkColors else LavenderLightColors
-        ColorPalette.SAKURA -> if (darkTheme) SakuraDarkColors else SakuraLightColors
-        ColorPalette.SUNSET -> if (darkTheme) SunsetDarkColors else SunsetLightColors
-        ColorPalette.MATCHA -> if (darkTheme) MatchaDarkColors else MatchaLightColors
-        ColorPalette.OCEAN -> if (darkTheme) OceanDarkColors else OceanLightColors
+fun colorSchemeFor(palette: ColorPalette, darkTheme: Boolean, context: Context): ColorScheme {
+    if (palette == ColorPalette.DYNAMIC && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        // The system scheme already carries its own fixed roles.
+        return if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     }
+    val (light, dark) = when (palette) {
+        ColorPalette.DYNAMIC, ColorPalette.YUME -> LightColors to DarkColors
+        ColorPalette.LAVENDER -> LavenderLightColors to LavenderDarkColors
+        ColorPalette.SAKURA -> SakuraLightColors to SakuraDarkColors
+        ColorPalette.SUNSET -> SunsetLightColors to SunsetDarkColors
+        ColorPalette.MATCHA -> MatchaLightColors to MatchaDarkColors
+        ColorPalette.OCEAN -> OceanLightColors to OceanDarkColors
+    }
+    return (if (darkTheme) dark else light).withFixedRoles(light, dark)
+}
+
+/**
+ * Fixed roles keep the same colour in light and dark, so they are taken from the tones the
+ * scheme already defines: T90 = light container, T80 = dark primary / secondary / tertiary,
+ * T10 = light on-container, T30 = dark container. This keeps them in the palette's own hue
+ * instead of the library's baseline defaults.
+ */
+private fun ColorScheme.withFixedRoles(light: ColorScheme, dark: ColorScheme) = copy(
+    primaryFixed = light.primaryContainer,
+    primaryFixedDim = dark.primary,
+    onPrimaryFixed = light.onPrimaryContainer,
+    onPrimaryFixedVariant = dark.primaryContainer,
+    secondaryFixed = light.secondaryContainer,
+    secondaryFixedDim = dark.secondary,
+    onSecondaryFixed = light.onSecondaryContainer,
+    onSecondaryFixedVariant = dark.secondaryContainer,
+    tertiaryFixed = light.tertiaryContainer,
+    tertiaryFixedDim = dark.tertiary,
+    onTertiaryFixed = light.onTertiaryContainer,
+    onTertiaryFixedVariant = dark.tertiaryContainer,
+)
 
 @Composable
 fun MoeListTheme(
