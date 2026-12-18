@@ -53,7 +53,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberFloatingToolbarState
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -147,19 +148,20 @@ private fun SeasonChartViewContent(
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
 
-    val filterSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetValues = remember { setOf(SheetValue.Hidden, SheetValue.Expanded) }
+    val filterSheetState = rememberBottomSheetState(SheetValue.Hidden, sheetValues)
     var showFilterSheet by remember { mutableStateOf(false) }
     fun hideFilterSheet() {
         scope.launch { filterSheetState.hide() }.invokeOnCompletion { showFilterSheet = false }
     }
 
-    val formatSheetState = rememberModalBottomSheetState()
+    val formatSheetState = rememberBottomSheetState(SheetValue.Hidden, sheetValues)
     var showFormatSheet by remember { mutableStateOf(false) }
     fun hideFormatSheet() {
         scope.launch { formatSheetState.hide() }.invokeOnCompletion { showFormatSheet = false }
     }
 
-    val seasonSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val seasonSheetState = rememberBottomSheetState(SheetValue.Hidden, sheetValues)
     var showSeasonSheet by remember { mutableStateOf(false) }
     fun hideSeasonSheet() {
         scope.launch { seasonSheetState.hide() }.invokeOnCompletion { showSeasonSheet = false }
@@ -189,7 +191,6 @@ private fun SeasonChartViewContent(
             },
             onDismiss = { hideFilterSheet() },
             sheetState = filterSheetState,
-            bottomPadding = bottomBarPadding
         )
     }
 
@@ -199,7 +200,6 @@ private fun SeasonChartViewContent(
             event = event,
             onDismiss = { hideFormatSheet() },
             sheetState = formatSheetState,
-            bottomPadding = bottomBarPadding
         )
     }
 
@@ -215,7 +215,6 @@ private fun SeasonChartViewContent(
             },
             onDismiss = { hideSeasonSheet() },
             sheetState = seasonSheetState,
-            bottomPadding = bottomBarPadding
         )
     }
 

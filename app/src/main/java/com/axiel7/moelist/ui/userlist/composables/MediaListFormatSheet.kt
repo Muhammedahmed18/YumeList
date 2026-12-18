@@ -1,12 +1,11 @@
 package com.axiel7.moelist.ui.userlist.composables
 
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.ui.composables.media.AnimeFormatOptions
@@ -30,9 +29,11 @@ fun MediaListFormatSheet(
     uiState: UserMediaListUiState,
     event: UserMediaListEvent?,
 ) {
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = remember { setOf(SheetValue.Hidden, SheetValue.Expanded) },
+    )
     val scope = rememberCoroutineScope()
-    val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     fun close() {
         scope.launch { sheetState.hide() }.invokeOnCompletion { event?.toggleFormatSheet(false) }
@@ -41,14 +42,12 @@ fun MediaListFormatSheet(
     ModalBottomSheet(
         onDismissRequest = { event?.toggleFormatSheet(false) },
         sheetState = sheetState,
-        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
         MediaFormatSheetContent(
             options = if (uiState.mediaType == MediaType.ANIME) AnimeFormatOptions else MangaFormatOptions,
             selected = uiState.selectedFormat,
             counts = uiState.formatCounts,
             context = uiState.listStatus?.localized(),
-            bottomPadding = bottomPadding,
             onSelect = { format ->
                 if (format != uiState.selectedFormat) event?.onChangeFormat(format)
                 close()

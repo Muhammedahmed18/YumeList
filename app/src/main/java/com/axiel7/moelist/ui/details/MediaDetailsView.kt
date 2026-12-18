@@ -3,10 +3,7 @@ package com.axiel7.moelist.ui.details
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -14,8 +11,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -116,7 +111,6 @@ private fun MediaDetailsContent(
 
     val listState = rememberLazyListState()
     val topAppBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val bottomBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     // Edit sheet
     var showSheet by rememberSaveable { mutableStateOf(false) }
@@ -125,7 +119,6 @@ private fun MediaDetailsContent(
     var showThemesSheet by remember { mutableStateOf(false) }
     var themesSheetTitle by remember { mutableStateOf("") }
     var themesSheetItems by remember { mutableStateOf<List<String>>(emptyList()) }
-    val themesSheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
 
     // Music streaming (per-song)
     var showMusicSheet by remember { mutableStateOf(false) }
@@ -163,10 +156,8 @@ private fun MediaDetailsContent(
 
     if (showThemesSheet) {
         ThemesSheet(
-            sheetState = themesSheetState,
             title = themesSheetTitle,
             themes = themesSheetItems,
-            bottomPadding = bottomBarPadding,
             onThemeClick = { song ->
                 selectedSong = song
                 showThemesSheet = false
@@ -179,7 +170,6 @@ private fun MediaDetailsContent(
     if (showMusicSheet && selectedSong != null) {
         MusicStreamingSheet(
             songTitle = selectedSong.orEmpty(),
-            bottomPadding = bottomBarPadding,
             onDismiss = {
                 showMusicSheet = false
                 selectedSong = null

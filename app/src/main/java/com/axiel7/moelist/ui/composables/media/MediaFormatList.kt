@@ -21,8 +21,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.MediaFormat
 import com.axiel7.moelist.ui.icons.Icons
@@ -112,7 +110,6 @@ fun MediaFormatSheetContent(
     onSelect: (MediaFormat?) -> Unit,
     modifier: Modifier = Modifier,
     context: String? = null,
-    bottomPadding: Dp = 0.dp,
 ) {
     val haptic = LocalHapticFeedback.current
 
@@ -121,7 +118,7 @@ fun MediaFormatSheetContent(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Spacing16)
-            .padding(bottom = Spacing16 + bottomPadding),
+            .padding(bottom = Spacing16),
     ) {
         // Header: title + optional context chip
         Row(

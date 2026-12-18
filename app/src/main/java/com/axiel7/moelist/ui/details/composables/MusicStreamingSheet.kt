@@ -4,11 +4,9 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -18,8 +16,11 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,7 +28,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.base.Localizable
@@ -74,18 +74,20 @@ private enum class MusicStreaming(
 @Composable
 fun MusicStreamingSheet(
     songTitle: String,
-    bottomPadding: Dp,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        contentWindowInsets = { WindowInsets.statusBars }
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = remember { setOf(SheetValue.Hidden, SheetValue.Expanded) },
+        ),
     ) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = Spacing24 + bottomPadding)
+                .padding(bottom = Spacing24)
         ) {
             SheetHeader(
                 title = stringResource(R.string.music_themes),
@@ -134,7 +136,6 @@ private fun MusicStreamingSheetPreview() {
     MoeListTheme {
         MusicStreamingSheet(
             songTitle = "",
-            bottomPadding = 0.dp,
             onDismiss = {}
         )
     }

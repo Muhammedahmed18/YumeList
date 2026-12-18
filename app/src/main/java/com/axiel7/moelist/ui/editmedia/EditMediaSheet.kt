@@ -24,7 +24,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -243,9 +242,6 @@ private fun EditMediaSheetContent(
         modifier = Modifier.statusBarsPadding(),
         contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom) },
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !holdsBack),
-        shape = BottomSheetDefaults.ExpandedShape,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
         BackHandler(enabled = holdsBack) {
             if (!uiState.isSaving) showDiscardDialog = true

@@ -2,12 +2,13 @@ package com.axiel7.moelist.ui.season.composables
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -17,7 +18,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButtonDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,8 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.MediaSort
 import com.axiel7.moelist.ui.composables.ConnectedChoiceGroup
@@ -65,7 +65,6 @@ fun SeasonChartFilterSheet(
     onApply: () -> Unit,
     onDismiss: () -> Unit,
     sheetState: SheetState,
-    bottomPadding: Dp = 0.dp
 ) {
     // Draft state: changes only commit to the ViewModel when Apply is pressed
     var draftSort by remember { mutableStateOf(uiState.sort) }
@@ -76,13 +75,14 @@ fun SeasonChartFilterSheet(
     ModalBottomSheet(
         sheetState = sheetState,
         onDismissRequest = onDismiss,
-        contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // Landscape and large fonts: Apply must stay reachable
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = Spacing16)
-                .padding(bottom = Spacing16 + bottomPadding)
+                .padding(bottom = Spacing16)
         ) {
             SheetHeader(
                 title = stringResource(R.string.filters),
@@ -181,7 +181,7 @@ fun SeasonChartFilterSheetPreview() {
                 event = null,
                 onApply = {},
                 onDismiss = {},
-                sheetState = rememberModalBottomSheetState(),
+                sheetState = rememberBottomSheetState(SheetValue.Hidden),
             )
         }
     }

@@ -23,10 +23,13 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -46,6 +49,7 @@ import com.axiel7.moelist.ui.theme.IconSizeMedium
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
+import kotlinx.coroutines.launch
 
 /** Height of the opening / ending buttons (same as the status split button). */
 private val ThemeButtonHeight: Dp = MinTouchTarget
@@ -158,31 +162,41 @@ private fun ThemeButton(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ThemesSheet(
-    sheetState: SheetState,
     title: String,
     themes: List<String>,
-    bottomPadding: Dp,
     onThemeClick: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    // Owned here (not hoisted), so every open starts from Hidden
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = remember { setOf(SheetValue.Hidden, SheetValue.Expanded) },
+    )
+    val scope = rememberCoroutineScope()
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
     ) {
         Column(
-            modifier = Modifier.padding(bottom = bottomPadding + Spacing16)
+            modifier = Modifier.padding(bottom = Spacing16)
         ) {
             SheetHeader(
                 title = title,
                 contentPadding = PaddingValues(start = Spacing16, end = Spacing16, bottom = Spacing12),
                 style = MaterialTheme.typography.titleMediumEmphasized,
             )
-            LazyColumn {
+            // Weighted so a long list scrolls under the header instead of overflowing the sheet
+            LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
                 items(themes) { song ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onThemeClick(song) }
+                            // Slide this sheet away before the streaming sheet opens
+                            .clickable {
+                                scope.launch { sheetState.hide() }
+                                    .invokeOnCompletion { onThemeClick(song) }
+                            }
                             .padding(horizontal = Spacing16, vertical = Spacing12),
                         verticalAlignment = Alignment.CenterVertically
                     ) {

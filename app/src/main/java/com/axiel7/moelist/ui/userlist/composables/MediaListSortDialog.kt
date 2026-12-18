@@ -28,7 +28,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -37,7 +36,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -116,15 +116,17 @@ fun MediaListSortDialog(
         if (uiState.mediaType == MediaType.ANIME) animeListSortItems.toList()
         else mangaListSortItems.toList()
     }
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = remember { setOf(SheetValue.Hidden, SheetValue.Expanded) },
+    )
     val scope = rememberCoroutineScope()
     var isClosing by remember { mutableStateOf(false) }
 
+    // Default sheet shape, colour and drag handle, like every other sheet in the app
     ModalBottomSheet(
         onDismissRequest = { event?.toggleSortDialog(false) },
         sheetState = sheetState,
-        // Default sheet shape and colour, like every other sheet in the app
-        dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
         MediaListSortContent(
             sortOptions = sortOptions,

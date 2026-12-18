@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -15,6 +14,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,7 +40,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.anime.Season
@@ -79,7 +79,6 @@ fun SeasonChartSeasonSheet(
     onSelect: (StartSeason) -> Unit,
     onDismiss: () -> Unit,
     sheetState: SheetState,
-    bottomPadding: Dp = 0.dp,
 ) {
     var draftSeason by rememberSaveable { mutableStateOf(current.season) }
     var draftYear by rememberSaveable { mutableStateOf(current.year) }
@@ -97,13 +96,14 @@ fun SeasonChartSeasonSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // Landscape and large fonts: the action button must stay reachable
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = Spacing16)
-                .padding(bottom = Spacing16 + bottomPadding)
+                .padding(bottom = Spacing16)
         ) {
             SheetHeader(
                 title = stringResource(R.string.season),
