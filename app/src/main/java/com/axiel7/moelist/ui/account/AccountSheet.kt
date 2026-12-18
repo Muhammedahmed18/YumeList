@@ -368,7 +368,7 @@ private fun LogoutDialog(
 ) {
     ConfirmationDialog(
         icon = painterResource(R.drawable.ic_round_power_settings_new_24),
-        title = stringResource(R.string.logout),
+        title = stringResource(R.string.logout_title),
         message = stringResource(R.string.logout_summary),
         confirmLabel = stringResource(R.string.logout),
         onConfirm = onConfirm,

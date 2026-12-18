@@ -681,6 +681,11 @@
     <string name="discard_changes_title">Discard changes?</string>
     <string name="discard_changes_message">Your edits to this entry won\'t be saved.</string>
     <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
+    <string name="delete_entry_title">Delete entry?</string>
+    <string name="delete_entry_message">%1$s will be removed from your list. This can\'t be undone.</string>
+    <string name="logout_title">Log out?</string>
+    <string name="rate">Rate</string>
     <string name="saving">Saving</string>
     <string name="not_set">Not set</string>
     <string name="number_range_error">Enter a number from 0 to %1$d</string>

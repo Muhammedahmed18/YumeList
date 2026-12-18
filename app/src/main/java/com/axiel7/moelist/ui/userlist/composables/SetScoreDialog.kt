@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialogDefaults
@@ -67,7 +69,10 @@ fun SetScoreDialog(
             tonalElevation = AlertDialogDefaults.TonalElevation,
         ) {
             Column(
-                modifier = Modifier.padding(Spacing24),
+                // Scrolls when large fonts or landscape leave too little height
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(Spacing24),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(
@@ -118,21 +123,20 @@ fun SetScoreDialog(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing8),
+                    // M3 dialog actions: end-aligned, 8dp apart
+                    horizontalArrangement = Arrangement.spacedBy(Spacing8, Alignment.End),
                 ) {
                     TextButton(
                         onClick = onDismiss,
                         shapes = ButtonDefaults.shapes(),
-                        modifier = Modifier.weight(1f)
                     ) {
                         Text(text = stringResource(R.string.skip))
                     }
                     Button(
                         onClick = { onFinish(score) },
                         shapes = ButtonDefaults.shapes(),
-                        modifier = Modifier.weight(1f)
                     ) {
-                        Text(text = stringResource(R.string.finish))
+                        Text(text = stringResource(R.string.rate))
                     }
                 }
             }

@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.theme.MoeListTheme
@@ -23,7 +22,7 @@ import com.axiel7.moelist.ui.theme.MoeListTheme
  *
  * @param icon decorative, the title and button already say what happens
  * @param confirmLabel the action's name, such as "Delete" or "Logout"
- * @param textAlign alignment of the title and message; null keeps the dialog's default
+ * @param dismissLabel the cancel button's text; name what the user keeps doing if "Cancel" is vague
  */
 @Composable
 fun ConfirmationDialog(
@@ -33,8 +32,7 @@ fun ConfirmationDialog(
     confirmLabel: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    textAlign: TextAlign? = null,
-    titleMaxLines: Int = Int.MAX_VALUE,
+    dismissLabel: String = stringResource(R.string.cancel),
     confirmEnabled: Boolean = true,
 ) {
     AlertDialog(
@@ -46,19 +44,9 @@ fun ConfirmationDialog(
                 tint = MaterialTheme.colorScheme.error
             )
         },
-        title = {
-            Text(
-                text = title,
-                textAlign = textAlign,
-                maxLines = titleMaxLines,
-            )
-        },
-        text = {
-            Text(
-                text = message,
-                textAlign = textAlign,
-            )
-        },
+        // With an icon, M3 centers the headline and keeps the supporting text start-aligned
+        title = { Text(text = title) },
+        text = { Text(text = message) },
         confirmButton = {
             Button(
                 onClick = onConfirm,
@@ -74,7 +62,7 @@ fun ConfirmationDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
-                Text(text = stringResource(R.string.cancel))
+                Text(text = dismissLabel)
             }
         },
     )
