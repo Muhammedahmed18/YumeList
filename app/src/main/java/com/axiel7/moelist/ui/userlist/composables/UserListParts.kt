@@ -148,6 +148,7 @@ fun ListProgressBar(
     progress: Float,
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
+    height: Dp = ProgressBarHeight,
 ) {
     val animatedProgress by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
@@ -159,7 +160,7 @@ fun ListProgressBar(
         progress = { animatedProgress.coerceIn(0f, 1f) },
         modifier = modifier
             .fillMaxWidth()
-            .height(ProgressBarHeight),
+            .height(height),
         color = color,
         trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         strokeCap = StrokeCap.Round,

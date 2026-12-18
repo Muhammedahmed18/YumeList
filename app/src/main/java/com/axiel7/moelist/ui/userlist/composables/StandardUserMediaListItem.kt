@@ -59,6 +59,9 @@ import com.axiel7.moelist.utils.NumExtensions.toStringPositiveValueOrUnknown
 /** Gap between the poster and the info column; the placeholder row mirrors it. */
 private val InfoColumnStartPadding = Spacing16
 
+/** Episode/chapter progress bar thickness in a list row (the detail and edit bars stay 12dp). */
+private val ListItemProgressBarHeight = 8.dp
+
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun StandardUserMediaListItem(
@@ -277,7 +280,11 @@ fun StandardUserMediaListItem(
                 // dropped item isn't drawn in the error colour.
                 if ((totalProgress ?: 0) > 0) {
                     Spacer(modifier = Modifier.height(Spacing8))
-                    ListProgressBar(progress = item.calculateProgressBarValue())
+                    // Thinner than the 12dp detail/edit bar: it sits under dense row text
+                    ListProgressBar(
+                        progress = item.calculateProgressBarValue(),
+                        height = ListItemProgressBarHeight,
+                    )
                 }
             }
         }

@@ -75,6 +75,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.coerceAtLeast
@@ -537,6 +538,7 @@ private fun QuickAddButton(
     modifier: Modifier = Modifier,
 ) {
     val addLabel = stringResource(R.string.add)
+    val busyLabel = stringResource(R.string.loading)
     val pop = Motion.fastSpatial<Float>()
     val fade = Motion.fastEffects<Float>()
 
@@ -554,7 +556,10 @@ private fun QuickAddButton(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .semantics { contentDescription = addLabel },
+            .semantics {
+                contentDescription = addLabel
+                if (state == QuickAddState.ADDING) stateDescription = busyLabel
+            },
     ) {
         Surface(
             modifier = Modifier

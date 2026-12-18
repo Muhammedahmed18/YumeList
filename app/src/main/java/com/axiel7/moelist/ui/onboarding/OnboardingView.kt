@@ -296,8 +296,14 @@ fun OnboardingView(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun OnboardingLoading() {
+    val loadingLabel = stringResource(R.string.loading)
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .semantics(mergeDescendants = true) {
+                contentDescription = loadingLabel
+                liveRegion = LiveRegionMode.Polite
+            },
         contentAlignment = Alignment.Center,
     ) {
         ContainedLoadingIndicator(modifier = Modifier.size(96.dp))
