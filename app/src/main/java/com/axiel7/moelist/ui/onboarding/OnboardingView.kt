@@ -102,7 +102,7 @@ import com.axiel7.moelist.ui.login.LoginButton
 import com.axiel7.moelist.ui.login.openLoginUrl
 import com.axiel7.moelist.ui.main.MainViewModel
 import com.axiel7.moelist.ui.main.SessionStatus
-import com.axiel7.moelist.ui.theme.ButtonHeightLarge
+import com.axiel7.moelist.ui.theme.ButtonHeightMedium
 import com.axiel7.moelist.ui.theme.IconSizeMedium
 import com.axiel7.moelist.ui.theme.IconSizeCompact
 import com.axiel7.moelist.ui.theme.Spacing32
@@ -452,13 +452,13 @@ private fun LoginStep(
                 shapes = ButtonDefaults.shapes(),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = ButtonHeightLarge)
+                    .heightIn(min = ButtonHeightMedium)
                     .revealOnEnter(4),
-                contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeightLarge),
+                contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeightMedium),
             ) {
                 Text(
                     text = stringResource(R.string.continue_as_guest),
-                    style = ButtonDefaults.textStyleFor(ButtonHeightLarge),
+                    style = ButtonDefaults.textStyleFor(ButtonHeightMedium),
                 )
             }
             Spacer(Modifier.height(Spacing12))

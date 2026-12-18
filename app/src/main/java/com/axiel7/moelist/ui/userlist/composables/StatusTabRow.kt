@@ -2,6 +2,7 @@ package com.axiel7.moelist.ui.userlist.composables
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -20,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.ui.base.TabRowItem
 import kotlinx.coroutines.launch
+import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.Spacing8
 
@@ -60,7 +62,9 @@ fun StatusTabRow(
             val selected = index == pagerState.currentPage
             ToggleButton(
                 checked = selected,
-                modifier = Modifier.semantics { role = Role.RadioButton },
+                modifier = Modifier
+                    .heightIn(min = MinTouchTarget)
+                    .semantics { role = Role.RadioButton },
                 onCheckedChange = {
                     // Tapping the selected status again does nothing
                     if (!selected) {

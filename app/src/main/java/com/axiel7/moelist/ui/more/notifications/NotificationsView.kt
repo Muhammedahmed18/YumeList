@@ -114,7 +114,8 @@ private fun NotificationsViewContent(
                                 IconButton(
                                     onClick = {
                                         animeId?.let { event?.removeNotification(it) }
-                                    }
+                                    },
+                                    shapes = IconButtonDefaults.shapes(),
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.delete_outline_24),

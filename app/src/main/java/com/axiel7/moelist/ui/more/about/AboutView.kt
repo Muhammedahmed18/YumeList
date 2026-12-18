@@ -15,11 +15,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
@@ -62,7 +64,7 @@ import com.axiel7.moelist.ui.icons.rounded.Group
 import com.axiel7.moelist.ui.icons.rounded.Schedule
 import com.axiel7.moelist.ui.theme.AlphaTint
 import com.axiel7.moelist.ui.theme.ShapeExtraLarge
-import com.axiel7.moelist.ui.theme.ButtonHeightLarge
+import com.axiel7.moelist.ui.theme.ButtonHeightMedium
 import com.axiel7.moelist.ui.theme.IconSizeDefault
 import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.theme.Spacing16
@@ -314,14 +316,16 @@ fun AboutView(
         Spacer(modifier = Modifier.height(Spacing8))
         FilledTonalButton(
             onClick = { context.copyToClipBoard(diagnosticsText()) },
+            shapes = ButtonDefaults.shapes(),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(ButtonHeightLarge),
-            shape = CircleShape,
+                // A minimum, so large fonts aren't clipped
+                .heightIn(min = ButtonHeightMedium),
+            contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeightMedium),
         ) {
             Text(
                 text = stringResource(R.string.about_copy_debug_info),
-                style = MaterialTheme.typography.titleMedium,
+                style = ButtonDefaults.textStyleFor(ButtonHeightMedium),
             )
         }
 

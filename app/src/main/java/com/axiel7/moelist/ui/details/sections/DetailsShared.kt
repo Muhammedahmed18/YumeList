@@ -45,7 +45,6 @@ import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
-import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Motion
 import androidx.compose.foundation.shape.CornerSize
 import com.axiel7.moelist.ui.theme.ConnectedGap
@@ -172,9 +171,8 @@ internal fun DetailsExpandButton(
         Text(
             text = if (expanded) stringResource(R.string.show_less)
             else stringResource(R.string.show_more),
-            style = MaterialTheme.typography.labelLarge,
         )
-        Spacer(modifier = Modifier.size(Spacing4))
+        Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
         Icon(
             imageVector = Icons.Rounded.KeyboardArrowDown,
             contentDescription = null,

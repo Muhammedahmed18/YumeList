@@ -40,7 +40,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -206,7 +209,8 @@ private fun CalendarDaySelector(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = ScreenPadding, vertical = Spacing8),
+            .padding(horizontal = ScreenPadding, vertical = Spacing8)
+            .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
     ) {
         days.forEachIndexed { index, day ->
@@ -231,6 +235,7 @@ private fun CalendarDaySelector(
                     .weight(1f)
                     .height(DaySelectorHeight)
                     .semantics {
+                        role = Role.RadioButton
                         contentDescription = if (isToday) "$fullName, $todayLabel" else fullName
                     }
             ) {

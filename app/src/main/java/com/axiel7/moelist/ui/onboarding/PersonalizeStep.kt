@@ -74,7 +74,7 @@ import com.axiel7.moelist.ui.icons.rounded.Check
 import com.axiel7.moelist.ui.icons.rounded.Contrast
 import com.axiel7.moelist.ui.icons.rounded.PriorityHigh
 import com.axiel7.moelist.ui.icons.rounded.Tab
-import com.axiel7.moelist.ui.theme.ButtonHeightLarge
+import com.axiel7.moelist.ui.theme.ButtonHeightMedium
 import com.axiel7.moelist.ui.theme.CardPadding
 import com.axiel7.moelist.ui.theme.IconSizeDefault
 import com.axiel7.moelist.ui.theme.IconSizeSmall
@@ -229,9 +229,13 @@ private fun PersonalizeActions(
             TextButton(
                 onClick = onBack,
                 shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.heightIn(min = ButtonHeightLarge),
+                modifier = Modifier.heightIn(min = ButtonHeightMedium),
+                contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeightMedium),
             ) {
-                Text(text = stringResource(R.string.back))
+                Text(
+                    text = stringResource(R.string.back),
+                    style = ButtonDefaults.textStyleFor(ButtonHeightMedium),
+                )
             }
             Spacer(Modifier.width(Spacing12))
             LargeActionButton(

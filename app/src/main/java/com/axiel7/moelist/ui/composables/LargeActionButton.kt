@@ -19,10 +19,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
+import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Check
-import com.axiel7.moelist.ui.theme.ButtonHeightLarge
+import com.axiel7.moelist.ui.theme.ButtonHeightMedium
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.Spacing8
 
@@ -46,8 +50,9 @@ fun LargeActionButton(
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
-    val iconSize = ButtonDefaults.iconSizeFor(ButtonHeightLarge)
-    val iconSpacing = ButtonDefaults.iconSpacingFor(ButtonHeightLarge)
+    val busyDescription = stringResource(R.string.loading)
+    val iconSize = ButtonDefaults.iconSizeFor(ButtonHeightMedium)
+    val iconSpacing = ButtonDefaults.iconSpacingFor(ButtonHeightMedium)
 
     Button(
         onClick = { if (!isLoading) onClick() },
@@ -55,9 +60,11 @@ fun LargeActionButton(
         shapes = ButtonDefaults.shapes(),
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = ButtonHeightLarge),
+            .heightIn(min = ButtonHeightMedium)
+            // The button stays enabled while loading, so say it is busy to screen readers
+            .semantics { if (isLoading) stateDescription = busyDescription },
         contentPadding = ButtonDefaults.contentPaddingFor(
-            buttonHeight = ButtonHeightLarge,
+            buttonHeight = ButtonHeightMedium,
             hasEndIcon = trailingIcon != null,
         ),
     ) {
@@ -75,7 +82,7 @@ fun LargeActionButton(
         }
         Text(
             text = text,
-            style = ButtonDefaults.textStyleFor(ButtonHeightLarge)
+            style = ButtonDefaults.textStyleFor(ButtonHeightMedium)
         )
         if (trailingIcon != null) {
             Spacer(modifier = Modifier.width(iconSpacing))

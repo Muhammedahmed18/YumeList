@@ -9,6 +9,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
@@ -286,7 +287,7 @@ fun RecommendationListItem(
             }
         },
         trailing = {
-            IconButton(onClick = onNotInterested) {
+            IconButton(onClick = onNotInterested, shapes = IconButtonDefaults.shapes()) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = stringResource(R.string.not_interested),
@@ -294,7 +295,7 @@ fun RecommendationListItem(
                 )
             }
             if (status == null) {
-                IconButton(onClick = onAddToPlan) {
+                IconButton(onClick = onAddToPlan, shapes = IconButtonDefaults.shapes()) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd,
                         contentDescription = stringResource(

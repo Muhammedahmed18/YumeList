@@ -17,7 +17,7 @@ fun BackIconButton(
         onClick = dropUnlessResumed { onClick() },
         shapes = IconButtonDefaults.shapes(),
     ) {
-        Icon(painter = painterResource(R.drawable.ic_arrow_back), contentDescription = "arrow_back")
+        Icon(painter = painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
     }
 }
 

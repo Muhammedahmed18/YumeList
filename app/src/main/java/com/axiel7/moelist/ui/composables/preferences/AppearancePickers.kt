@@ -70,7 +70,7 @@ import com.axiel7.moelist.ui.icons.rounded.Contrast
 import com.axiel7.moelist.ui.icons.rounded.History
 import com.axiel7.moelist.ui.icons.rounded.Home
 import com.axiel7.moelist.ui.icons.rounded.Tab
-import com.axiel7.moelist.ui.theme.ButtonHeightLarge
+import com.axiel7.moelist.ui.theme.ButtonHeightMedium
 import com.axiel7.moelist.ui.theme.IconSizeInline
 import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.IconSizeMedium
@@ -129,7 +129,7 @@ private fun <T> LabeledChoiceGroup(
         selected = selected,
         onSelect = onSelect,
         modifier = modifier,
-        minButtonHeight = if (icon != null) ButtonHeightLarge else MinTouchTarget,
+        minButtonHeight = if (icon != null) ButtonHeightMedium else MinTouchTarget,
         contentPadding = PaddingValues(horizontal = Spacing4, vertical = Spacing8),
     ) { option ->
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

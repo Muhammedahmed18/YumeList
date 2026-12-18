@@ -130,6 +130,11 @@ fun UserMediaListControlBar(
                 pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape,
             ),
             modifier = Modifier.heightIn(min = MinTouchTarget),
+            // Same colours as the format button: they read as one connected group
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.Sort,

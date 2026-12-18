@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -262,7 +263,7 @@ private fun FullStateLayout(
 
         if (actionLabel != null && onAction != null) {
             Spacer(modifier = Modifier.height(Spacing24))
-            FilledTonalButton(onClick = onAction) {
+            FilledTonalButton(onClick = onAction, shapes = ButtonDefaults.shapes()) {
                 Text(text = actionLabel)
             }
         }
@@ -311,7 +312,7 @@ private fun CompactStateLayout(
 
         if (actionLabel != null && onAction != null) {
             Spacer(modifier = Modifier.height(Spacing8))
-            TextButton(onClick = onAction) {
+            TextButton(onClick = onAction, shapes = ButtonDefaults.shapes()) {
                 Text(text = actionLabel)
             }
         }

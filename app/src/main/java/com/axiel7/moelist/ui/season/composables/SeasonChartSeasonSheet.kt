@@ -32,7 +32,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -123,7 +127,9 @@ fun SeasonChartSeasonSheet(
 
             // ── Season ───────────────────────────────────────────────────────
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
             ) {
                 val seasons = Season.entries
@@ -136,6 +142,8 @@ fun SeasonChartSeasonSheet(
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = SeasonButtonMinHeight)
+                            // A one-of-several choice: TalkBack reads "radio button"
+                            .semantics { role = Role.RadioButton }
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(
@@ -161,12 +169,15 @@ fun SeasonChartSeasonSheet(
             LazyRow(
                 state = yearListState,
                 horizontalArrangement = Arrangement.spacedBy(Spacing8),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup()
             ) {
                 items(years, key = { it }) { year ->
                     ToggleButton(
                         checked = draftYear == year,
                         onCheckedChange = { draftYear = year },
+                        modifier = Modifier.semantics { role = Role.RadioButton },
                         // Default shapes: a round pill that squishes on press
                     ) {
                         Text(text = year.toString())

@@ -29,8 +29,8 @@ val IconContainerSize = 40.dp
 // Control heights
 /** Smallest comfortable touch target; also the height of standard controls. */
 val MinTouchTarget = 48.dp
-/** Height of prominent actions, such as the main button of a sheet. */
-val ButtonHeightLarge = 56.dp
+/** Height of prominent actions, such as the main button of a sheet (M3 Expressive "Medium", 56dp). */
+val ButtonHeightMedium = 56.dp
 
 // Badges and metadata chips (over posters and in media rows)
 // Padding and icon-text gap use Spacing4.

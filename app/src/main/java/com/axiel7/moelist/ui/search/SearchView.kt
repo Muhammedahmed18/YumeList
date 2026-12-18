@@ -19,8 +19,10 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -149,7 +151,10 @@ private fun SearchHistoryList(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = { onHistoryItemRemove(item) }) {
+                IconButton(
+                    onClick = { onHistoryItemRemove(item) },
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = stringResource(
@@ -180,7 +185,7 @@ private fun NextPageFooter(
             modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center
         ) {
-            TextButton(onClick = onRetry) {
+            TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
                 Text(text = stringResource(R.string.retry))
             }
         }

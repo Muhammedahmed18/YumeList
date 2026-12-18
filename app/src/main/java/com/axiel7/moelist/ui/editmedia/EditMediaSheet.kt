@@ -96,7 +96,7 @@ import com.axiel7.moelist.ui.icons.rounded.Close
 import com.axiel7.moelist.ui.icons.rounded.Delete
 import com.axiel7.moelist.ui.icons.rounded.EventAvailable
 import com.axiel7.moelist.ui.icons.rounded.Refresh
-import com.axiel7.moelist.ui.theme.ButtonHeightLarge
+import com.axiel7.moelist.ui.theme.ButtonHeightMedium
 import com.axiel7.moelist.ui.theme.IconSizeMedium
 import com.axiel7.moelist.ui.theme.IconSizeSmall
 import com.axiel7.moelist.ui.theme.MinTouchTarget
@@ -456,7 +456,7 @@ private fun StatusSection(
                     modifier = Modifier
                         // The spring can overshoot; a weight must stay positive
                         .weight(widthWeight.coerceAtLeast(0.5f))
-                        .heightIn(min = ButtonHeightLarge)
+                        .heightIn(min = ButtonHeightMedium)
                         // A one-of-several choice: TalkBack reads "radio button"
                         .semantics { role = Role.RadioButton }
                 ) {
@@ -680,7 +680,7 @@ private fun ActionRow(
                     shape = IconButtonDefaults.mediumSquareShape,
                     pressedShape = IconButtonDefaults.mediumPressedShape,
                 ),
-                modifier = Modifier.size(ButtonHeightLarge),
+                modifier = Modifier.size(ButtonHeightMedium),
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer,
                     contentColor = MaterialTheme.colorScheme.onErrorContainer
@@ -703,7 +703,7 @@ private fun ActionRow(
             modifier = Modifier
                 .weight(1f)
                 // Grows with large text
-                .heightIn(min = ButtonHeightLarge),
+                .heightIn(min = ButtonHeightMedium),
         ) {
             if (uiState.isLoading) {
                 LoadingIndicator(
@@ -727,7 +727,7 @@ private fun ActionRow(
                             else -> R.string.apply
                         }
                     ),
-                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    style = ButtonDefaults.textStyleFor(ButtonHeightMedium),
                 )
             }
         }

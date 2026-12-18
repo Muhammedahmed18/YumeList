@@ -300,34 +300,28 @@ fun HomeView(
                 exit = fadeOut(Motion.fastEffects()) + scaleOut(Motion.fastSpatial()) +
                     shrinkHorizontally(Motion.fastSpatial()),
             ) {
+                // 40dp avatar inside a 48dp circular touch target
+                val avatarModifier = Modifier
+                    .padding(start = Spacing8)
+                    .size(MinTouchTarget)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onAccountClick)
+                    .padding(Spacing4)
+                    .clip(CircleShape)
                 if (isLoggedIn && profilePicture != null) {
                     AsyncImage(
                         model = profilePicture,
                         contentDescription = stringResource(R.string.account),
                         placeholder = painterResource(R.drawable.ic_round_account_circle_24),
                         error = painterResource(R.drawable.ic_round_account_circle_24),
-                        // 40dp avatar inside a 48dp circular touch target
-                        modifier = Modifier
-                            .padding(start = Spacing8)
-                            .size(MinTouchTarget)
-                            .clip(CircleShape)
-                            .clickable(role = Role.Button, onClick = onAccountClick)
-                            .padding(Spacing4)
-                            .clip(CircleShape)
+                        modifier = avatarModifier
                     )
                 } else {
                     Icon(
                         painter = painterResource(R.drawable.ic_round_account_circle_24),
                         contentDescription = stringResource(R.string.account),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        // 40dp avatar inside a 48dp circular touch target
-                        modifier = Modifier
-                            .padding(start = Spacing8)
-                            .size(MinTouchTarget)
-                            .clip(CircleShape)
-                            .clickable(role = Role.Button, onClick = onAccountClick)
-                            .padding(Spacing4)
-                            .clip(CircleShape)
+                        modifier = avatarModifier
                     )
                 }
             }
