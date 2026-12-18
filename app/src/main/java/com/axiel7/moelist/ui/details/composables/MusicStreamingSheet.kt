@@ -1,6 +1,7 @@
 package com.axiel7.moelist.ui.details.composables
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,10 +11,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -95,35 +95,41 @@ fun MusicStreamingSheet(
                 style = MaterialTheme.typography.titleLargeEmphasized,
             )
             
-            MusicStreaming.entries.forEachIndexed { index, service ->
-                ListItem(
-                    onClick = {
-                        context.openAction(
-                            service.searchUrl + songTitle.buildQueryFromThemeText()
+            // Grouped rows with a small gap, like the other pickers (no dividers)
+            Column(
+                modifier = Modifier.padding(horizontal = Spacing16),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            ) {
+                MusicStreaming.entries.forEachIndexed { index, service ->
+                    SegmentedListItem(
+                        onClick = {
+                            context.openAction(
+                                service.searchUrl + songTitle.buildQueryFromThemeText()
+                            )
+                            onDismiss()
+                        },
+                        shapes = ListItemDefaults.segmentedShapes(
+                            index = index,
+                            count = MusicStreaming.entries.size,
+                        ),
+                        colors = ListItemDefaults.segmentedColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        ),
+                        leadingContent = {
+                            Icon(
+                                painter = painterResource(service.icon),
+                                // The name is right next to it
+                                contentDescription = null,
+                                modifier = Modifier.size(ServiceIconSize),
+                                tint = Color.Unspecified
+                            )
+                        },
+                    ) {
+                        Text(
+                            text = service.localized(),
+                            style = MaterialTheme.typography.bodyLargeEmphasized
                         )
-                        onDismiss()
-                    },
-                    leadingContent = {
-                        Icon(
-                            painter = painterResource(service.icon),
-                            // The name is right next to it
-                            contentDescription = null,
-                            modifier = Modifier.size(ServiceIconSize),
-                            tint = Color.Unspecified
-                        )
-                    },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                ) {
-                    Text(
-                        text = service.localized(),
-                        style = MaterialTheme.typography.bodyLargeEmphasized
-                    )
-                }
-                if (index < MusicStreaming.entries.lastIndex) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = Spacing24),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                    )
+                    }
                 }
             }
         }

@@ -32,6 +32,7 @@ import com.axiel7.moelist.ui.composables.score.MeanScore
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Close
 import com.axiel7.moelist.ui.theme.ContentMaxWidth
+import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.ShapeCard
@@ -97,6 +98,8 @@ fun MediaCardRow(
                 Column(
                     modifier = Modifier
                         .fillMaxHeight()
+                        // Keeps any trailing action at least 48dp wide, even with a small icon
+                        .widthIn(min = MinTouchTarget)
                         .padding(Spacing4),
                     verticalArrangement = Arrangement.SpaceBetween,
                     content = trailing,

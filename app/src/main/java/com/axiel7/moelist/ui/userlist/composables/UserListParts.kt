@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
@@ -117,6 +118,7 @@ fun ListSegment(
                     Modifier.combinedClickable(
                         interactionSource = interactionSource,
                         indication = ripple(),
+                        role = Role.Button,
                         onClick = onClick,
                         onLongClick = onLongClick,
                         onLongClickLabel = onLongClickLabel,

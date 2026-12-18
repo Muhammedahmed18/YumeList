@@ -1,6 +1,5 @@
 package com.axiel7.moelist.ui.details.sections
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.ButtonDefaults
@@ -21,6 +20,8 @@ import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -32,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -188,44 +190,40 @@ fun ThemesSheet(
             )
             // Weighted so a long list scrolls under the header instead of overflowing the sheet
             LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-                items(themes) { song ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            // Slide this sheet away before the streaming sheet opens
-                            .clickable {
-                                scope.launch { sheetState.hide() }
-                                    .invokeOnCompletion { onThemeClick(song) }
+                // Index in the key: the same song title can be listed twice
+                itemsIndexed(themes, key = { index, song -> "$index-$song" }) { _, song ->
+                    ListItem(
+                        // Slide this sheet away before the streaming sheet opens
+                        onClick = {
+                            scope.launch { sheetState.hide() }
+                                .invokeOnCompletion { onThemeClick(song) }
+                        },
+                        leadingContent = {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                modifier = Modifier.size(IconContainerSize)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.MusicNote,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.size(IconSizeMedium)
+                                    )
+                                }
                             }
-                            .padding(horizontal = Spacing16, vertical = Spacing12),
-                        verticalAlignment = Alignment.CenterVertically
+                        },
+                        trailingContent = {
+                            Icon(
+                                imageVector = Icons.Rounded.PlayArrow,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.size(IconContainerSize)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.MusicNote,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(IconSizeMedium)
-                                )
-                            }
-                        }
-                        Text(
-                            text = song,
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(horizontal = Spacing12)
-                        )
-                        Icon(
-                            imageVector = Icons.Rounded.PlayArrow,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
+                        Text(text = song, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }

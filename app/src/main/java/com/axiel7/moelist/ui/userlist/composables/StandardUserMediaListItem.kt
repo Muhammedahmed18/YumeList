@@ -374,7 +374,9 @@ fun StandardUserMediaListItemPlaceholder(
     }
 }
 
-@Preview
+// Large font scale: the info column must not clip next to the fixed-height poster
+@Preview(name = "Font 1.0")
+@Preview(name = "Font 2.0", fontScale = 2f)
 @Composable
 fun StandardUserMediaListItemPreview() {
     MoeListTheme {
