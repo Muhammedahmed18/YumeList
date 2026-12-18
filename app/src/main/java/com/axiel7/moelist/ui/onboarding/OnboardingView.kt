@@ -136,7 +136,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.shape.CornerSize
 import java.text.NumberFormat
-import com.axiel7.moelist.ui.theme.ShapeExtraLarge
+import com.axiel7.moelist.ui.theme.ShapeCardLarge
 import com.axiel7.moelist.ui.theme.ShapeLargeIncreased
 
 /*
@@ -842,7 +842,7 @@ private fun ImportCard(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = ShapeExtraLarge,
+        shape = ShapeCardLarge,
         color = colors.surfaceContainer,
     ) {
         Column(modifier = Modifier.padding(CardPadding)) {

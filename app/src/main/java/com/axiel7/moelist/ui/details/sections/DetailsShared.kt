@@ -36,6 +36,7 @@ import com.axiel7.moelist.ui.composables.SectionHeader
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.KeyboardArrowDown
 import com.axiel7.moelist.ui.theme.ConnectedOuterCorner
+import com.axiel7.moelist.ui.theme.ShapeCard
 import com.axiel7.moelist.ui.theme.IconSizeCompact
 import com.axiel7.moelist.ui.theme.IconSizeInline
 import com.axiel7.moelist.ui.theme.IconSizeSmall
@@ -133,7 +134,7 @@ internal fun DetailsSectionCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(DetailsCardCorner),
+        shape = ShapeCard,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier
             .fillMaxWidth()

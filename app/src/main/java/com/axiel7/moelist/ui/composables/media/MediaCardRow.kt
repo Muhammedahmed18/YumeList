@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -29,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.ui.composables.score.MeanScore
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Close
+import com.axiel7.moelist.ui.theme.ContentMaxWidth
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.ShapeCard
@@ -57,16 +60,7 @@ fun MediaCardRow(
     trailing: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Card(
-        onClick = onClick,
-        shape = ShapeCard,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = ScreenPadding, vertical = Spacing8)
-    ) {
+    MediaCardFrame(onClick = onClick, modifier = modifier) {
         Row(modifier = Modifier.height(MEDIA_POSTER_SMALL_HEIGHT.dp)) {
             Box(
                 modifier = Modifier.size(
@@ -109,6 +103,44 @@ fun MediaCardRow(
                 )
             }
         }
+    }
+}
+
+/**
+ * The card container of [MediaCardRow]: shape, tonal fill and outer margins. The loading
+ * placeholder uses it with `onClick = null`, so both always look the same.
+ */
+@Composable
+internal fun MediaCardFrame(
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    // Full width on phones; capped at ContentMaxWidth and centred on tablets / foldables
+    val frameModifier = modifier
+        .fillMaxWidth()
+        .wrapContentWidth(Alignment.CenterHorizontally)
+        .widthIn(max = ContentMaxWidth)
+        .fillMaxWidth()
+        .padding(horizontal = ScreenPadding, vertical = Spacing8)
+    val colors = CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+    )
+    if (onClick != null) {
+        Card(
+            onClick = onClick,
+            shape = ShapeCard,
+            colors = colors,
+            modifier = frameModifier,
+            content = content,
+        )
+    } else {
+        Card(
+            shape = ShapeCard,
+            colors = colors,
+            modifier = frameModifier,
+            content = content,
+        )
     }
 }
 

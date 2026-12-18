@@ -7,12 +7,9 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,13 +25,11 @@ import com.axiel7.moelist.ui.composables.TextIconHorizontal
 import com.axiel7.moelist.ui.composables.score.MeanScore
 import com.axiel7.moelist.ui.composables.score.MyScoreBadge
 import com.axiel7.moelist.ui.theme.IconSizeSmall
-import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
-import com.axiel7.moelist.ui.theme.ShapeCard
 import com.axiel7.moelist.ui.theme.ShapeChip
 import com.axiel7.moelist.ui.theme.ShapeExtraSmall
 import com.axiel7.moelist.ui.theme.ShapePoster
@@ -129,15 +124,7 @@ fun MediaItemRow(
 /** Loading skeleton with the same layout as [MediaItemRow] (title, tags, stats). */
 @Composable
 fun MediaItemRowPlaceholder() {
-    Card(
-        shape = ShapeCard,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = ScreenPadding, vertical = Spacing8)
-    ) {
+    MediaCardFrame(onClick = null) {
         Row(modifier = Modifier.height(MEDIA_POSTER_SMALL_HEIGHT.dp)) {
             SkeletonBox(
                 modifier = Modifier.size(

@@ -61,6 +61,7 @@ import com.axiel7.moelist.ui.theme.Motion
 val ProfileCardGap = Spacing8
 
 /** Card corners at rest, and tightened while pressed (M3 Expressive pressed shape). */
+// Matches ShapeCardLarge (28dp); a Dp because the corner animates while pressed
 private val CardCorner = 28.dp
 private val CardPressedCorner = 16.dp
 

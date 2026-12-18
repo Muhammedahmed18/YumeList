@@ -63,7 +63,7 @@ import com.axiel7.moelist.ui.icons.rounded.Gavel
 import com.axiel7.moelist.ui.icons.rounded.Group
 import com.axiel7.moelist.ui.icons.rounded.Schedule
 import com.axiel7.moelist.ui.theme.AlphaTint
-import com.axiel7.moelist.ui.theme.ShapeExtraLarge
+import com.axiel7.moelist.ui.theme.ShapeCardLarge
 import com.axiel7.moelist.ui.theme.ButtonHeightMedium
 import com.axiel7.moelist.ui.theme.IconSizeDefault
 import com.axiel7.moelist.ui.theme.Spacing24
@@ -353,7 +353,7 @@ private fun AboutHighlightTile(
 ) {
     Surface(
         modifier = modifier,
-        shape = ShapeExtraLarge,
+        shape = ShapeCardLarge,
         color = highlight.containerColor,
         contentColor = highlight.contentColor,
     ) {

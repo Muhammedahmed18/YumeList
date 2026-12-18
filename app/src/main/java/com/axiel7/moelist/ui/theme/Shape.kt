@@ -24,6 +24,13 @@ val ShapeExtraExtraLarge = RoundedCornerShape(48.dp)
 
 // Semantic shape aliases — use these in components instead of raw dp values
 val ShapeCard = ShapeLarge          // Root card containers
+// Hero / summary cards and dialogs: sheet-level containers that carry a title and actions.
+val ShapeCardLarge = ShapeExtraLarge
+// Surface tiers for cards (a step above the surface they sit on, so they stay visible):
+//   surfaceContainerLow  - cards in lists and details sections on the page background
+//   surfaceContainer     - cards inside sheets, and choice/feature cards
+//   surfaceContainerHigh - tiles and cards that sit on a surfaceContainer parent, plus dialogs
+// Cards are flat (no shadow) so they stay clean on the pure-black theme.
 // Every poster (lists, grids, search, Home, details hero) uses this one shape, so the corners
 // stay identical during the list -> details shared poster transition (no snap on landing).
 val ShapePoster = ShapeLarge        // Media poster images (16dp)

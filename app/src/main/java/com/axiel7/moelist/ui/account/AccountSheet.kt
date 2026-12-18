@@ -68,12 +68,11 @@ import com.axiel7.moelist.utils.MAL_NEWS_URL
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import com.axiel7.moelist.ui.theme.MinTouchTarget
-import com.axiel7.moelist.ui.theme.Spacing20
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
-import com.axiel7.moelist.ui.theme.ShapeExtraLarge
+import com.axiel7.moelist.ui.theme.ShapeCardLarge
 
 private val SignedInAvatarSize = 56.dp
 private val GuestAvatarSize = 48.dp
@@ -261,7 +260,7 @@ private fun ProfileCard(
 ) {
     Surface(
         onClick = onClick,
-        shape = ShapeExtraLarge,
+        shape = ShapeCardLarge,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -300,12 +299,12 @@ private fun GuestCard(
     onSignIn: () -> Unit,
 ) {
     Surface(
-        shape = ShapeExtraLarge,
+        shape = ShapeCardLarge,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(Spacing20),
+            modifier = Modifier.padding(Spacing16),
             verticalArrangement = Arrangement.spacedBy(Spacing4)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

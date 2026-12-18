@@ -134,6 +134,7 @@ import com.axiel7.moelist.ui.theme.IconContainerSize
 import com.axiel7.moelist.ui.theme.IconSizeEmphasized
 import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.ScreenPadding
+import com.axiel7.moelist.ui.theme.ShapeCardLarge
 import com.axiel7.moelist.ui.theme.Spacing20
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
@@ -1023,10 +1024,11 @@ private fun LoginPrompt(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Not clickable itself: the Sign in button is the single target for this action, so screen
+    // readers don't get two stops that do the same thing
     Surface(
-        onClick = onClick,
         modifier = modifier.fillMaxSize(),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = ShapeCardLarge,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Row(

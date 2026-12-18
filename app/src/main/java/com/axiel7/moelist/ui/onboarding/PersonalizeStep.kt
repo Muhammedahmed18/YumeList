@@ -83,7 +83,7 @@ import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.SectionSpacing
-import com.axiel7.moelist.ui.theme.ShapeExtraLarge
+import com.axiel7.moelist.ui.theme.ShapeCardLarge
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing24
@@ -388,7 +388,7 @@ private fun TitleLanguageSection(
     }
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = ShapeExtraLarge,
+        shape = ShapeCardLarge,
         // A step above the unselected buttons, so they stay visible on it
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {

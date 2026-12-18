@@ -22,6 +22,7 @@ import com.axiel7.moelist.ui.theme.IconSizeEmphasized
 import com.axiel7.moelist.ui.theme.IconSizeMedium
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.ShapeCard
 import com.axiel7.moelist.ui.theme.ShapeMedium
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -48,7 +49,7 @@ fun AboutHighlightCard(
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
+        shape = ShapeCard,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(

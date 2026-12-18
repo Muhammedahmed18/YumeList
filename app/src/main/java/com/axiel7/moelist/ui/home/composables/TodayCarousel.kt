@@ -120,6 +120,12 @@ fun TodayCarousel(
 
 private const val SKELETON_COUNT = 4
 
+// Poster scrim: transparent until 45% of the height, then fading to a dark base so the title
+// stays readable on any artwork. Secondary text on the image is slightly softer than the title.
+private const val ScrimStart = 0.45f
+private const val ScrimEndAlpha = 0.78f
+private const val OnImageSecondaryAlpha = 0.9f
+
 @Composable
 private fun CarouselItemScope.TodayCard(
     item: AnimeRanking,
@@ -165,8 +171,8 @@ private fun CarouselItemScope.TodayCard(
                 .matchParentSize()
                 .background(
                     Brush.verticalGradient(
-                        0.45f to Color.Transparent,
-                        1.0f to ImageScrim.copy(alpha = 0.78f)
+                        ScrimStart to Color.Transparent,
+                        1.0f to ImageScrim.copy(alpha = ScrimEndAlpha)
                     )
                 )
         )
@@ -237,7 +243,7 @@ private fun CarouselItemScope.TodayCard(
                 Text(
                     text = airingIn,
                     style = MaterialTheme.typography.labelMediumEmphasized,
-                    color = OnImage.copy(alpha = 0.9f),
+                    color = OnImage.copy(alpha = OnImageSecondaryAlpha),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
