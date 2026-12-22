@@ -214,7 +214,10 @@ fun PureBlackOption(
                         modifier = Modifier.size(FilterChipDefaults.IconSize),
                     )
                 },
-                shape = CircleShape,
+                // Changes shape when pressed and selected. This overload defaults to tonal
+                // colors, so the previous ones are passed to keep the chip's look
+                shapes = FilterChipDefaults.shapes(),
+                colors = FilterChipDefaults.filterChipColors(),
             )
             // Says who it's for (AMOLED / OLED) and, with Follow system, when it applies
             if (theme != ThemeStyle.LIGHT) {

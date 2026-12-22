@@ -13,6 +13,7 @@ import com.axiel7.moelist.ui.base.ThemeStyle
 import com.axiel7.moelist.utils.SeasonCalendar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -98,13 +99,12 @@ class OnboardingViewModel(
     private val _titleSample = MutableStateFlow<TitleSample?>(null)
     val titleSample = _titleSample.asStateFlow()
 
-    private var importStarted = false
+    private var importJob: Job? = null
 
     /** Loads the account summary once. Each row finishes on its own, so the card fills in live. */
     fun startImport() {
-        if (importStarted) return
-        importStarted = true
-        viewModelScope.launch {
+        if (importJob != null) return
+        importJob = viewModelScope.launch {
             val sessionId = defaultPreferencesRepository.currentSessionId()
             val user = async(Dispatchers.IO) { userRepository.getMyUser() }
             val manga = async(Dispatchers.IO) { userRepository.getMyMangaStats() }
@@ -171,6 +171,14 @@ class OnboardingViewModel(
             stagger()
             _importState.update { it.copy(isFinished = true) }
         }
+    }
+
+    /** Loads everything again after a part of it failed. */
+    fun retryImport() {
+        if (importJob?.isActive == true) return
+        importJob = null
+        _importState.value = ImportState()
+        startImport()
     }
 
     private fun rowOf(value: Int?) =

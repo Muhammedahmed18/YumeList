@@ -297,10 +297,12 @@ fun MediaDetailsTopAppBar(
                     ) {
                         DropdownMenuItem(
                             text = { Text(text = stringResource(R.string.view_on_mal)) },
+                            shape = MenuDefaults.itemShape(index = 0, count = 2).shape,
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                                    contentDescription = null
+                                    contentDescription = null,
+                                    modifier = Modifier.size(MenuDefaults.LeadingIconSize)
                                 )
                             },
                             onClick = {
@@ -310,10 +312,12 @@ fun MediaDetailsTopAppBar(
                         )
                         DropdownMenuItem(
                             text = { Text(text = stringResource(R.string.share)) },
+                            shape = MenuDefaults.itemShape(index = 1, count = 2).shape,
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Rounded.Share,
-                                    contentDescription = null
+                                    contentDescription = null,
+                                    modifier = Modifier.size(MenuDefaults.LeadingIconSize)
                                 )
                             },
                             onClick = {

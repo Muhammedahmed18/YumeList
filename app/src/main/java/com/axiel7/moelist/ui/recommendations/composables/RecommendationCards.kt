@@ -5,12 +5,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -224,34 +226,52 @@ private fun RecommendationMenu(
     onAddToPlan: () -> Unit,
     onNotInterested: () -> Unit,
 ) {
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        if (canAddToPlan) {
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        text = stringResource(
-                            if (mediaType == MediaType.ANIME) R.string.add_to_plan_to_watch
-                            else R.string.add_to_plan_to_read
+    val itemCount = if (canAddToPlan) 2 else 1
+
+    DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismiss) {
+        DropdownMenuGroup(
+            shapes = MenuDefaults.groupShape(index = 0, count = 1),
+        ) {
+            if (canAddToPlan) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(
+                                if (mediaType == MediaType.ANIME) R.string.add_to_plan_to_watch
+                                else R.string.add_to_plan_to_read
+                            )
                         )
-                    )
-                },
+                    },
+                    shape = MenuDefaults.itemShape(index = 0, count = itemCount).shape,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd,
+                            contentDescription = null,
+                            modifier = Modifier.size(MenuDefaults.LeadingIconSize)
+                        )
+                    },
+                    onClick = {
+                        onDismiss()
+                        onAddToPlan()
+                    },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text(text = stringResource(R.string.not_interested)) },
+                shape = MenuDefaults.itemShape(index = itemCount - 1, count = itemCount).shape,
                 leadingIcon = {
-                    Icon(imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = null)
+                    Icon(
+                        imageVector = Icons.Rounded.Block,
+                        contentDescription = null,
+                        modifier = Modifier.size(MenuDefaults.LeadingIconSize)
+                    )
                 },
                 onClick = {
                     onDismiss()
-                    onAddToPlan()
+                    onNotInterested()
                 },
             )
         }
-        DropdownMenuItem(
-            text = { Text(text = stringResource(R.string.not_interested)) },
-            leadingIcon = { Icon(imageVector = Icons.Rounded.Block, contentDescription = null) },
-            onClick = {
-                onDismiss()
-                onNotInterested()
-            },
-        )
     }
 }
 

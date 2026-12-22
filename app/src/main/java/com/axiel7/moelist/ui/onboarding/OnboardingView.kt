@@ -41,7 +41,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
@@ -80,6 +79,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -93,8 +93,6 @@ import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.automirrored.rounded.MenuBook
 import com.axiel7.moelist.ui.icons.filled.Tv
-import com.axiel7.moelist.ui.icons.rounded.Check
-import com.axiel7.moelist.ui.icons.rounded.Info
 import com.axiel7.moelist.ui.icons.rounded.LiveTv
 import com.axiel7.moelist.ui.icons.rounded.PlayCircle
 import com.axiel7.moelist.ui.icons.rounded.PriorityHigh
@@ -104,7 +102,6 @@ import com.axiel7.moelist.ui.main.MainViewModel
 import com.axiel7.moelist.ui.main.SessionStatus
 import com.axiel7.moelist.ui.theme.ButtonHeightMedium
 import com.axiel7.moelist.ui.theme.IconSizeMedium
-import com.axiel7.moelist.ui.theme.IconSizeCompact
 import com.axiel7.moelist.ui.theme.Spacing32
 import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.theme.Spacing20
@@ -120,11 +117,8 @@ import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import com.axiel7.moelist.utils.UNKNOWN_CHAR
 import com.axiel7.moelist.ui.theme.connectedRowShape
-import com.axiel7.moelist.ui.theme.IconTextSpacing
 import com.axiel7.moelist.ui.theme.IconSizeDefault
-import com.axiel7.moelist.ui.theme.IconContainerSize
 import com.axiel7.moelist.ui.theme.ConnectedGap
-import com.axiel7.moelist.ui.theme.CardPadding
 import com.axiel7.moelist.ui.composables.defaultPlaceholder
 import com.axiel7.moelist.ui.composables.LargeActionButton
 import androidx.compose.ui.semantics.semantics
@@ -140,18 +134,19 @@ import com.axiel7.moelist.ui.theme.ShapeCardLarge
 import com.axiel7.moelist.ui.theme.ShapeLargeIncreased
 
 /*
- * Onboarding: Login → Your stats → Make it yours → Home.
+ * Onboarding: Login → Your stats → Your look → Your preferences → Home.
  *
  * - Login: a slowly scrolling, tilted collage of this season's covers (from MyAnimeList) fading
  *   into the background, with "Continue with MyAnimeList" and "Continue as guest".
- * - Your stats: the account coming over, row by row, then a few fun numbers.
- * - Make it yours: theme, colours, start tab, title language, pure black and list tabs.
+ * - Your stats: the greeting, what the account holds, and a few fun numbers.
+ * - Your look: theme, pure black and colours.
+ * - Your preferences: start tab, title language, list style and NSFW.
  *
- * A guest goes Login → Make it yours → Home. If they log in later, only Your stats is shown,
- * once (see MainActivity / DefaultPreferencesRepository.welcomePending).
+ * A guest goes Login → Your look → Your preferences → Home. If they log in later, only Your
+ * stats is shown, once (see MainActivity / DefaultPreferencesRepository.welcomePending).
  */
 
-private enum class OnboardingStep { LOGIN, STATS, PERSONALIZE }
+private enum class OnboardingStep { LOGIN, STATS, LOOK, PREFERENCES }
 
 private const val MAL_SIGN_UP_URL = "https://myanimelist.net/register.php"
 
@@ -172,7 +167,7 @@ fun OnboardingView(
     var stepName by rememberSaveable { mutableStateOf<String?>(null) }
     val step = stepName?.let { OnboardingStep.valueOf(it) }
     var isOpeningLogin by remember { mutableStateOf(false) }
-    // True when "Make it yours" was opened with "Continue as guest" (no stats step before it)
+    // True when the settings steps were opened with "Continue as guest" (no stats step before it)
     var asGuest by rememberSaveable { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
@@ -189,13 +184,23 @@ fun OnboardingView(
         }
     }
 
-    // Back from "Make it yours" returns to where it was opened from: the login screen for a
-    // guest, the stats otherwise. Back on the stats does nothing (the account is already
-    // connected), and on the login screen it leaves the app as usual.
-    val personalizeBack: () -> Unit = {
-        stepName = if (asGuest) OnboardingStep.LOGIN.name else OnboardingStep.STATS.name
+    // Back goes one step back: from "Your look" to the login screen for a guest, or the stats
+    // otherwise. Back on the stats does nothing (the account is already connected), and on the
+    // login screen it leaves the app as usual.
+    val back: () -> Unit = {
+        stepName = when {
+            step == OnboardingStep.PREFERENCES -> OnboardingStep.LOOK.name
+            asGuest -> OnboardingStep.LOGIN.name
+            else -> OnboardingStep.STATS.name
+        }
     }
-    BackHandler(enabled = step == OnboardingStep.PERSONALIZE, onBack = personalizeBack)
+    BackHandler(
+        enabled = step == OnboardingStep.LOOK || step == OnboardingStep.PREFERENCES,
+        onBack = back,
+    )
+    // Guests have no stats step
+    val stepCount = if (asGuest) 2 else 3
+    val finish = if (asGuest && !isLoggedIn) onContinueAsGuest else onFinished
 
     if (step == null) {
         OnboardingLoading()
@@ -221,12 +226,12 @@ fun OnboardingView(
                 LoginStep(
                     covers = covers,
                     isLoading = isOpeningLogin || isLoggingIn,
-                    onLoginClick = {
+                    onLoginClick = { useExternalBrowser ->
                         isOpeningLogin = true
                         scope.launch {
                             try {
                                 val url = viewModel.generateLoginUrl()
-                                context.openLoginUrl(url, false)
+                                context.openLoginUrl(url, useExternalBrowser)
                             } finally {
                                 isOpeningLogin = false
                             }
@@ -235,7 +240,7 @@ fun OnboardingView(
                     // Guests pick their look first, then go to Home
                     onGuestClick = {
                         asGuest = true
-                        stepName = OnboardingStep.PERSONALIZE.name
+                        stepName = OnboardingStep.LOOK.name
                     },
                     onCreateAccountClick = { context.openCustomTab(MAL_SIGN_UP_URL) },
                 )
@@ -250,43 +255,57 @@ fun OnboardingView(
                     username = username,
                     profilePicture = profilePicture,
                     importState = importState,
+                    stepCount = if (statsOnly) null else 3,
+                    onRetry = { onboardingViewModel.retryImport() },
                     onContinue = {
                         if (statsOnly) {
                             onFinished()
                         } else {
-                            stepName = OnboardingStep.PERSONALIZE.name
+                            stepName = OnboardingStep.LOOK.name
                         }
                     },
                 )
             }
 
-            OnboardingStep.PERSONALIZE -> {
+            OnboardingStep.LOOK -> {
                 val theme by onboardingViewModel.theme.collectAsStateWithLifecycle()
                 val pureBlack by onboardingViewModel.pureBlack.collectAsStateWithLifecycle()
                 val colorPalette by onboardingViewModel.colorPalette.collectAsStateWithLifecycle()
+                LookStep(
+                    theme = theme,
+                    pureBlack = pureBlack,
+                    colorPalette = colorPalette,
+                    step = stepCount - 1,
+                    stepCount = stepCount,
+                    onThemeChange = { onboardingViewModel.setTheme(it) },
+                    onPureBlackChange = { onboardingViewModel.setPureBlack(it) },
+                    onColorPaletteChange = { onboardingViewModel.setColorPalette(it) },
+                    onBack = back,
+                    onNext = { stepName = OnboardingStep.PREFERENCES.name },
+                    onSkip = finish,
+                )
+            }
+
+            OnboardingStep.PREFERENCES -> {
                 val startTab by onboardingViewModel.startTab.collectAsStateWithLifecycle()
                 val titleLanguage by onboardingViewModel.titleLanguage.collectAsStateWithLifecycle()
                 val titleSample by onboardingViewModel.titleSample.collectAsStateWithLifecycle()
                 val useListTabs by onboardingViewModel.useListTabs.collectAsStateWithLifecycle()
                 val nsfw by onboardingViewModel.nsfw.collectAsStateWithLifecycle()
-                PersonalizeStep(
-                    theme = theme,
-                    pureBlack = pureBlack,
-                    colorPalette = colorPalette,
+                PreferencesStep(
                     startTab = startTab,
                     titleLanguage = titleLanguage,
                     titleSample = titleSample,
                     useListTabs = useListTabs,
                     nsfw = nsfw,
-                    onThemeChange = { onboardingViewModel.setTheme(it) },
-                    onPureBlackChange = { onboardingViewModel.setPureBlack(it) },
-                    onColorPaletteChange = { onboardingViewModel.setColorPalette(it) },
+                    step = stepCount,
+                    stepCount = stepCount,
                     onStartTabChange = { onboardingViewModel.setStartTab(it) },
                     onTitleLanguageChange = { onboardingViewModel.setTitleLanguage(it) },
                     onUseListTabsChange = { onboardingViewModel.setUseListTabs(it) },
                     onNsfwChange = { onboardingViewModel.setNsfw(it) },
-                    onBack = personalizeBack,
-                    onDone = if (asGuest && !isLoggedIn) onContinueAsGuest else onFinished,
+                    onBack = back,
+                    onDone = finish,
                 )
             }
         }
@@ -348,6 +367,20 @@ internal fun CenteredColumn(
     }
 }
 
+/** "Step 1 of 3", above the main button. */
+@Composable
+internal fun StepIndicator(step: Int, stepCount: Int) {
+    Text(
+        text = stringResource(R.string.onboarding_step, step, stepCount),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = Spacing8),
+    )
+}
+
 // ── Step 1: Login ─────────────────────────────────────────────────────────────
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -355,13 +388,14 @@ internal fun CenteredColumn(
 private fun LoginStep(
     covers: List<String>,
     isLoading: Boolean,
-    onLoginClick: () -> Unit,
+    onLoginClick: (useExternalBrowser: Boolean) -> Unit,
     onGuestClick: () -> Unit,
     onCreateAccountClick: () -> Unit,
 ) {
     val background = MaterialTheme.colorScheme.background
 
-    Box(modifier = Modifier.fillMaxSize().background(background)) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(background)) {
+        val short = maxHeight < LoginShortHeight
         CoverCollage(
             covers = covers,
             modifier = Modifier.fillMaxSize(),
@@ -421,11 +455,16 @@ private fun LoginStep(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(horizontal = Spacing24, vertical = Spacing20),
+                // Never runs into the logo; only scrolls when large fonts leave no other way
+                .statusBarsPadding()
+                .padding(top = LoginLogoClearance)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing24, vertical = Spacing12),
         ) {
             Text(
                 text = stringResource(R.string.onboarding_headline),
-                style = MaterialTheme.typography.displaySmallEmphasized,
+                style = if (short) MaterialTheme.typography.headlineMediumEmphasized
+                else MaterialTheme.typography.displaySmallEmphasized,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
@@ -442,15 +481,15 @@ private fun LoginStep(
                     .fillMaxWidth()
                     .revealOnEnter(2),
             )
-            Spacer(Modifier.height(Spacing32))
+            Spacer(Modifier.height(if (short) Spacing16 else Spacing32))
 
             LoginButton(
                 isLoading = isLoading,
-                onClick = onLoginClick,
+                onClick = { onLoginClick(false) },
                 text = stringResource(R.string.continue_with_mal),
                 modifier = Modifier.revealOnEnter(3),
             )
-            Spacer(Modifier.height(Spacing12))
+            Spacer(Modifier.height(Spacing8))
             OutlinedButton(
                 // Stays styled normally while loading (a disabled button turns grey and
                 // see-through); taps are just ignored until the login page opens
@@ -467,7 +506,18 @@ private fun LoginStep(
                     style = ButtonDefaults.textStyleFor(ButtonHeightMedium),
                 )
             }
-            Spacer(Modifier.height(Spacing12))
+            TextButton(
+                onClick = { if (!isLoading) onLoginClick(true) },
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .revealOnEnter(5),
+            ) {
+                Text(
+                    text = stringResource(R.string.onboarding_use_browser),
+                    textAlign = TextAlign.Center,
+                )
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -601,15 +651,18 @@ private fun CollageCard(
 
 // ── Step 2: Your stats ────────────────────────────────────────────────────────
 
-/** Content height from which the stats step opens up its header and gaps. */
-private val StatsRoomyHeight = 720.dp
-private val StatsHeaderHeight = 168.dp
-private val StatsHeaderHeightRoomy = 232.dp
 /** Width from which the four stat tiles fit in a single row. */
-private val StatsSingleRowWidth = 480.dp
-private const val STATS_SINGLE_ROW_MAX_FONT_SCALE = 1.3f
-private val AvatarSize = 80.dp
+private val StatsSingleRowWidth = 300.dp
+private const val STATS_SINGLE_ROW_MAX_FONT_SCALE = 1.15f
+/** Above this font scale the account tiles get a full row each. */
+private const val ACCOUNT_TWO_COLUMNS_MAX_FONT_SCALE = 1.3f
+private val StatsHeaderMinHeight = 180.dp
+private val AvatarSize = 72.dp
 private val AvatarRing = 3.dp
+/** Screens shorter than this get a smaller login headline. */
+private val LoginShortHeight = 700.dp
+/** Space kept free above the login content for the logo. */
+private val LoginLogoClearance = 80.dp
 
 /** How the import as a whole stands, read from the rows. */
 private enum class ImportOutcome { IMPORTING, COMPLETE, PARTIAL, FAILED }
@@ -625,14 +678,16 @@ private val ImportState.outcome: ImportOutcome
     }
 
 /**
- * A short blurred header with the avatar and name, the import card and the anime stats, with
- * Continue pinned below. Tall screens get a roomier layout; small screens and large fonts scroll.
+ * The greeting over a blurred cover, what the account holds and the anime stats, with Continue
+ * pinned below. Everything fits a normal phone; small screens and large fonts scroll.
  */
 @Composable
 private fun StatsStep(
     username: String?,
     profilePicture: String?,
     importState: ImportState,
+    stepCount: Int?,
+    onRetry: () -> Unit,
     onContinue: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -649,6 +704,7 @@ private fun StatsStep(
                     .navigationBarsPadding()
                     .padding(horizontal = Spacing24, vertical = Spacing12),
             ) {
+                if (stepCount != null) StepIndicator(step = 1, stepCount = stepCount)
                 LargeActionButton(
                     text = stringResource(
                         if (finished) R.string.onboarding_continue else R.string.onboarding_syncing
@@ -659,58 +715,33 @@ private fun StatsStep(
             }
         },
     ) { padding ->
-        BoxWithConstraints(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
+                .verticalScroll(rememberScrollState()),
         ) {
-            val roomy = maxHeight >= StatsRoomyHeight
-            val sectionGap = if (roomy) Spacing20 else Spacing12
+            StatsHeader(
+                heroImage = importState.heroImage,
+                username = username,
+                profilePicture = profilePicture,
+            )
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                StatsHeader(
-                    heroImage = importState.heroImage,
-                    username = username,
-                    profilePicture = profilePicture,
-                    minHeight = if (roomy) StatsHeaderHeightRoomy else StatsHeaderHeight,
+            CenteredColumn(modifier = Modifier.padding(horizontal = Spacing24)) {
+                Spacer(Modifier.height(Spacing12))
+                ImportCard(
+                    state = importState,
+                    onRetry = onRetry,
+                    modifier = Modifier.revealOnEnter(3),
                 )
-
-                CenteredColumn(modifier = Modifier.padding(horizontal = Spacing24)) {
-                    Spacer(Modifier.height(sectionGap))
-                    Text(
-                        text = stringResource(
-                            when (importState.outcome) {
-                                ImportOutcome.IMPORTING -> R.string.onboarding_import_desc
-                                ImportOutcome.COMPLETE -> R.string.onboarding_import_done_desc
-                                ImportOutcome.PARTIAL -> R.string.onboarding_import_partial_desc
-                                ImportOutcome.FAILED -> R.string.onboarding_import_failed_desc
-                            }
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant,
-                        modifier = Modifier.revealOnEnter(2),
-                    )
-                    Spacer(Modifier.height(Spacing12))
-                    ImportCard(
-                        state = importState,
-                        rowPadding = if (roomy) Spacing8 else Spacing4,
-                        modifier = Modifier.revealOnEnter(3),
-                    )
-                    Spacer(Modifier.height(if (roomy) Spacing8 else Spacing4))
-                    StatsGrid(
-                        stats = importState.stats,
-                        isLoading = importState.animeList.status == ImportRowStatus.WAITING ||
-                                importState.animeList.status == ImportRowStatus.LOADING,
-                        modifier = Modifier.revealOnEnter(4),
-                    )
-                    Spacer(Modifier.height(sectionGap))
-                    BackgroundRefreshNote(modifier = Modifier.revealOnEnter(5))
-                    Spacer(Modifier.height(Spacing12))
-                }
+                Spacer(Modifier.height(Spacing8))
+                StatsGrid(
+                    stats = importState.stats,
+                    isLoading = importState.animeList.status == ImportRowStatus.WAITING ||
+                            importState.animeList.status == ImportRowStatus.LOADING,
+                    modifier = Modifier.revealOnEnter(4),
+                )
+                Spacer(Modifier.height(Spacing12))
             }
         }
     }
@@ -718,21 +749,20 @@ private fun StatsStep(
 
 /**
  * The cover of an airing show from the user's list, blurred, fading into the background (a plain
- * tint if there's none), with the avatar and "Okaeri, name" sitting on its lower edge. Grows past
- * [minHeight] when large fonts need it.
+ * tint if there's none), with the avatar, "Okaeri," and the full username stacked in the middle.
+ * Grows when a long name or large fonts need it.
  */
 @Composable
 private fun StatsHeader(
     heroImage: String?,
     username: String?,
     profilePicture: String?,
-    minHeight: Dp,
 ) {
     val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = minHeight)
+            .heightIn(min = StatsHeaderMinHeight)
             .background(colors.primaryContainer),
         contentAlignment = Alignment.BottomCenter,
     ) {
@@ -769,34 +799,36 @@ private fun StatsHeader(
                 .statusBarsPadding()
                 .padding(start = Spacing24, end = Spacing24, top = Spacing16),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ProfileAvatar(
-                    picture = profilePicture,
-                    modifier = Modifier.revealOnEnter(0),
+            ProfileAvatar(
+                picture = profilePicture,
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .revealOnEnter(0),
+            )
+            Spacer(Modifier.height(Spacing8))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .revealOnEnter(1)
+                    // Read as one greeting
+                    .semantics(mergeDescendants = true) { heading() },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = stringResource(R.string.onboarding_okaeri),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.primary,
                 )
-                Spacer(Modifier.width(Spacing16))
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .revealOnEnter(1)
-                        // Read as one greeting
-                        .semantics(mergeDescendants = true) { heading() },
-                ) {
-                    Text(
-                        text = stringResource(R.string.onboarding_okaeri),
-                        style = MaterialTheme.typography.titleMediumEmphasized,
-                        color = colors.primary,
-                    )
-                    Text(
-                        // The name can arrive a moment after the token
-                        text = username?.takeIf { it.isNotBlank() }
-                            ?: stringResource(R.string.onboarding_welcome_back),
-                        style = MaterialTheme.typography.headlineSmallEmphasized,
-                        color = colors.onBackground,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                // No line limit: the name is always shown in full
+                Text(
+                    // The name can arrive a moment after the token
+                    text = username?.takeIf { it.isNotBlank() }
+                        ?: stringResource(R.string.onboarding_welcome_back),
+                    style = MaterialTheme.typography.headlineMediumEmphasized,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onBackground,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }
@@ -835,79 +867,95 @@ private fun ProfileAvatar(
     }
 }
 
-/** The import's outcome, one progress segment per row, and a row for each part of the account. */
+/** One of the four parts of the account. */
+private class ImportItem(
+    val icon: ImageVector,
+    val label: String,
+    val row: ImportRow,
+    val plural: Int,
+)
+
+/** How loading went, one progress segment per part, and the four parts two by two. */
 @Composable
 private fun ImportCard(
     state: ImportState,
-    rowPadding: Dp,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val outcome = state.outcome
-    val rows = state.rows
+    val items = listOf(
+        ImportItem(
+            Icons.Filled.Tv, stringResource(R.string.onboarding_import_anime),
+            state.animeList, R.plurals.import_entries,
+        ),
+        ImportItem(
+            Icons.AutoMirrored.Rounded.MenuBook, stringResource(R.string.onboarding_import_manga),
+            state.mangaList, R.plurals.import_entries,
+        ),
+        ImportItem(
+            Icons.Rounded.PlayCircle, stringResource(R.string.onboarding_import_watching),
+            state.watching, R.plurals.import_shows,
+        ),
+        ImportItem(
+            Icons.Rounded.LiveTv, stringResource(R.string.onboarding_import_airing),
+            state.airing, R.plurals.import_shows,
+        ),
+    )
+    val columns =
+        if (LocalDensity.current.fontScale <= ACCOUNT_TWO_COLUMNS_MAX_FONT_SCALE) 2 else 1
 
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = ShapeCardLarge,
         color = colors.surfaceContainer,
     ) {
-        Column(modifier = Modifier.padding(CardPadding)) {
-            Text(
-                text = stringResource(
-                    when (outcome) {
-                        ImportOutcome.IMPORTING -> R.string.onboarding_import_title
-                        ImportOutcome.COMPLETE -> R.string.onboarding_import_done_title
-                        ImportOutcome.PARTIAL -> R.string.onboarding_import_partial_title
-                        ImportOutcome.FAILED -> R.string.onboarding_import_failed_title
+        Column(modifier = Modifier.padding(Spacing12)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(
+                        when (outcome) {
+                            ImportOutcome.IMPORTING -> R.string.onboarding_import_title
+                            ImportOutcome.COMPLETE -> R.string.onboarding_import_done_title
+                            ImportOutcome.PARTIAL -> R.string.onboarding_import_partial_title
+                            ImportOutcome.FAILED -> R.string.onboarding_import_failed_title
+                        }
+                    ),
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    color = if (outcome == ImportOutcome.FAILED) colors.error else colors.onSurface,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics {
+                            heading()
+                            liveRegion = LiveRegionMode.Polite
+                        },
+                )
+                if (outcome == ImportOutcome.PARTIAL || outcome == ImportOutcome.FAILED) {
+                    TextButton(onClick = onRetry) {
+                        Text(text = stringResource(R.string.retry))
                     }
-                ),
-                style = MaterialTheme.typography.titleMediumEmphasized,
-                color = if (outcome == ImportOutcome.FAILED) colors.error else colors.onSurface,
-                modifier = Modifier.semantics {
-                    heading()
-                    liveRegion = LiveRegionMode.Polite
-                },
-            )
-            Text(
-                text = stringResource(
-                    R.string.onboarding_import_ready,
-                    rows.count { it.status == ImportRowStatus.DONE },
-                    rows.size,
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(Spacing12))
-            ImportProgressBar(rows = rows)
+                }
+            }
             Spacer(Modifier.height(Spacing8))
-            ImportRowItem(
-                icon = Icons.Filled.Tv,
-                label = stringResource(R.string.onboarding_import_anime),
-                row = state.animeList,
-                valueText = { pluralStringResource(R.plurals.import_entries, it, it) },
-                verticalPadding = rowPadding,
-            )
-            ImportRowItem(
-                icon = Icons.AutoMirrored.Rounded.MenuBook,
-                label = stringResource(R.string.onboarding_import_manga),
-                row = state.mangaList,
-                valueText = { pluralStringResource(R.plurals.import_entries, it, it) },
-                verticalPadding = rowPadding,
-            )
-            ImportRowItem(
-                icon = Icons.Rounded.PlayCircle,
-                label = stringResource(R.string.onboarding_import_watching),
-                row = state.watching,
-                valueText = { pluralStringResource(R.plurals.import_shows, it, it) },
-                verticalPadding = rowPadding,
-            )
-            ImportRowItem(
-                icon = Icons.Rounded.LiveTv,
-                label = stringResource(R.string.onboarding_import_airing),
-                row = state.airing,
-                valueText = { pluralStringResource(R.plurals.import_shows, it, it) },
-                verticalPadding = rowPadding,
-            )
+            ImportProgressBar(rows = state.rows)
+            items.chunked(columns).forEach { rowItems ->
+                Spacer(Modifier.height(Spacing8))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing8),
+                ) {
+                    rowItems.forEach { item ->
+                        ImportTile(
+                            item = item,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -955,97 +1003,59 @@ private fun ImportProgressBar(rows: List<ImportRow>) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ImportRowItem(
-    icon: ImageVector,
-    label: String,
-    row: ImportRow,
-    valueText: @Composable (Int) -> String,
-    verticalPadding: Dp,
+private fun ImportTile(
+    item: ImportItem,
+    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val failed = row.status == ImportRowStatus.FAILED
-    val iconContainer by animateColorAsState(
-        targetValue = when (row.status) {
-            ImportRowStatus.DONE -> colors.primaryContainer
-            ImportRowStatus.FAILED -> colors.errorContainer
-            else -> colors.surfaceContainerHighest
-        },
-        animationSpec = Motion.effects(),
-        label = "importIconContainer",
-    )
+    val status = item.row.status
+    val failed = status == ImportRowStatus.FAILED
+    val spoken = when (status) {
+        ImportRowStatus.WAITING -> stringResource(R.string.onboarding_import_waiting)
+        ImportRowStatus.LOADING -> stringResource(R.string.onboarding_import_loading)
+        ImportRowStatus.DONE -> pluralStringResource(item.plural, item.row.value, item.row.value)
+        ImportRowStatus.FAILED -> stringResource(R.string.onboarding_import_row_failed)
+    }
+    val description = "${item.label}, $spoken"
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = verticalPadding)
-            // Read as one item by TalkBack: "Anime list, 784 entries, Imported"
-            .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        // Read as one item by TalkBack: "Anime list, 784 entries"
+        modifier = modifier.clearAndSetSemantics { contentDescription = description },
+        shape = ShapeLargeIncreased,
+        color = if (failed) colors.errorContainer else colors.surfaceContainerHighest,
+        contentColor = if (failed) colors.onErrorContainer else colors.onSurface,
     ) {
-        Box(
-            modifier = Modifier
-                .size(IconContainerSize)
-                .clip(CircleShape)
-                .background(iconContainer),
-            contentAlignment = Alignment.Center,
+        Row(
+            modifier = Modifier.padding(Spacing8),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = when (row.status) {
-                    ImportRowStatus.DONE -> colors.onPrimaryContainer
-                    ImportRowStatus.FAILED -> colors.onErrorContainer
-                    else -> colors.onSurfaceVariant
-                },
-                modifier = Modifier.size(IconSizeMedium),
-            )
-        }
-        Spacer(Modifier.width(Spacing12))
-        // Label above its value, so neither gets squeezed by large fonts or long translations
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyLarge,
-                color = colors.onSurface,
-            )
-            Text(
-                text = when (row.status) {
-                    ImportRowStatus.WAITING -> stringResource(R.string.onboarding_import_waiting)
-                    ImportRowStatus.LOADING -> stringResource(R.string.onboarding_import_loading)
-                    ImportRowStatus.DONE -> valueText(row.value)
-                    ImportRowStatus.FAILED -> stringResource(R.string.onboarding_import_row_failed)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (failed) colors.error else colors.onSurfaceVariant,
-            )
-        }
-        Spacer(Modifier.width(Spacing8))
-        Box(modifier = Modifier.size(IconSizeDefault), contentAlignment = Alignment.Center) {
-            when (row.status) {
-                ImportRowStatus.LOADING -> LoadingIndicator(
-                    modifier = Modifier
-                        .size(IconSizeDefault)
-                        .clearAndSetSemantics {},
+            Box(modifier = Modifier.size(IconSizeDefault), contentAlignment = Alignment.Center) {
+                if (status == ImportRowStatus.LOADING) {
+                    LoadingIndicator(modifier = Modifier.size(IconSizeDefault))
+                } else {
+                    Icon(
+                        imageVector = if (failed) Icons.Rounded.PriorityHigh else item.icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(IconSizeMedium),
+                    )
+                }
+            }
+            Spacer(Modifier.width(Spacing8))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (status == ImportRowStatus.DONE) {
+                        NumberFormat.getIntegerInstance().format(item.row.value)
+                    } else UNKNOWN_CHAR,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                 )
-                ImportRowStatus.DONE -> Icon(
-                    imageVector = Icons.Rounded.Check,
-                    contentDescription = stringResource(R.string.onboarding_import_row_done),
-                    tint = colors.primary,
-                )
-                ImportRowStatus.FAILED -> Icon(
-                    imageVector = Icons.Rounded.PriorityHigh,
-                    // The row's text already says it failed
-                    contentDescription = null,
-                    tint = colors.error,
-                )
-                ImportRowStatus.WAITING -> Unit
+                Text(text = item.label, style = MaterialTheme.typography.labelSmall)
             }
         }
     }
 }
 
 /**
- * Days watched, episodes, mean score and completed, two by two, or in one row when there's room.
+ * Days watched, episodes, mean score and completed, in one row, or two by two when it's narrow.
  * The space is there from the start, so nothing jumps when the numbers arrive.
  */
 @Composable
@@ -1079,7 +1089,7 @@ private fun StatsGrid(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(IntrinsicSize.Max),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing8),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing4),
                     ) {
                         rowTiles.forEach { (label, value) ->
                             StatTile(
@@ -1113,49 +1123,26 @@ private fun StatTile(
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = Spacing8, vertical = Spacing12),
+            modifier = Modifier.padding(horizontal = Spacing4, vertical = Spacing8),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             Text(
                 text = shown,
-                style = MaterialTheme.typography.headlineSmallEmphasized,
+                style = MaterialTheme.typography.titleMediumEmphasized,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
                 modifier = Modifier.defaultPlaceholder(visible = isLoading),
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-    }
-}
-
-@Composable
-private fun BackgroundRefreshNote(modifier: Modifier = Modifier) {
-    val color = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.Info,
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.size(IconSizeCompact),
-        )
-        Spacer(Modifier.width(IconTextSpacing))
-        Text(
-            text = stringResource(R.string.onboarding_background_refresh),
-            style = MaterialTheme.typography.bodySmall,
-            color = color,
-        )
     }
 }
 
@@ -1186,6 +1173,8 @@ private fun StatsStepSample(
             username = "ahmed02050",
             profilePicture = null,
             importState = importState,
+            stepCount = 3,
+            onRetry = {},
             onContinue = {},
         )
     }

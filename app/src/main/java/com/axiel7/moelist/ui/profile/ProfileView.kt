@@ -26,8 +26,9 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -36,6 +37,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -240,33 +242,44 @@ private fun ProfileViewContent(
                                 contentDescription = stringResource(R.string.more_options)
                             )
                         }
-                        DropdownMenu(
+                        DropdownMenuPopup(
                             expanded = showOverflowMenu,
                             onDismissRequest = { showOverflowMenu = false },
                         ) {
-                            DropdownMenuItem(
-                                text = { Text(text = stringResource(R.string.view_profile_mal)) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                                        contentDescription = null
-                                    )
-                                },
-                                onClick = {
-                                    showOverflowMenu = false
-                                    profileUrl?.let { context.openLink(it) }
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(text = stringResource(R.string.share)) },
-                                leadingIcon = {
-                                    Icon(imageVector = Icons.Rounded.Share, contentDescription = null)
-                                },
-                                onClick = {
-                                    showOverflowMenu = false
-                                    profileUrl?.let { context.shareText(it) }
-                                },
-                            )
+                            DropdownMenuGroup(
+                                shapes = MenuDefaults.groupShape(index = 0, count = 1),
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(text = stringResource(R.string.view_profile_mal)) },
+                                    shape = MenuDefaults.itemShape(index = 0, count = 2).shape,
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(MenuDefaults.LeadingIconSize)
+                                        )
+                                    },
+                                    onClick = {
+                                        showOverflowMenu = false
+                                        profileUrl?.let { context.openLink(it) }
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(text = stringResource(R.string.share)) },
+                                    shape = MenuDefaults.itemShape(index = 1, count = 2).shape,
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Share,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(MenuDefaults.LeadingIconSize)
+                                        )
+                                    },
+                                    onClick = {
+                                        showOverflowMenu = false
+                                        profileUrl?.let { context.shareText(it) }
+                                    },
+                                )
+                            }
                         }
                     }
                 },

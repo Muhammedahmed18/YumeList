@@ -22,6 +22,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -248,6 +249,7 @@ private fun ProgressInputDialog(
                     if (new.text.length <= 5 && new.text.all { it.isDigit() }) text = new
                 },
                 singleLine = true,
+                shape = OutlinedTextFieldDefaults.roundedShape,
                 isError = !isValid,
                 supportingText = if (isValid) null else {
                     {
