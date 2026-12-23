@@ -469,6 +469,10 @@
     <string name="empty_ptw_desc">Add anime you want to watch later.</string>
     <string name="empty_ptr_title">Your plan-to-read list is empty</string>
     <string name="empty_ptr_desc">Add manga you want to read later.</string>
+    <string name="search_in_list">Search this list</string>
+    <string name="close_search">Close search</string>
+    <string name="no_matches_title">No matches</string>
+    <string name="no_matches_desc">No titles in this list match your search.</string>
     <string name="empty_format_title">Nothing in this format</string>
     <string name="empty_format_desc">No titles in this list match the selected format.</string>
     <string name="show_all">Show all</string>

@@ -916,7 +916,7 @@ private fun ImportCard(
                         },
                 )
                 if (outcome == ImportOutcome.PARTIAL || outcome == ImportOutcome.FAILED) {
-                    TextButton(onClick = onRetry) {
+                    TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
                         Text(text = stringResource(R.string.retry))
                     }
                 }

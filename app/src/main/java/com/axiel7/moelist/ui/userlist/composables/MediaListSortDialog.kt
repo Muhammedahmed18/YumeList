@@ -3,10 +3,8 @@ package com.axiel7.moelist.ui.userlist.composables
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -149,7 +147,6 @@ fun MediaListSortDialog(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MediaListSortContent(
     sortOptions: List<MediaSort>,
@@ -194,7 +191,6 @@ fun MediaListSortContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SortOptionRow(
     sort: MediaSort,
@@ -392,10 +388,7 @@ private fun AnimatedCheck(
 ) {
     val progress by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(
-            durationMillis = if (visible) Motion.DurationMediumMillis else Motion.DurationShortMillis,
-            easing = FastOutSlowInEasing
-        ),
+        animationSpec = Motion.fastEffects(),
         label = "checkProgress"
     )
     val path = remember { Path() }

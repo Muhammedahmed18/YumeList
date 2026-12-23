@@ -123,7 +123,23 @@ class UserMediaListViewModel(
         mutableUiState.update { state ->
             state.copy(
                 selectedFormat = value,
-                filteredMediaList = state.mediaList.filterByFormat(value),
+                filteredMediaList = state.mediaList.filterBy(value, state.searchQuery),
+                scrollToTopTrigger = state.scrollToTopTrigger + 1
+            )
+        }
+    }
+
+    override fun toggleSearch(open: Boolean) {
+        mutableUiState.update { state -> state.copy(isSearchOpen = open) }
+        if (!open) onSearchQueryChange("")
+    }
+
+    override fun onSearchQueryChange(value: String) {
+        if (mutableUiState.value.searchQuery == value) return
+        mutableUiState.update { state ->
+            state.copy(
+                searchQuery = value,
+                filteredMediaList = state.mediaList.filterBy(state.selectedFormat, value),
                 scrollToTopTrigger = state.scrollToTopTrigger + 1
             )
         }
@@ -379,8 +395,23 @@ class UserMediaListViewModel(
         }
     }
 
-    private fun List<BaseUserMediaList<out BaseMediaNode>>.filterByFormat(format: MediaFormat?) =
-        if (format == null) this else filter { it.node.mediaFormat == format }
+    private fun List<BaseUserMediaList<out BaseMediaNode>>.filterBy(
+        format: MediaFormat?,
+        query: String,
+    ): List<BaseUserMediaList<out BaseMediaNode>> {
+        val text = query.trim()
+        if (format == null && text.isEmpty()) return this
+        return filter {
+            (format == null || it.node.mediaFormat == format) &&
+                    (text.isEmpty() || it.node.matchesTitle(text))
+        }
+    }
+
+    /** Every title is checked, whichever language is shown. */
+    private fun BaseMediaNode.matchesTitle(query: String) =
+        title.contains(query, ignoreCase = true) ||
+                alternativeTitles?.en?.contains(query, ignoreCase = true) == true ||
+                alternativeTitles?.ja?.contains(query, ignoreCase = true) == true
 
     /** The entries of one status, sorted, with how many there are of each format. */
     private class ProcessedList(
@@ -419,8 +450,8 @@ class UserMediaListViewModel(
             if (isOutdated || list.status == null) state
             else state.copy(
                 mediaList = list.entries,
-                // The format is read here, so a pick made while processing isn't undone
-                filteredMediaList = list.entries.filterByFormat(state.selectedFormat),
+                // Format and query are read here, so a change made while processing isn't undone
+                filteredMediaList = list.entries.filterBy(state.selectedFormat, state.searchQuery),
                 formatCounts = list.formatCounts,
                 // Update selected item for dialogs
                 selectedItem = state.selectedItem?.let { selected ->

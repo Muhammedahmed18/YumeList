@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,6 +55,7 @@ import com.axiel7.moelist.ui.icons.outlined.CloudOff
 import com.axiel7.moelist.ui.icons.outlined.Inbox
 import com.axiel7.moelist.ui.icons.outlined.PauseCircle
 import com.axiel7.moelist.ui.icons.outlined.PlayCircle
+import com.axiel7.moelist.ui.icons.outlined.SearchOff
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Motion
@@ -70,7 +70,7 @@ private const val LOAD_MORE_PLACEHOLDERS = 5
 /** Placeholder rows shown while the list loads for the first time. */
 private const val LOADING_PLACEHOLDERS = 8
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UserMediaListView(
     uiState: UserMediaListUiState,
@@ -178,6 +178,8 @@ fun UserMediaListView(
             targetState = when {
                 uiState.filteredMediaList.isNotEmpty() -> 3
                 uiState.isLoading || uiState.isLoadingMore -> 0
+                // The status has entries, just none that match the search
+                uiState.searchQuery.isNotBlank() && uiState.mediaList.isNotEmpty() -> 5
                 // The status has entries, just none of the picked format
                 uiState.selectedFormat != null && uiState.mediaList.isNotEmpty() -> 4
                 uiState.isError -> 1
@@ -295,6 +297,16 @@ fun UserMediaListView(
                     description = stringResource(R.string.empty_format_desc),
                     actionLabel = stringResource(R.string.show_all),
                     onAction = { event?.onChangeFormat(null) },
+                    scrollable = true,
+                )
+
+                5 -> EmptyState(
+                    modifier = Modifier.padding(contentPadding),
+                    icon = Icons.Outlined.SearchOff,
+                    title = stringResource(R.string.no_matches_title),
+                    description = stringResource(R.string.no_matches_desc),
+                    actionLabel = stringResource(R.string.close_search),
+                    onAction = { event?.toggleSearch(false) },
                     scrollable = true,
                 )
 

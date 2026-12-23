@@ -12,6 +12,9 @@ interface UserMediaListEvent : PagedUiEvent {
     fun onChangeStatus(value: ListStatus)
     fun onChangeSort(value: MediaSort)
     fun onChangeFormat(value: MediaFormat?)
+    /** Closing the search also clears the query. */
+    fun toggleSearch(open: Boolean)
+    fun onSearchQueryChange(value: String)
     fun onUpdateProgress(item: BaseUserMediaList<out BaseMediaNode>)
     fun onUpdateProgress(item: BaseUserMediaList<out BaseMediaNode>, progress: Int)
     fun onUpdateStatus(item: BaseUserMediaList<out BaseMediaNode>, status: ListStatus)

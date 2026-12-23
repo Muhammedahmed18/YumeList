@@ -22,6 +22,9 @@ data class UserMediaListUiState(
     val filteredMediaList: List<BaseUserMediaList<out BaseMediaNode>> = emptyList(),
     val selectedFormat: MediaFormat? = null,
     val formatCounts: Map<MediaFormat?, Int> = emptyMap(),
+    val isSearchOpen: Boolean = false,
+    /** Narrows [filteredMediaList] by title; empty while search is closed. */
+    val searchQuery: String = "",
     val isLoadingMore: Boolean = false,
     val loadedStatuses: Set<ListStatus> = emptySet(),
     val openSortDialog: Boolean = false,

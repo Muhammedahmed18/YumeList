@@ -1,5 +1,6 @@
 package com.axiel7.moelist.ui.userlist.composables
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -16,29 +17,49 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.icons.Icons
+import com.axiel7.moelist.ui.icons.automirrored.rounded.ArrowBack
 import com.axiel7.moelist.ui.icons.automirrored.rounded.Sort
 import com.axiel7.moelist.ui.icons.rounded.ArrowDropDown
 import com.axiel7.moelist.ui.icons.rounded.Casino
+import com.axiel7.moelist.ui.icons.rounded.Close
+import com.axiel7.moelist.ui.icons.rounded.Search
 import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.Spacing8
@@ -66,14 +87,30 @@ fun UserMediaListControlBar(
     val labelSlide = Motion.fastSpatial<IntOffset>()
     val labelFade = Motion.fastEffects<Float>()
 
+    val barModifier = modifier
+        .fillMaxWidth()
+        // On wide screens the controls stay together at the start instead of stretching
+        .wrapContentWidth(Alignment.Start)
+        .widthIn(max = ControlBarMaxWidth)
+        .fillMaxWidth()
+        .padding(horizontal = ScreenPadding, vertical = Spacing8)
+
+    if (uiState.isSearchOpen) {
+        BackHandler { event?.toggleSearch(false) }
+        // Each status keeps its own query, so the field must not carry over between tabs
+        key(uiState.listStatus) {
+            ListSearchField(
+                query = uiState.searchQuery,
+                onQueryChange = { event?.onSearchQueryChange(it) },
+                onClose = { event?.toggleSearch(false) },
+                modifier = barModifier,
+            )
+        }
+        return
+    }
+
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            // On wide screens the controls stay together at the start instead of stretching
-            .wrapContentWidth(Alignment.Start)
-            .widthIn(max = ControlBarMaxWidth)
-            .fillMaxWidth()
-            .padding(horizontal = ScreenPadding, vertical = Spacing8),
+        modifier = barModifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
     ) {
@@ -152,6 +189,23 @@ fun UserMediaListControlBar(
             )
         }
 
+        // Turns this row into a search field for the titles of this status
+        FilledTonalIconButton(
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                event?.toggleSearch(true)
+            },
+            shapes = IconButtonDefaults.shapes(),
+            modifier = Modifier
+                .padding(start = Spacing8)
+                .size(MinTouchTarget),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Search,
+                contentDescription = stringResource(R.string.search_in_list),
+            )
+        }
+
         // Optional (Navigation settings): opens a random title of this status
         if (uiState.showRandomButton) {
             FilledTonalIconButton(
@@ -172,4 +226,60 @@ fun UserMediaListControlBar(
             }
         }
     }
+}
+
+/** The list filters as you type; the field itself owns the text, so the cursor never jumps. */
+@Composable
+private fun ListSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val textFieldState = rememberTextFieldState(initialText = query)
+    val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    LaunchedEffect(textFieldState) {
+        // The keyboard opens for a new search, not when coming back to one
+        if (textFieldState.text.isEmpty()) focusRequester.requestFocus()
+        snapshotFlow { textFieldState.text.toString() }.collect { onQueryChange(it) }
+    }
+
+    TextField(
+        state = textFieldState,
+        modifier = modifier.focusRequester(focusRequester),
+        placeholder = { Text(text = stringResource(R.string.search_in_list)) },
+        leadingIcon = {
+            IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(R.string.close_search),
+                )
+            }
+        },
+        trailingIcon = if (textFieldState.text.isEmpty()) null else {
+            {
+                IconButton(
+                    onClick = { textFieldState.clearText() },
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.clear),
+                    )
+                }
+            }
+        },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        onKeyboardAction = { keyboardController?.hide() },
+        lineLimits = TextFieldLineLimits.SingleLine,
+        shape = CircleShape,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+        ),
+    )
 }
