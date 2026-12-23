@@ -160,14 +160,13 @@ private fun SearchHistoryList(
                         )
                     }
                 },
-                headlineContent = {
-                    Text(
-                        text = item.keyword,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-            )
+            ) {
+                Text(
+                    text = item.keyword,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

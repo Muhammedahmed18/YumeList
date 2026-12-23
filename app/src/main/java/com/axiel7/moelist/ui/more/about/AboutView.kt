@@ -77,7 +77,7 @@ import com.axiel7.moelist.utils.ContextExtensions.openAction
 import com.axiel7.moelist.utils.GITHUB_REPO_URL
 import com.axiel7.moelist.utils.MAL_API_DOCS_URL
 import com.axiel7.moelist.utils.MOELIST_ORIGINAL_URL
-import com.google.android.gms.oss.licenses.OssLicensesMenuActivity
+import com.google.android.gms.oss.licenses.v2.OssLicensesMenuActivity
 import kotlinx.coroutines.launch
 
 // Hero card with the app logo

@@ -42,7 +42,7 @@ fun DetailsProgress(
 
     val mangaEntry = entry as? MyMangaListStatus
     val isVolumeProgress = mangaEntry?.isUsingVolumeProgress() == true
-    val progress = if (isVolumeProgress) mangaEntry?.numVolumesRead ?: 0 else entry.progress ?: 0
+    val progress = if (isVolumeProgress) mangaEntry.numVolumesRead else entry.progress ?: 0
     val total = when {
         details is AnimeDetails -> details.numEpisodes
         isVolumeProgress -> (details as? MangaDetails)?.numVolumes

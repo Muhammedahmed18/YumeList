@@ -433,11 +433,12 @@ fun SettingsInfoItem(
         bottomEnd = if (isLast) ConnectedOuterCorner else ConnectedInnerCorner,
     )
     ListItem(
-        headlineContent = { Text(text = title) },
         supportingContent = subtitle?.let { { Text(text = it) } },
         colors = settingsItemColors(),
         modifier = modifier.clip(shape),
-    )
+    ) {
+        Text(text = title)
+    }
 }
 
 /**
