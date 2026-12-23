@@ -1,6 +1,5 @@
 package com.axiel7.moelist.ui.main.composables
 
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
@@ -19,7 +18,6 @@ import com.axiel7.moelist.ui.base.navigation.Navigator
  * (collapsed form), replacing the hand-built floating pill rail. Same destinations and
  * behaviour as [MainBottomNavBar].
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MainNavigationRail(
     navigator: Navigator,

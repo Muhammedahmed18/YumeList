@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
@@ -33,7 +32,6 @@ import com.axiel7.moelist.ui.theme.MoeListTheme
  * Shapes for button [index] of [count] in a connected button group. A button on its own is
  * fully rounded.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun connectedButtonShapes(index: Int, count: Int): ToggleButtonShapes = when {
     count == 1 -> ToggleButtonShapes(
@@ -55,7 +53,6 @@ fun connectedButtonShapes(index: Int, count: Int): ToggleButtonShapes = when {
  * @param icon optional leading icon of a button, in the button's own icon slot
  * @param content the rest of a button, usually its label
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun <T> ConnectedChoiceGroup(
     options: List<T>,
