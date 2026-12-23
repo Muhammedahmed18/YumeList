@@ -157,8 +157,8 @@ class OnboardingViewModel(
             airingList
                 ?.firstOrNull { node ->
                     !node.alternativeTitles?.en.isNullOrBlank() &&
-                        !node.alternativeTitles?.ja.isNullOrBlank() &&
-                        node.alternativeTitles?.en != node.title
+                        !node.alternativeTitles.ja.isNullOrBlank() &&
+                        node.alternativeTitles.en != node.title
                 }
                 ?.let { node ->
                     _titleSample.value = TitleSample(

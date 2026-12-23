@@ -175,12 +175,12 @@ data class Broadcast(
     /** Epoch seconds of the relevant airing, for sorting. 0 if unknown. */
     fun secondsUntilNextBroadcast(): Long = relevantAiring()?.toEpochSecond() ?: 0
 
-    private companion object {
+    companion object {
         /**
          * A localized pattern for [dateSkeleton] plus the time, following the phone's
          * 12/24-hour setting (not just the language), e.g. "Thu 19:00" or "Thu 7:00 PM".
          */
-        fun formatter(dateSkeleton: String): DateTimeFormatter {
+        private fun formatter(dateSkeleton: String): DateTimeFormatter {
             val is24Hour = runCatching { DateFormat.is24HourFormat(App.instance) }
                 .getOrDefault(false)
             val locale = Locale.getDefault()

@@ -12,7 +12,7 @@ abstract class BaseUserMediaList<T : BaseMediaNode> {
     fun userProgress() = when (this) {
         is UserAnimeList -> listStatus?.progress
         is UserMangaList -> {
-            val status = listStatus as? MyMangaListStatus
+            val status = listStatus
             if (status?.isUsingVolumeProgress() == true) {
                 status.numVolumesRead
             } else {

@@ -1,5 +1,6 @@
 package com.axiel7.moelist.data.repository
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,7 +40,17 @@ class SessionCleaner(
             mangaRepository.clearUserList()
             recommendationRepository.clearMemory()
         }
-        runCatching { httpCache?.evictAll() }
-        runCatching { refreshWidget() }
+        ignoringFailure { httpCache?.evictAll() }
+        ignoringFailure { refreshWidget() }
+    }
+
+    /** Best-effort cleanup: a failure is ignored, cancellation is not. */
+    private inline fun ignoringFailure(block: () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
     }
 }

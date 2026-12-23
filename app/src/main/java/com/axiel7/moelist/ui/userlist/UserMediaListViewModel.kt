@@ -533,13 +533,13 @@ class UserMediaListViewModel(
                     do {
                         val result = if (uiState.mediaType == MediaType.ANIME) {
                             animeRepository.getUserAnimeList(
-                                status = uiState.listStatus!!,
+                                status = uiState.listStatus,
                                 sort = uiState.listSort!!,
                                 page = nextPage
                             )
                         } else {
                             mangaRepository.getUserMangaList(
-                                status = uiState.listStatus!!,
+                                status = uiState.listStatus,
                                 sort = uiState.listSort!!,
                                 page = nextPage
                             )
@@ -588,7 +588,7 @@ class UserMediaListViewModel(
                                     isLoadingMore = false,
                                     isLoading = false,
                                     isError = false,
-                                    loadedStatuses = state.loadedStatuses + uiState.listStatus!!
+                                    loadedStatuses = state.loadedStatuses + uiState.listStatus
                                 )
                             }
                         }

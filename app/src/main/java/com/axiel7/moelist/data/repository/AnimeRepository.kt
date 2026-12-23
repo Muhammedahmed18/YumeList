@@ -341,7 +341,7 @@ class AnimeRepository(
                         broadcast = fullDetails.broadcast,
                         mean = fullDetails.mean ?: 0f
                     ),
-                    listStatus = result ?: fullDetails.myListStatus
+                    listStatus = result
                 )
             }
             markIfMissing(animeId, result.status)

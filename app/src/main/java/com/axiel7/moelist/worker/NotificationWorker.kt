@@ -34,6 +34,7 @@ import com.axiel7.moelist.data.repository.AnimeRepository
 import com.axiel7.moelist.ui.main.MainActivity
 import com.axiel7.moelist.utils.BroadcastSchedule
 import com.axiel7.moelist.utils.DateUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -131,8 +132,8 @@ class NotificationWorkerManager(
      */
     fun restoreMissingNotifications() {
         scope.launch {
-            runCatching {
-                if (unscheduledReminders().isEmpty()) return@runCatching
+            try {
+                if (unscheduledReminders().isEmpty()) return@launch
                 workManager.enqueueUniqueWork(
                     RESTORE_WORK_NAME,
                     ExistingWorkPolicy.KEEP,
@@ -140,6 +141,10 @@ class NotificationWorkerManager(
                         .setConstraints(networkConstraints)
                         .build()
                 )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Best effort: tried again on the next app start
             }
         }
     }

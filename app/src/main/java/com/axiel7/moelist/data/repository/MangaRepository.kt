@@ -306,7 +306,7 @@ class MangaRepository(
                         status = fullDetails.status,
                         mean = fullDetails.mean ?: 0f
                     ),
-                    listStatus = result ?: fullDetails.myListStatus
+                    listStatus = result
                 )
             }
             markIfMissing(mangaId, result.status)
