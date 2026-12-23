@@ -19,7 +19,7 @@ import com.axiel7.moelist.data.model.anime.AnimeDetails
 import com.axiel7.moelist.data.model.manga.MangaDetails
 import com.axiel7.moelist.data.model.manga.MyMangaListStatus
 import com.axiel7.moelist.ui.composables.score.MyScoreBadge
-import com.axiel7.moelist.ui.details.MediaDetailsUiState
+import com.axiel7.moelist.data.model.media.BaseMediaDetails
 import com.axiel7.moelist.ui.theme.ShapeSmall
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing8
@@ -32,12 +32,13 @@ import com.axiel7.moelist.ui.userlist.composables.ListProgressBar
  */
 @Composable
 fun DetailsProgress(
-    uiState: MediaDetailsUiState,
+    details: BaseMediaDetails?,
+    isUpdatingStatus: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val details = uiState.mediaDetails ?: return
-    val entry = uiState.myListStatus ?: return
+    if (details == null) return
+    val entry = details.myListStatus ?: return
 
     val mangaEntry = entry as? MyMangaListStatus
     val isVolumeProgress = mangaEntry?.isUsingVolumeProgress() == true
@@ -82,7 +83,7 @@ fun DetailsProgress(
             .clickable(
                 onClickLabel = stringResource(R.string.edit),
                 role = Role.Button,
-                onClick = { if (!uiState.isUpdatingStatus) onClick() }
+                onClick = { if (!isUpdatingStatus) onClick() }
             ),
         verticalArrangement = Arrangement.spacedBy(Spacing4)
     ) {

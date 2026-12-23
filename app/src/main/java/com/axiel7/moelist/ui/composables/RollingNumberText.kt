@@ -9,9 +9,10 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -23,6 +24,10 @@ import androidx.compose.ui.unit.IntOffset
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.theme.tabular
 
+/**
+ * A number whose digits roll when it changes. Until the first change it's a single plain [Text]: a
+ * list shows many of these, and most never change, so they don't pay for one animation per digit.
+ */
 @Composable
 fun RollingNumberText(
     targetValue: Int,
@@ -31,16 +36,34 @@ fun RollingNumberText(
     fontWeight: FontWeight? = null,
     color: Color = Color.Unspecified
 ) {
-    var lastValue by remember { mutableIntStateOf(targetValue) }
-    val isIncreasing = targetValue >= lastValue
-    
-    SideEffect {
-        lastValue = targetValue
+    // The number on screen. It trails targetValue by one composition, so that on the first change
+    // the animated digits are first composed with the old number and have something to roll from
+    var shownValue by remember { mutableIntStateOf(targetValue) }
+    var isIncreasing by remember { mutableStateOf(true) }
+    var hasRolled by remember { mutableStateOf(false) }
+
+    LaunchedEffect(targetValue) {
+        if (targetValue != shownValue) {
+            isIncreasing = targetValue > shownValue
+            shownValue = targetValue
+            hasRolled = true
+        }
     }
 
-    val targetString = targetValue.toString()
+    val targetString = shownValue.toString()
     // Tabular figures: every digit has the same width, so the number doesn't jitter as it rolls
     val digitStyle = remember(style) { style.tabular() }
+
+    if (!hasRolled && targetValue == shownValue) {
+        Text(
+            text = targetString,
+            modifier = modifier,
+            style = digitStyle,
+            fontWeight = fontWeight,
+            color = color
+        )
+        return
+    }
 
     // Read once here: AnimatedContent's transitionSpec isn't @Composable.
     // Small element -> fast specs; the slide gets a subtle expressive bounce.

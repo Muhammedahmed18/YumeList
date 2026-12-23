@@ -204,7 +204,6 @@ fun UserMediaListWithTabsView(
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
-                beyondViewportPageCount = 1,
                 key = { tabRowItems[it].value }
             ) { page ->
                 val currentPage = pagerState.currentPage

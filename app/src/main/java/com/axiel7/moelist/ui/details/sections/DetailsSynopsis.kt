@@ -27,7 +27,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.composables.defaultPlaceholder
-import com.axiel7.moelist.ui.details.MediaDetailsUiState
+import com.axiel7.moelist.data.model.media.BaseMediaDetails
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.utils.ContextExtensions.copyToClipBoard
@@ -41,11 +41,12 @@ private const val COLLAPSED_SYNOPSIS_LINES = 6
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DetailsSynopsis(
-    uiState: MediaDetailsUiState,
+    details: BaseMediaDetails?,
+    isLoading: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val synopsisAndBackground = uiState.mediaDetails?.synopsisAndBackground()
+    val synopsisAndBackground = details?.synopsisAndBackground()
     // rememberSaveable: LazyColumn disposes off-screen sections, this keeps the expanded state
     var isExpanded by rememberSaveable { mutableStateOf(false) }
     // Only text that doesn't fit in the collapsed lines gets the fade and the button
@@ -63,9 +64,9 @@ fun DetailsSynopsis(
                     modifier = Modifier
                         // Synopsis expand/collapse: size change = spatial spring
                         .animateContentSize(animationSpec = Motion.spatial())
-                        .defaultPlaceholder(visible = uiState.isLoading)
+                        .defaultPlaceholder(visible = isLoading)
                         .combinedClickable(
-                            enabled = !uiState.isLoading,
+                            enabled = !isLoading,
                             onLongClickLabel = stringResource(R.string.copy_synopsis),
                             onLongClick = {
                                 synopsisAndBackground?.text?.let { context.copyToClipBoard(it) }
@@ -77,7 +78,7 @@ fun DetailsSynopsis(
                     maxLines = if (isExpanded) Int.MAX_VALUE else COLLAPSED_SYNOPSIS_LINES,
                     onTextLayout = {
                         // Expanded text never overflows, so only the collapsed layout can tell
-                        if (!isExpanded && !uiState.isLoading) canExpand = it.hasVisualOverflow
+                        if (!isExpanded && !isLoading) canExpand = it.hasVisualOverflow
                     }
                 )
                 val gradientAlpha by animateFloatAsState(

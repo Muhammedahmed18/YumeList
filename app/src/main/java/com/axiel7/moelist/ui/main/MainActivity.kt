@@ -366,8 +366,8 @@ fun MainView(
                     .then(
                         if (isCompactScreen && isBottomBarVisible) Modifier
                         else Modifier.navigationBarsPadding()
-                    )
-                    .padding(bottom = snackbarOffset.bottom)
+                    ),
+                bottomOffset = snackbarOffset.bottom,
             )
         },
         contentWindowInsets = WindowInsets.systemBars

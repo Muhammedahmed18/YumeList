@@ -39,7 +39,7 @@ import com.axiel7.moelist.ui.composables.defaultPlaceholder
 import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_BIG_HEIGHT
 import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_BIG_WIDTH
 import com.axiel7.moelist.ui.composables.media.MediaPoster
-import com.axiel7.moelist.ui.details.MediaDetailsUiState
+import com.axiel7.moelist.data.model.media.BaseMediaDetails
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
@@ -62,7 +62,13 @@ private val HeroStatusCardPlaceholderHeight = 40.dp
  */
 @Composable
 fun DetailsHero(
-    uiState: MediaDetailsUiState,
+    details: BaseMediaDetails?,
+    isAnime: Boolean,
+    // Studios (anime) or authors (manga)
+    creators: String?,
+    isLoading: Boolean,
+    isUpdatingStatus: Boolean,
+    pendingStatus: ListStatus?,
     initialPosterUrl: String?,
     initialPosterKey: String?,
     onPosterClick: () -> Unit,
@@ -70,8 +76,6 @@ fun DetailsHero(
     onStatusSelected: (ListStatus) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val details = uiState.mediaDetails
-
     Column(
         modifier = modifier.padding(
             start = DetailsHorizontalPadding,
@@ -101,7 +105,7 @@ fun DetailsHero(
                     // the placeholder and the click ripple are rounded as well
                     .clip(ShapePoster)
                     // No skeleton over the poster when we already have it from the previous screen
-                    .defaultPlaceholder(visible = uiState.isLoading && initialPosterUrl == null)
+                    .defaultPlaceholder(visible = isLoading && initialPosterUrl == null)
                     .clickable(
                         onClickLabel = stringResource(R.string.view_poster),
                         role = Role.Button,
@@ -144,11 +148,9 @@ fun DetailsHero(
                         )
                     }
 
-                    val creators = if (uiState.isAnime) uiState.studiosJoined
-                    else uiState.authorsJoined
                     if (creators != null) {
                         val creatorsLabel = stringResource(
-                            if (uiState.isAnime) R.string.studios else R.string.authors
+                            if (isAnime) R.string.studios else R.string.authors
                         )
                         Text(
                             text = creators,
@@ -184,16 +186,20 @@ fun DetailsHero(
                     HeroPlaceholder(height = MinTouchTarget)
                 } else {
                     DetailsStatusButton(
-                        currentStatus = uiState.myListStatus?.status,
-                        statuses = if (uiState.isAnime) ListStatus.listStatusAnimeValues
+                        currentStatus = details.myListStatus?.status,
+                        statuses = if (isAnime) ListStatus.listStatusAnimeValues
                         else ListStatus.listStatusMangaValues,
                         onEditClick = onEditClick,
                         onStatusSelected = onStatusSelected,
                         modifier = Modifier.fillMaxWidth(),
-                        isUpdating = uiState.isUpdatingStatus,
-                        pendingStatus = uiState.pendingStatus,
+                        isUpdating = isUpdatingStatus,
+                        pendingStatus = pendingStatus,
                     )
-                    DetailsProgress(uiState = uiState, onClick = onEditClick)
+                    DetailsProgress(
+                        details = details,
+                        isUpdatingStatus = isUpdatingStatus,
+                        onClick = onEditClick,
+                    )
                 }
             }
         }

@@ -27,7 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.composables.defaultPlaceholder
-import com.axiel7.moelist.ui.details.MediaDetailsUiState
+import com.axiel7.moelist.data.model.media.BaseMediaDetails
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.automirrored.rounded.TrendingUp
 import com.axiel7.moelist.ui.icons.rounded.EmojiEvents
@@ -52,13 +52,14 @@ import com.axiel7.moelist.ui.theme.MinAutoSizeFontSize
  */
 @Composable
 fun DetailsStatTiles(
-    uiState: MediaDetailsUiState,
+    details: BaseMediaDetails?,
+    hideScore: Boolean,
+    isLoading: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val details = uiState.mediaDetails
     val tiles = listOf(
         StatTile(
-            value = details?.mean?.takeUnless { uiState.hideScore }.toStringOrNull()
+            value = details?.mean?.takeUnless { hideScore }.toStringOrNull()
                 ?: UNKNOWN_CHAR,
             label = stringResource(R.string.score),
             icon = Icons.Rounded.Star,
@@ -103,7 +104,7 @@ fun DetailsStatTiles(
                 rowTiles.forEachIndexed { columnIndex, tile ->
                     StatTileView(
                         tile = tile,
-                        isLoading = uiState.isLoading,
+                        isLoading = isLoading,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()

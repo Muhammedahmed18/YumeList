@@ -133,6 +133,9 @@ private fun CalendarContent(
                 key = { it }
             ) { page ->
                 val weekday = page + 1
+                val weekAnime = uiState.weekAnime(weekday)
+                // distinctBy: a repeated id would crash a keyed grid
+                val anime = remember(weekAnime) { weekAnime.distinctBy { it.node.id } }
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = MEDIA_POSTER_SMALL_WIDTH.dp),
                     modifier = Modifier.fillMaxHeight(),
@@ -147,7 +150,8 @@ private fun CalendarContent(
                     horizontalArrangement = Arrangement.spacedBy(Spacing8, Alignment.CenterHorizontally)
                 ) {
                     items(
-                        items = uiState.weekAnime(weekday),
+                        items = anime,
+                        key = { it.node.id },
                         contentType = { "media" }
                     ) { item ->
                         Box(
@@ -155,6 +159,9 @@ private fun CalendarContent(
                             contentAlignment = Alignment.TopCenter
                         ) {
                             val posterKey = posterSharedKey(PosterSection.CALENDAR, MediaType.ANIME, item.node.id)
+                            val airTime = remember(item.node.broadcast) {
+                                item.node.broadcast?.localStartTime()
+                            }
                             MediaItemVertical(
                                 imageUrl = item.node.mainPicture?.large,
                                 posterKey = posterKey,
@@ -162,7 +169,7 @@ private fun CalendarContent(
                                 status = item.node.myListStatus?.status,
                                 subtitle = {
                                     Text(
-                                        text = item.node.broadcast?.localStartTime() ?: "??",
+                                        text = airTime ?: "??",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )

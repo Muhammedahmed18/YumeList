@@ -2,6 +2,7 @@ package com.axiel7.moelist.ui.composables
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -33,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -40,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -54,7 +57,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Check
@@ -165,12 +170,22 @@ fun ProvideSnackbarOffset(bottom: Dp) {
 /**
  * Replaces Material's SnackbarHost: handles the timeout (with the accessibility multiplier),
  * and slides the snackbar up on the expressive spring, fading out on dismiss.
+ *
+ * @param bottomOffset extra space below the snackbar (see [ProvideSnackbarOffset]); changes to it
+ * are animated here
  */
 @Composable
 fun AppSnackbarHost(
     hostState: SnackbarHostState,
     modifier: Modifier = Modifier,
+    bottomOffset: Dp = 0.dp,
 ) {
+    // Effects spec, not spatial: a lift shouldn't overshoot
+    val lift by animateDpAsState(
+        targetValue = bottomOffset,
+        animationSpec = Motion.fastEffects(),
+        label = "snackbarLift"
+    )
     val current = hostState.currentSnackbarData
     val accessibilityManager = LocalAccessibilityManager.current
 
@@ -199,7 +214,9 @@ fun AppSnackbarHost(
 
     AnimatedContent(
         targetState = current,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .bottomSpace { lift }
+            .fillMaxWidth(),
         contentAlignment = Alignment.BottomCenter,
         transitionSpec = {
             (slideInVertically(slideIn) { it } + fadeIn(fade)) togetherWith
@@ -213,6 +230,15 @@ fun AppSnackbarHost(
         } else {
             Box(Modifier.fillMaxWidth())
         }
+    }
+}
+
+/** Bottom padding that is read during layout, so animating it doesn't recompose anything. */
+private fun Modifier.bottomSpace(space: () -> Dp) = layout { measurable, constraints ->
+    val spacePx = space().roundToPx().coerceAtLeast(0)
+    val placeable = measurable.measure(constraints.offset(vertical = -spacePx))
+    layout(placeable.width, constraints.constrainHeight(placeable.height + spacePx)) {
+        placeable.place(0, 0)
     }
 }
 

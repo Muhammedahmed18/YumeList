@@ -1,7 +1,6 @@
 package com.axiel7.moelist.ui.season
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -270,14 +269,8 @@ private fun SeasonChartViewContent(
             limit != 0f && toolbarState.offset / limit > 0.5f
         }
     }
-    // Effects spec, not spatial: spatial springs overshoot, and a lift below 0dp would reach the
-    // snackbar host as negative padding (crash)
-    val snackbarLift by animateDpAsState(
-        targetValue = if (toolbarHidden) 0.dp else SnackbarAboveToolbar,
-        animationSpec = Motion.fastEffects(),
-        label = "snackbarLift"
-    )
-    ProvideSnackbarOffset(bottom = snackbarLift.coerceAtLeast(0.dp))
+    // Only the target: the snackbar host animates to it
+    ProvideSnackbarOffset(bottom = if (toolbarHidden) 0.dp else SnackbarAboveToolbar)
 
     // Full-screen error stays until Retry (snackbar only when content is already showing)
     val loadError = rememberLoadErrorState(

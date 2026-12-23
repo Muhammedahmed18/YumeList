@@ -74,8 +74,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -220,7 +224,7 @@ fun HomeView(
         }
     }
 
-    val barColor by animateColorAsState(
+    val barColor = animateColorAsState(
         targetValue = if (expanded) MaterialTheme.colorScheme.surfaceContainerHighest
         else MaterialTheme.colorScheme.surfaceContainerHigh,
         animationSpec = Motion.fastEffects(),
@@ -244,10 +248,18 @@ fun HomeView(
                 .padding(start = Spacing16, end = Spacing12, top = Spacing8, bottom = Spacing8),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val barShape = MaterialTheme.shapes.extraLarge
             Surface(
-                shape = MaterialTheme.shapes.extraLarge,
-                color = barColor,
-                modifier = Modifier.weight(1f),
+                shape = barShape,
+                // Painted in drawBehind, so the colour animation only redraws the field
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .weight(1f)
+                    .drawBehind {
+                        val outline = barShape.createOutline(size, layoutDirection, this)
+                        drawOutline(outline, color = barColor.value)
+                    },
             ) {
                 SearchBarDefaults.InputField(
                     textFieldState = textFieldState,
@@ -936,7 +948,7 @@ private fun HomeNavTile(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val corner by animateDpAsState(
+    val corner = animateDpAsState(
         targetValue = if (isPressed) TilePressedCorner else TileCorner,
         animationSpec = Motion.fastSpatial(),
         label = "tileCorner"
@@ -947,8 +959,14 @@ private fun HomeNavTile(
         // Minimum, not fixed: two lines of text must not clip at large font sizes
         modifier = modifier
             .heightIn(min = TileMinHeight)
-            .fillMaxHeight(),
-        shape = RoundedCornerShape(corner),
+            .fillMaxHeight()
+            // Clipped here rather than by the Surface's shape, so the corner animation
+            // doesn't recompose the tile
+            .graphicsLayer {
+                shape = RoundedCornerShape(corner.value)
+                clip = true
+            },
+        shape = RectangleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         interactionSource = interactionSource,
     ) {

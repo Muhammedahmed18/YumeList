@@ -25,7 +25,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.composables.defaultPlaceholder
-import com.axiel7.moelist.ui.details.MediaDetailsUiState
+import com.axiel7.moelist.data.model.media.ListStatus
+import com.axiel7.moelist.data.model.media.Stat
 import com.axiel7.moelist.utils.NumExtensions.format
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
@@ -40,15 +41,15 @@ private val DistributionBarHeight = 8.dp
  */
 @Composable
 fun DetailsStatusDistribution(
-    uiState: MediaDetailsUiState,
+    stats: List<Stat<ListStatus>>?,
+    isLoading: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    if (!uiState.isLoadingStatusDistribution && uiState.statusDistribution == null) return
+    if (!isLoading && stats == null) return
     Column(modifier = modifier) {
         DetailsSectionTitle(text = stringResource(R.string.status_distribution))
         DetailsSectionCard(verticalArrangement = Arrangement.spacedBy(Spacing16)) {
-            val stats = uiState.statusDistribution
-            if (uiState.isLoadingStatusDistribution || stats == null) {
+            if (isLoading || stats == null) {
                 repeat(5) { StatusDistributionShimmerRow() }
             } else {
                 val total = remember(stats) { stats.sumOf { it.value.toDouble() } }

@@ -29,7 +29,7 @@ import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.anime.AnimeDetails
 import com.axiel7.moelist.data.model.manga.MangaDetails
 import com.axiel7.moelist.ui.composables.defaultPlaceholder
-import com.axiel7.moelist.ui.details.MediaDetailsUiState
+import com.axiel7.moelist.data.model.media.BaseMediaDetails
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.automirrored.rounded.MenuBook
 import com.axiel7.moelist.ui.icons.rounded.Bookmark
@@ -65,14 +65,18 @@ private data class InfoEntry(
  */
 @Composable
 fun DetailsInfo(
-    uiState: MediaDetailsUiState,
+    details: BaseMediaDetails?,
+    isAnime: Boolean,
+    studios: String?,
+    authors: String?,
+    serialization: String?,
+    isLoading: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val details = uiState.mediaDetails
-    val entries = if (uiState.isAnime) {
+    val entries = if (isAnime) {
         val anime = details as? AnimeDetails
         listOf(
-            InfoEntry(stringResource(R.string.studios), uiState.studiosJoined, Icons.Rounded.Movie),
+            InfoEntry(stringResource(R.string.studios), studios, Icons.Rounded.Movie),
             InfoEntry(stringResource(R.string.source), anime?.source?.localized(), Icons.Rounded.History),
             InfoEntry(stringResource(R.string.start_date), details?.startDate?.parseDateAndLocalize(), Icons.Rounded.CalendarToday),
             InfoEntry(stringResource(R.string.end_date), details?.endDate?.parseDateAndLocalize(), Icons.Rounded.Event),
@@ -86,8 +90,8 @@ fun DetailsInfo(
     } else {
         val manga = details as? MangaDetails
         listOf(
-            InfoEntry(stringResource(R.string.authors), uiState.authorsJoined, Icons.Rounded.Person),
-            InfoEntry(stringResource(R.string.serialization), uiState.serializationJoined, Icons.Rounded.Bookmark),
+            InfoEntry(stringResource(R.string.authors), authors, Icons.Rounded.Person),
+            InfoEntry(stringResource(R.string.serialization), serialization, Icons.Rounded.Bookmark),
             InfoEntry(stringResource(R.string.start_date), details?.startDate?.parseDateAndLocalize(), Icons.Rounded.CalendarToday),
             InfoEntry(stringResource(R.string.end_date), details?.endDate?.parseDateAndLocalize(), Icons.Rounded.Event),
             InfoEntry(stringResource(R.string.status), details?.status?.localized(), Icons.Rounded.Info),
@@ -119,7 +123,7 @@ fun DetailsInfo(
                     rowEntries.forEachIndexed { columnIndex, entry ->
                         InfoTile(
                             entry = entry,
-                            isLoading = uiState.isLoading,
+                            isLoading = isLoading,
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()

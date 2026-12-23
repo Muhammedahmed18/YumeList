@@ -44,6 +44,9 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.Layout
+import androidx.compose.runtime.State
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -111,6 +114,7 @@ import com.axiel7.moelist.utils.DateUtils
 import com.axiel7.moelist.utils.DateUtils.toEpochMillis
 import com.axiel7.moelist.utils.DateUtils.toLocalized
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 import java.time.LocalDate
@@ -424,19 +428,23 @@ private fun StatusSection(
         val selectedWeight = ((maxWidth - gaps) / MinTouchTarget - (statusValues.size - 1))
             .coerceIn(1f, SelectedStatusWeight)
 
-        Row(
+        val widthWeights = statusValues.map { status ->
+            animateFloatAsState(
+                targetValue = if (uiState.status == status) selectedWeight else 1f,
+                animationSpec = Motion.fastSpatial(),
+                label = "statusWeight"
+            )
+        }
+
+        WeightedRow(
+            weights = widthWeights,
+            spacing = ButtonGroupDefaults.ConnectedSpaceBetween,
             modifier = Modifier
                 .fillMaxWidth()
                 .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
         ) {
             statusValues.forEachIndexed { index, status ->
                 val isSelected = uiState.status == status
-                val widthWeight by animateFloatAsState(
-                    targetValue = if (isSelected) selectedWeight else 1f,
-                    animationSpec = Motion.fastSpatial(),
-                    label = "statusWeight"
-                )
                 ToggleButton(
                     checked = isSelected,
                     onCheckedChange = {
@@ -449,8 +457,6 @@ private fun StatusSection(
                     shapes = connectedButtonShapes(index, statusValues.size),
                     contentPadding = PaddingValues(horizontal = Spacing4),
                     modifier = Modifier
-                        // The spring can overshoot; a weight must stay positive
-                        .weight(widthWeight.coerceAtLeast(0.5f))
                         .heightIn(min = ButtonHeightMedium)
                         // A one-of-several choice: TalkBack reads "radio button"
                         .semantics { role = Role.RadioButton }
@@ -478,6 +484,42 @@ private fun StatusSection(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * A row that shares its width by animated [weights]. Unlike `Modifier.weight`, they are read
+ * while measuring, so the animation re-lays out the children without recomposing them.
+ */
+@Composable
+private fun WeightedRow(
+    weights: List<State<Float>>,
+    spacing: Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Layout(content = content, modifier = modifier) { measurables, constraints ->
+        val gap = spacing.roundToPx()
+        val available = (constraints.maxWidth - gap * (measurables.size - 1)).coerceAtLeast(0)
+        // The spring can overshoot; a weight must stay positive
+        val values = weights.map { it.value.coerceAtLeast(0.5f) }
+        val total = values.sum()
+        var weightSoFar = 0f
+        var widthSoFar = 0
+        val placeables = measurables.mapIndexed { index, measurable ->
+            weightSoFar += values[index]
+            // Rounded from the running total, so the widths always add up to the row
+            val width = (available * weightSoFar / total).roundToInt() - widthSoFar
+            widthSoFar += width
+            measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+        }
+        layout(constraints.maxWidth, placeables.maxOfOrNull { it.height } ?: 0) {
+            var x = 0
+            placeables.forEach {
+                it.placeRelative(x, 0)
+                x += it.width + gap
             }
         }
     }

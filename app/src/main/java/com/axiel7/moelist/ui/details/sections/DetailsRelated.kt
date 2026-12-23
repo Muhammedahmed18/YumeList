@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.axiel7.moelist.R
+import com.axiel7.moelist.data.model.anime.RelatedAnime
+import com.axiel7.moelist.data.model.manga.RelatedManga
 import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.data.model.media.RelationType
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
@@ -24,7 +26,6 @@ import com.axiel7.moelist.ui.composables.PosterSection
 import com.axiel7.moelist.ui.composables.media.MediaItemVertical
 import com.axiel7.moelist.ui.composables.media.RelationTag
 import com.axiel7.moelist.ui.composables.posterSharedKey
-import com.axiel7.moelist.ui.details.MediaDetailsUiState
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Check
 import com.axiel7.moelist.ui.theme.Spacing12
@@ -54,7 +55,9 @@ private data class RelatedRow(
  */
 @Composable
 fun DetailsRelated(
-    uiState: MediaDetailsUiState,
+    mediaId: Int?,
+    relatedAnime: List<RelatedAnime>,
+    relatedManga: List<RelatedManga>,
     navActionManager: NavActionManager,
     modifier: Modifier = Modifier,
     showTimeline: Boolean = true,
@@ -62,8 +65,8 @@ fun DetailsRelated(
 ) {
     // Keys are scoped to this details screen, so a related poster never shares a key with the
     // hero of the details screen it came from (related lists are often two-way)
-    val relatedSection = PosterSection.details(uiState.mediaDetails?.id)
-    val all = uiState.relatedAnime.map {
+    val relatedSection = PosterSection.details(mediaId)
+    val all = relatedAnime.map {
         RelatedRow(
             id = it.node.id,
             imageUrl = it.node.mainPicture?.large,
@@ -72,7 +75,7 @@ fun DetailsRelated(
             relationType = it.relationType,
             mediaType = MediaType.ANIME,
         )
-    } + uiState.relatedManga.map {
+    } + relatedManga.map {
         RelatedRow(
             id = it.node.id,
             imageUrl = it.node.mainPicture?.large,

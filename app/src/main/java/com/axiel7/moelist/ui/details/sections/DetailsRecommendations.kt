@@ -18,7 +18,7 @@ import com.axiel7.moelist.ui.base.navigation.NavActionManager
 import com.axiel7.moelist.ui.composables.PosterSection
 import com.axiel7.moelist.ui.composables.media.MediaItemVertical
 import com.axiel7.moelist.ui.composables.posterSharedKey
-import com.axiel7.moelist.ui.details.MediaDetailsUiState
+import com.axiel7.moelist.data.model.media.BaseRecommendation
 import com.axiel7.moelist.ui.theme.Spacing12
 
 /**
@@ -27,14 +27,15 @@ import com.axiel7.moelist.ui.theme.Spacing12
  */
 @Composable
 fun DetailsRecommendations(
-    uiState: MediaDetailsUiState,
+    mediaId: Int?,
+    picks: List<BaseRecommendation>,
+    hideScore: Boolean,
     navActionManager: NavActionManager,
     modifier: Modifier = Modifier,
 ) {
-    val picks = uiState.visibleRecommendations
     if (picks.isEmpty()) return
     // Own section key: the same title can be in Related and here on the same screen
-    val section = PosterSection.detailsRecommendations(uiState.mediaDetails?.id)
+    val section = PosterSection.detailsRecommendations(mediaId)
 
     Column(modifier = modifier) {
         DetailsSectionTitle(text = stringResource(R.string.recommendations))
@@ -54,7 +55,7 @@ fun DetailsRecommendations(
                         imageUrl = imageUrl,
                         posterKey = posterKey,
                         title = node.userPreferredTitle(),
-                        score = node.mean.takeUnless { uiState.hideScore },
+                        score = node.mean.takeUnless { hideScore },
                         subtitle = if (recommendation.numRecommendations > 0) {
                             {
                                 Text(

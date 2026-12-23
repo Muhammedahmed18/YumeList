@@ -11,7 +11,6 @@ import com.axiel7.moelist.data.repository.MangaRepository
 import com.axiel7.moelist.ui.base.navigation.Route
 import com.axiel7.moelist.ui.base.viewmodel.BaseViewModel
 import com.axiel7.moelist.utils.ApiErrorMapper
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -50,7 +49,8 @@ class MediaRankingViewModel(
     }
 
     init {
-        viewModelScope.launch(Dispatchers.IO) {
+        // Main dispatcher: the list is Compose state, and the repository calls are suspend
+        viewModelScope.launch {
             mutableUiState
                 .distinctUntilChanged { old, new ->
                     old.loadMore == new.loadMore

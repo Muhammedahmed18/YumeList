@@ -26,9 +26,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
@@ -88,30 +88,32 @@ fun ListSegment(
     val isLast = index >= count - 1
 
     val cornerSpec = Motion.fastSpatial<Dp>()
-    val topCorner by animateDpAsState(
+    val topCorner = animateDpAsState(
         targetValue = if (isFirst || isPressed) ConnectedOuterCorner else ConnectedInnerCorner,
         animationSpec = cornerSpec,
         label = "segmentTopCorner"
     )
-    val bottomCorner by animateDpAsState(
+    val bottomCorner = animateDpAsState(
         targetValue = if (isLast || isPressed) ConnectedOuterCorner else ConnectedInnerCorner,
         animationSpec = cornerSpec,
         label = "segmentBottomCorner"
     )
-    val shape = RoundedCornerShape(
-        topStart = topCorner,
-        topEnd = topCorner,
-        bottomStart = bottomCorner,
-        bottomEnd = bottomCorner,
-    )
-
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = ListSegmentHorizontalPadding)
             .padding(top = if (isFirst) 0.dp else ListItemDefaults.SegmentedGap)
             // clip -> background -> clickable: the ripple is drawn inside the rounded shape
-            .clip(shape)
+            // Corners are read in the layer block, so the animation doesn't recompose the row
+            .graphicsLayer {
+                shape = RoundedCornerShape(
+                    topStart = topCorner.value,
+                    topEnd = topCorner.value,
+                    bottomStart = bottomCorner.value,
+                    bottomEnd = bottomCorner.value,
+                )
+                clip = true
+            }
             .background(containerColor)
             .then(
                 if (onClick != null) {

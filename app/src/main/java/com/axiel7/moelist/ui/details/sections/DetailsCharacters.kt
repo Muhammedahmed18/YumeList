@@ -21,7 +21,7 @@ import androidx.compose.ui.res.stringResource
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.composables.media.MediaItemVertical
 import com.axiel7.moelist.ui.composables.media.MediaItemVerticalPlaceholder
-import com.axiel7.moelist.ui.details.MediaDetailsUiState
+import com.axiel7.moelist.data.model.media.Character
 import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
@@ -35,14 +35,16 @@ import com.axiel7.moelist.ui.theme.Spacing4
  */
 @Composable
 fun DetailsCharacters(
-    uiState: MediaDetailsUiState,
+    characters: List<Character>,
+    isLoading: Boolean,
+    hasLoaded: Boolean,
     onLoadCharacters: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     Column(modifier = modifier) {
         DetailsSectionTitle(text = stringResource(R.string.characters))
-        if (uiState.characters.isNotEmpty() || uiState.isLoadingCharacters) {
+        if (characters.isNotEmpty() || isLoading) {
             DetailsSectionCard(contentPadding = PaddingValues(vertical = Spacing12)) {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = Spacing12),
@@ -50,7 +52,7 @@ fun DetailsCharacters(
                 ) {
                     items(
                         // distinctBy: a repeated id would crash a keyed list
-                        items = uiState.characters.distinctBy { it.node.id },
+                        items = characters.distinctBy { it.node.id },
                         key = { it.node.id },
                         contentType = { "character" }
                     ) { item ->
@@ -69,14 +71,14 @@ fun DetailsCharacters(
                             }
                         )
                     }
-                    if (uiState.isLoadingCharacters && uiState.characters.isEmpty()) {
+                    if (isLoading && characters.isEmpty()) {
                         items(4, contentType = { "placeholder" }) {
                             MediaItemVerticalPlaceholder()
                         }
                     }
                 }
             }
-        } else if (uiState.hasLoadedCharacters) {
+        } else if (hasLoaded) {
             DetailsSectionCard {
                 Text(
                     text = stringResource(R.string.no_characters),

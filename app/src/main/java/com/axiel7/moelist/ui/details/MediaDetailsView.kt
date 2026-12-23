@@ -134,7 +134,11 @@ private fun MediaDetailsContent(
         SignInSheet(onDismiss = { showSignInSheet = false })
     }
 
-    val openEditSheet: () -> Unit = { requireLogin { showSheet = true } }
+    // Remembered, so the hero can skip when an unrelated part of the state changes
+    val openEditSheet: () -> Unit = remember(isLoggedIn) { { requireLogin { showSheet = true } } }
+    val selectStatus: (ListStatus) -> Unit = remember(isLoggedIn, event) {
+        { status -> requireLogin { event?.setListStatus(status) } }
+    }
     val malUrl: () -> String? = {
         uiState.mediaDetails?.let { details ->
             val type = if (uiState.isAnime) "anime" else "manga"
@@ -304,6 +308,20 @@ private fun MediaDetailsContent(
             // padding (not a narrower list), so the whole width still scrolls
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val sidePadding = maxOf((maxWidth - ReadingMaxWidth) / 2, 0.dp)
+                // Both getters build a new list on every read, which would stop the section
+                // from skipping
+                val recommendations = remember(
+                    uiState.recommendations,
+                    uiState.relatedAnime,
+                    uiState.relatedManga,
+                    uiState.mediaDetails,
+                ) { uiState.visibleRecommendations }
+                val openings = remember(uiState.mediaDetails) {
+                    (uiState.mediaDetails as? AnimeDetails)?.openingThemes?.map { it.text }.orEmpty()
+                }
+                val endings = remember(uiState.mediaDetails) {
+                    (uiState.mediaDetails as? AnimeDetails)?.endingThemes?.map { it.text }.orEmpty()
+                }
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
@@ -315,23 +333,32 @@ private fun MediaDetailsContent(
                     ),
                 ) {
                     item(key = "hero", contentType = "hero") {
+                        val picturesUrls = uiState.picturesUrls
                         DetailsHero(
-                            uiState = uiState,
+                            details = uiState.mediaDetails,
+                            isAnime = uiState.isAnime,
+                            creators = if (uiState.isAnime) uiState.studiosJoined
+                            else uiState.authorsJoined,
+                            isLoading = uiState.isLoading,
+                            isUpdatingStatus = uiState.isUpdatingStatus,
+                            pendingStatus = uiState.pendingStatus,
                             initialPosterUrl = initialPosterUrl,
                             initialPosterKey = initialPosterKey,
                             onPosterClick = {
-                                if (uiState.picturesUrls.isNotEmpty())
-                                    navActionManager.toFullPoster(uiState.picturesUrls)
+                                if (picturesUrls.isNotEmpty())
+                                    navActionManager.toFullPoster(picturesUrls)
                             },
                             onEditClick = openEditSheet,
-                            onStatusSelected = { status: ListStatus ->
-                                requireLogin { event?.setListStatus(status) }
-                            },
+                            onStatusSelected = selectStatus,
                         )
                     }
 
                     item(key = "stats", contentType = "stats") {
-                        DetailsStatTiles(uiState = uiState)
+                        DetailsStatTiles(
+                            details = uiState.mediaDetails,
+                            hideScore = uiState.hideScore,
+                            isLoading = uiState.isLoading,
+                        )
                     }
 
                     val genres = uiState.mediaDetails?.genres.orEmpty()
@@ -343,19 +370,31 @@ private fun MediaDetailsContent(
 
                     if (hasSynopsis) {
                         item(key = "synopsis", contentType = "synopsis") {
-                            DetailsSynopsis(uiState = uiState)
+                            DetailsSynopsis(
+                                details = uiState.mediaDetails,
+                                isLoading = uiState.isLoading,
+                            )
                         }
                     }
 
                     item(key = "info", contentType = "info") {
-                        DetailsInfo(uiState = uiState)
+                        DetailsInfo(
+                            details = uiState.mediaDetails,
+                            isAnime = uiState.isAnime,
+                            studios = uiState.studiosJoined,
+                            authors = uiState.authorsJoined,
+                            serialization = uiState.serializationJoined,
+                            isLoading = uiState.isLoading,
+                        )
                     }
 
                     // Franchise timeline (sequels / prequels)
                     if (uiState.coreRelatedMedia.isNotEmpty()) {
                         item(key = "related", contentType = "related") {
                             DetailsRelated(
-                                uiState = uiState,
+                                mediaId = uiState.mediaDetails?.id,
+                                relatedAnime = uiState.relatedAnime,
+                                relatedManga = uiState.relatedManga,
                                 navActionManager = navActionManager,
                                 showOthers = false,
                             )
@@ -365,7 +404,9 @@ private fun MediaDetailsContent(
                     if (uiState.isAnime && uiState.mediaDetails != null) {
                         item(key = "characters", contentType = "characters") {
                             DetailsCharacters(
-                                uiState = uiState,
+                                characters = uiState.characters,
+                                isLoading = uiState.isLoadingCharacters,
+                                hasLoaded = uiState.hasLoadedCharacters,
                                 onLoadCharacters = { event?.getCharacters() }
                             )
                         }
@@ -375,39 +416,45 @@ private fun MediaDetailsContent(
                     if (uiState.categorizedRelatedMedia.isNotEmpty()) {
                         item(key = "relatedOthers", contentType = "relatedOthers") {
                             DetailsRelated(
-                                uiState = uiState,
+                                mediaId = uiState.mediaDetails?.id,
+                                relatedAnime = uiState.relatedAnime,
+                                relatedManga = uiState.relatedManga,
                                 navActionManager = navActionManager,
                                 showTimeline = false,
                             )
                         }
                     }
 
-                    if (uiState.visibleRecommendations.isNotEmpty()) {
+                    if (recommendations.isNotEmpty()) {
                         item(key = "recommendations", contentType = "recommendations") {
-                            DetailsRecommendations(uiState = uiState, navActionManager = navActionManager)
+                            DetailsRecommendations(
+                                mediaId = uiState.mediaDetails?.id,
+                                picks = recommendations,
+                                hideScore = uiState.hideScore,
+                                navActionManager = navActionManager,
+                            )
                         }
                     }
 
-                    (uiState.mediaDetails as? AnimeDetails)?.let { anime ->
-                        val openings = anime.openingThemes?.map { it.text }.orEmpty()
-                        val endings = anime.endingThemes?.map { it.text }.orEmpty()
-                        if (openings.isNotEmpty() || endings.isNotEmpty()) {
-                            item(key = "themes", contentType = "themes") {
-                                DetailsThemes(
-                                    openings = openings,
-                                    endings = endings,
-                                    onOpenThemes = { title, songs ->
-                                        themesSheetTitle = title
-                                        themesSheetItems = songs
-                                        showThemesSheet = true
-                                    }
-                                )
-                            }
+                    if (openings.isNotEmpty() || endings.isNotEmpty()) {
+                        item(key = "themes", contentType = "themes") {
+                            DetailsThemes(
+                                openings = openings,
+                                endings = endings,
+                                onOpenThemes = { title, songs ->
+                                    themesSheetTitle = title
+                                    themesSheetItems = songs
+                                    showThemesSheet = true
+                                }
+                            )
                         }
                     }
 
                     item(key = "distribution", contentType = "distribution") {
-                        DetailsStatusDistribution(uiState = uiState)
+                        DetailsStatusDistribution(
+                            stats = uiState.statusDistribution,
+                            isLoading = uiState.isLoadingStatusDistribution,
+                        )
                     }
                 }
             }//:BoxWithConstraints

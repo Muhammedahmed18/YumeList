@@ -7,10 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -149,9 +147,7 @@ fun StandardUserMediaListItem(
         onLongClickLabel = stringResource(R.string.edit),
     ) {
         Row(
-            modifier = Modifier
-                .height(IntrinsicSize.Max)
-                .padding(Spacing12),
+            modifier = Modifier.padding(Spacing12),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // --- Poster Column ---
@@ -180,7 +176,8 @@ fun StandardUserMediaListItem(
                 modifier = Modifier
                     .weight(1f)
                     .padding(start = InfoColumnStartPadding)
-                    .fillMaxHeight(),
+                    // At least as tall as the poster, so the progress sits at its bottom
+                    .heightIn(min = MEDIA_POSTER_MEDIUM_HEIGHT.dp),
             ) {
                 Text(
                     text = item.node.userPreferredTitle(),
@@ -299,9 +296,7 @@ fun StandardUserMediaListItemPlaceholder(
     // Same segmented container as the real row, so loading -> loaded doesn't jump
     ListSegment(index = index, count = count) {
         Row(
-            modifier = Modifier
-                .height(IntrinsicSize.Max)
-                .padding(Spacing12),
+            modifier = Modifier.padding(Spacing12),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Poster placeholder
@@ -317,7 +312,7 @@ fun StandardUserMediaListItemPlaceholder(
                 modifier = Modifier
                     .weight(1f)
                     .padding(start = InfoColumnStartPadding)
-                    .fillMaxHeight()
+                    .heightIn(min = MEDIA_POSTER_MEDIUM_HEIGHT.dp)
             ) {
                 // Title line
                 SkeletonBox(
