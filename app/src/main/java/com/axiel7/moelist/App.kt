@@ -1,6 +1,8 @@
 package com.axiel7.moelist
 
 import android.app.Application
+import androidx.compose.foundation.ComposeFoundationFlags
+import androidx.compose.foundation.ExperimentalFoundationApi
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -33,9 +35,14 @@ import org.koin.dsl.koinConfiguration
 @OptIn(KoinExperimentalAPI::class)
 class App : Application(), KoinComponent, KoinStartup, SingletonImageLoader.Factory {
 
+    @OptIn(ExperimentalFoundationApi::class)
     override fun onCreate() {
         super.onCreate()
         instance = this
+        // Lazy lists and grids size how far ahead they prepare items from the item size.
+        // Must be set before the first composition.
+        ComposeFoundationFlags.isUsingDynamicDefaultCacheWindowInLists = true
+        ComposeFoundationFlags.isUsingDynamicDefaultCacheWindowInGrids = true
         get<SessionCleaner>().start()
         get<NotificationWorkerManager>().restoreMissingNotifications()
     }

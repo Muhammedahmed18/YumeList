@@ -16,9 +16,13 @@ val versionProps = Properties().also {
 }
 
 android {
-    // 37 = Android 17 SDK, required by Compose 1.12 / material3 1.5. This only changes which
+    // 37.2 = Android 17 minor SDK, required by core 1.20 / Compose 1.13. This only changes which
     // APIs we compile against; app behaviour on devices is controlled by targetSdk (still 36).
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     base {
         archivesName = "yumelist-v${versionProps.getProperty("name")}"
@@ -96,11 +100,11 @@ android {
 
 dependencies {
 
-    // Phase 7B: every version below is the latest stable as of 24 Oct 2026 (material3 stays on
-    // the 1.5 line, now 1.5.0 stable released 18 Nov 2026: Expressive is only public there)
+    // Every version below is the latest stable as of 23 Dec 2026 (material3 stays on
+    // the 1.5 line: Expressive is only public there)
 
     //AndroidX
-    implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.appcompat:appcompat:1.8.0")
 
     implementation("androidx.browser:browser:1.10.0")
@@ -109,21 +113,20 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.2.0")
 
     //Compose
-    // BOM 2026.09.00 (Compose 1.12.1). material3 is pinned to 1.5.0 stable below. A newer BOM
-    // (2026.11.01, Compose 1.13) exists but needs compileSdk 37.1, so it is not adopted yet.
-    implementation(platform("androidx.compose:compose-bom:2026.09.00"))
+    // BOM 2026.12.00 (Compose 1.13.1). material3 is pinned to 1.5.0 stable below.
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     // material-icons-extended removed (Phase 7): the ~110 icons the app uses live in ui/icons
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     // Material 3 Expressive (MaterialExpressiveTheme, MotionScheme, ButtonGroup, LoadingIndicator,
-    // flexible top app bars, floating toolbars...) is only public from 1.5.0. The BOM maps
-    // material3 to 1.4.x, so pin it explicitly. Other material3 artifacts align to this version.
+    // flexible top app bars, floating toolbars...) is only public from 1.5.0. It is pinned
+    // explicitly so a BOM change cannot move it. Other material3 artifacts align to this version.
     implementation("androidx.compose.material3:material3:1.5.0")
     implementation("androidx.compose.material3:material3-window-size-class:1.5.0")
 
-    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.activity:activity-compose:1.13.1")
     implementation("androidx.navigation3:navigation3-runtime:1.2.2")
     implementation("androidx.navigation3:navigation3-ui:1.2.2")
 
@@ -144,7 +147,7 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
 
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
     //Networking: Retrofit 3 + OkHttp 5 (replaced Ktor in Phase 6)
     // The OkHttp BOM keeps okhttp, logging-interceptor and the copy Coil uses on one version.
@@ -162,7 +165,7 @@ dependencies {
     implementation("org.apache.commons:commons-text:1.15.0")
 
     //Image
-    val coilVersion = "3.6.3"
+    val coilVersion = "3.7.0"
     implementation("io.coil-kt.coil3:coil-compose:$coilVersion")
     implementation("io.coil-kt.coil3:coil-network-okhttp:$coilVersion")
 
