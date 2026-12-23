@@ -79,7 +79,7 @@ fun MediaRankingListView(
     navActionManager: NavActionManager,
 ) {
     val viewModel: MediaRankingViewModel =
-        koinViewModel(key = rankingType.name) { parametersOf(rankingType) }
+        koinViewModel(key = rankingType.name) { parametersOf(mediaType, rankingType) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     MediaRankingListViewContent(

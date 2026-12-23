@@ -58,7 +58,9 @@ import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.utils.ContextExtensions.openLink
 import kotlinx.coroutines.launch
+import com.axiel7.moelist.data.model.media.MediaType
 import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
 import androidx.compose.foundation.layout.BoxWithConstraints
 import com.axiel7.moelist.ui.theme.ReadingMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -69,12 +71,14 @@ import com.axiel7.moelist.ui.icons.outlined.CloudOff
 
 @Composable
 fun MediaDetailsView(
+    mediaType: MediaType,
+    mediaId: Int,
     isLoggedIn: Boolean,
     navActionManager: NavActionManager,
     initialPosterUrl: String? = null,
     initialPosterKey: String? = null,
 ) {
-    val viewModel: MediaDetailsViewModel = koinViewModel()
+    val viewModel: MediaDetailsViewModel = koinViewModel { parametersOf(mediaType, mediaId) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     MediaDetailsContent(

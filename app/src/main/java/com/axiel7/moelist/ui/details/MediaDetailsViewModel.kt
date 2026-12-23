@@ -1,8 +1,6 @@
 package com.axiel7.moelist.ui.details
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.navigation.toRoute
 import com.axiel7.moelist.data.model.anime.AnimeDetails
 import com.axiel7.moelist.data.model.anime.MyAnimeListStatus
 import com.axiel7.moelist.data.model.manga.MangaDetails
@@ -14,7 +12,6 @@ import com.axiel7.moelist.data.model.media.WeekDay
 import com.axiel7.moelist.data.repository.AnimeRepository
 import com.axiel7.moelist.data.repository.DefaultPreferencesRepository
 import com.axiel7.moelist.data.repository.MangaRepository
-import com.axiel7.moelist.ui.base.navigation.Route
 import com.axiel7.moelist.ui.base.viewmodel.BaseViewModel
 import com.axiel7.moelist.utils.ApiErrorMapper
 import com.axiel7.moelist.utils.toUiMessage
@@ -28,22 +25,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
-import kotlin.reflect.typeOf
 
 @Suppress("UNCHECKED_CAST")
 class MediaDetailsViewModel(
-    savedStateHandle: SavedStateHandle,
+    private val mediaType: MediaType,
+    private val mediaId: Int,
     private val animeRepository: AnimeRepository,
     private val mangaRepository: MangaRepository,
     private val notificationWorkerManager: NotificationWorkerManager,
     private val defaultPreferencesRepository: DefaultPreferencesRepository,
 ) : BaseViewModel<MediaDetailsUiState>(), MediaDetailsEvent {
-
-    private val args = savedStateHandle.toRoute<Route.MediaDetails>(
-        typeMap = mapOf(typeOf<MediaType>() to MediaType.navType)
-    )
-    private val mediaType = args.mediaType
-    private val mediaId = args.mediaId
 
     override val mutableUiState = MutableStateFlow(MediaDetailsUiState(mediaType = mediaType))
 

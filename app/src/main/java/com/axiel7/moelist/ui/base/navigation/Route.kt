@@ -10,10 +10,10 @@ sealed interface Route {
         data object Home : Tab
 
         @Serializable
-        data class Anime(val mediaType: MediaType) : Tab
+        data object Anime : Tab
 
         @Serializable
-        data class Manga(val mediaType: MediaType) : Tab
+        data object Manga : Tab
     }
 
     @Serializable

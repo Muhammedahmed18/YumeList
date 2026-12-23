@@ -26,7 +26,16 @@ val viewModelModule = module {
     viewModelOf(::ContentSettingsViewModel)
     viewModelOf(::NavigationSettingsViewModel)
     viewModelOf(::CalendarViewModel)
-    viewModelOf(::MediaDetailsViewModel)
+    viewModel { params ->
+        MediaDetailsViewModel(
+            mediaType = params.get(),
+            mediaId = params.get(),
+            animeRepository = get(),
+            mangaRepository = get(),
+            notificationWorkerManager = get(),
+            defaultPreferencesRepository = get()
+        )
+    }
     viewModel { params ->
         EditMediaViewModel(
             mediaType = params.get(),
@@ -47,7 +56,7 @@ val viewModelModule = module {
     viewModel { params ->
         MediaRankingViewModel(
             rankingType = params.get(),
-            savedStateHandle = get(),
+            mediaType = params.get(),
             defaultPreferencesRepository = get(),
             animeRepository = get(),
             mangaRepository = get()

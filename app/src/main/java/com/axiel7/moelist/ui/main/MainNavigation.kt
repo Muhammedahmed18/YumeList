@@ -96,30 +96,15 @@ fun MainNavigation(
     profilePicture: String? = null,
     // Opens the Account sheet (tapping the avatar on Home)
     onAccountClick: () -> Unit = {},
+    // Media id and type from a link, widget or notification that still has to be opened
+    pendingDetails: Pair<Int, String>? = null,
+    onDetailsOpened: () -> Unit = {},
 ) {
     // NavHost transition lambdas aren't @Composable, so read the theme's motion specs here.
     // These are for the crossfades; the card motion has its own timing (see NavMotion.kt).
     val screenFade = Motion.effects<Float>()
     val tabFade = Motion.fastEffects<Float>()
     val navMotion = remember { NavMotionState() }
-
-    // Reopen the last used tab on top of Home, once per launch (not after rotation / recreation).
-    // Skipped if something else already navigated (e.g. a widget opening a details screen).
-    var restoredLastTab by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        if (restoredLastTab) return@LaunchedEffect
-        restoredLastTab = true
-        val lastTab = BottomDestination.values.getOrNull(lastTabOpened)
-        val stillOnHome = navController.currentBackStackEntry?.destination
-            ?.hasRoute<Route.Tab.Home>() == true
-        if (lastTab != null && lastTab != BottomDestination.Home && stillOnHome) {
-            navController.navigate(lastTab.route) {
-                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                launchSingleTop = true
-                restoreState = true
-            }
-        }
-    }
 
     // Shared element (hero) transitions, e.g. a poster flying from a list into details.
     // Destinations that take part provide their animation scope via ProvideNavAnimatedScope.
@@ -193,9 +178,7 @@ fun MainNavigation(
                     }
                 }
 
-                composable<Route.Tab.Anime>(
-                    typeMap = mapOf(typeOf<MediaType>() to MediaType.navType),
-                ) {
+                composable<Route.Tab.Anime> {
                     ProvideNavAnimatedScope {
                         if (!isLoggedIn) {
                             // Guest: say what signing in unlocks here
@@ -217,9 +200,7 @@ fun MainNavigation(
                     }
                 }
 
-                composable<Route.Tab.Manga>(
-                    typeMap = mapOf(typeOf<MediaType>() to MediaType.navType),
-                ) {
+                composable<Route.Tab.Manga> {
                     ProvideNavAnimatedScope {
                         if (!isLoggedIn) {
                             LoginView(
@@ -345,6 +326,8 @@ fun MainNavigation(
                     ProvideNavAnimatedScope {
                         val args = it.toRoute<Route.MediaDetails>()
                         MediaDetailsView(
+                            mediaType = args.mediaType,
+                            mediaId = args.mediaId,
                             isLoggedIn = isLoggedIn,
                             navActionManager = navActionManager,
                             // The poster tapped on the previous screen (shared poster transition)
@@ -410,6 +393,33 @@ fun MainNavigation(
             }
         }
     }//:NavHost
+
+    // The two effects below must stay after NavHost, which sets the navigation graph, and in
+    // this order.
+
+    LaunchedEffect(pendingDetails) {
+        val (mediaId, mediaType) = pendingDetails ?: return@LaunchedEffect
+        navActionManager.toMediaDetails(MediaType.valueOf(mediaType), mediaId)
+        onDetailsOpened()
+    }
+
+    // Reopen the last used tab on top of Home, once per launch (not after rotation / recreation).
+    // Skipped if something else already navigated (e.g. a widget opening a details screen).
+    var restoredLastTab by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (restoredLastTab) return@LaunchedEffect
+        restoredLastTab = true
+        val lastTab = BottomDestination.values.getOrNull(lastTabOpened)
+        val stillOnHome = navController.currentBackStackEntry?.destination
+            ?.hasRoute<Route.Tab.Home>() == true
+        if (lastTab != null && lastTab != BottomDestination.Home && stillOnHome) {
+            navController.navigate(lastTab.route) {
+                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
 }
 
 /** Tab switches and the full-screen poster viewer crossfade; everything else stacks like cards. */

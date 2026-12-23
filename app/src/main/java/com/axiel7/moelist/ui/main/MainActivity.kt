@@ -51,7 +51,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.axiel7.moelist.R
-import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.ui.account.AccountSheet
 import com.axiel7.moelist.ui.base.BottomDestination.Companion.isBottomDestination
 import com.axiel7.moelist.ui.base.BottomDestination.Companion.toBottomDestinationIndex
@@ -92,13 +91,14 @@ class MainActivity : AppCompatActivity() {
 
         // A recreated activity, or one reopened from Recents, still holds the intent it started
         // with: its login callback has been dealt with
-        val isReplayedIntent = savedInstanceState != null ||
-            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        val isFromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        val isReplayedIntent = savedInstanceState != null || isFromRecents
         if (!isReplayedIntent) checkLoginIntent(intent)
 
-        val mediaIdAndType = findMediaIdAndTypeFromIntent()
-        val mediaId = mediaIdAndType?.first
-        val mediaTypeArg = mediaIdAndType?.second
+        // A details link is still read after a recreation, since it may be waiting for
+        // onboarding to finish. AppRoot remembers whether it has been opened.
+        val linkedMedia = if (isFromRecents) null
+        else findMediaIdAndTypeFromIntent(openUnsupportedLinks = !isReplayedIntent)
 
         val cached = viewModel.cachedStartupState
         if (cached != null) {
@@ -119,8 +119,7 @@ class MainActivity : AppCompatActivity() {
             if (startup != null) {
                 AppRoot(
                     startup = startup,
-                    mediaId = mediaId,
-                    mediaTypeArg = mediaTypeArg,
+                    linkedMedia = linkedMedia,
                 )
             }
         }
@@ -129,9 +128,9 @@ class MainActivity : AppCompatActivity() {
     @Composable
     private fun AppRoot(
         startup: StartupState,
-        mediaId: Int?,
-        mediaTypeArg: String?,
+        linkedMedia: Pair<Int, String>?,
     ) {
+        var linkOpened by rememberSaveable { mutableStateOf(false) }
         val theme by viewModel.theme.collectAsStateWithLifecycle(initialValue = startup.theme)
         val pureBlack by viewModel.pureBlack.collectAsStateWithLifecycle(initialValue = startup.pureBlack)
         val colorPalette by viewModel.colorPalette.collectAsStateWithLifecycle(
@@ -205,6 +204,8 @@ class MainActivity : AppCompatActivity() {
                         saveLastTab = viewModel::saveLastTab,
                         pinnedNavBar = pinnedNavBar,
                         profilePicture = profilePicture,
+                        pendingDetails = linkedMedia.takeUnless { linkOpened },
+                        onDetailsOpened = { linkOpened = true },
                     )
                     if (sessionExpired && !isLoggedIn) {
                         SignInSheet(
@@ -228,13 +229,6 @@ class MainActivity : AppCompatActivity() {
                     )
                     onDispose {}
                 }
-            }
-        }
-
-        LaunchedEffect(mediaId) {
-            if (mediaId != null && mediaTypeArg != null) {
-                val mediaType = MediaType.valueOf(mediaTypeArg)
-                navActionManager.toMediaDetails(mediaType, mediaId)
             }
         }
     }
@@ -263,7 +257,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun findMediaIdAndTypeFromIntent(): Pair<Int, String>? {
+    private fun findMediaIdAndTypeFromIntent(openUnsupportedLinks: Boolean): Pair<Int, String>? {
         if (intent.action == "details") {
             val mediaId = intent.getIntExtra("media_id", 0)
             val mediaType = intent.getStringExtra("media_type")?.uppercase()
@@ -279,7 +273,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 } == false
                 if (!isMainDetails) {
-                    intent.dataString?.let { openLink(it) }
+                    if (openUnsupportedLinks) intent.dataString?.let { openLink(it) }
                     return null
                 }
 
@@ -304,6 +298,8 @@ fun MainView(
     saveLastTab: (Int) -> Unit,
     pinnedNavBar: Boolean,
     profilePicture: String?,
+    pendingDetails: Pair<Int, String>?,
+    onDetailsOpened: () -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     // Screens can lift snackbars above their own bottom controls (see ProvideSnackbarOffset)
@@ -399,6 +395,8 @@ fun MainView(
                     // Was missing on tablets, so Home showed the default avatar there
                     profilePicture = profilePicture,
                     onAccountClick = { showAccountSheet = true },
+                    pendingDetails = pendingDetails,
+                    onDetailsOpened = onDetailsOpened,
                 )
             }
         } else {
@@ -426,6 +424,8 @@ fun MainView(
                 onSearchActiveChange = { searchActive = it },
                 profilePicture = profilePicture,
                 onAccountClick = { showAccountSheet = true },
+                pendingDetails = pendingDetails,
+                onDetailsOpened = onDetailsOpened,
             )
         }
     }

@@ -8,7 +8,6 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import com.axiel7.moelist.R
-import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.ui.base.navigation.Route
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.automirrored.outlined.MenuBook
@@ -37,7 +36,7 @@ sealed class BottomDestination(
 
     data object AnimeList : BottomDestination(
         value = "anime",
-        route = Route.Tab.Anime(mediaType = MediaType.ANIME),
+        route = Route.Tab.Anime,
         title = R.string.title_anime_list,
         // A TV for anime and an open book for manga; outlined until selected, then filled
         icon = Icons.Outlined.Tv,
@@ -46,7 +45,7 @@ sealed class BottomDestination(
 
     data object MangaList : BottomDestination(
         value = "manga",
-        route = Route.Tab.Manga(MediaType.MANGA),
+        route = Route.Tab.Manga,
         title = R.string.title_manga_list,
         icon = Icons.AutoMirrored.Outlined.MenuBook,
         iconSelected = Icons.AutoMirrored.Rounded.MenuBook
