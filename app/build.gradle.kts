@@ -173,7 +173,7 @@ dependencies {
     implementation("io.insert-koin:koin-androidx-startup")
 
     //OSS Licenses
-    implementation("com.google.android.gms:play-services-oss-licenses:17.5.2")
+    implementation("com.google.android.gms:play-services-oss-licenses:17.5.3")
 
     //Room
     val roomVersion = "2.8.5"

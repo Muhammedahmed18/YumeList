@@ -1,5 +1,8 @@
 package com.axiel7.moelist.ui.more.settings.navigation
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Modifier
+import com.axiel7.moelist.ui.composables.revealOnEnter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -59,60 +62,70 @@ private fun NavigationSettingsViewContent(
         if (uiState.isLoading) return@SettingsScaffold
 
         // ── Start on ─────────────────────────────────────────────────────────
-        SettingsSectionHeader(stringResource(R.string.start_on))
-        StartTabPicker(
-            selected = uiState.startTab,
-            onSelect = { event?.setStartTab(it) },
-        )
+        Column(modifier = Modifier.revealOnEnter(0)) {
+            SettingsSectionHeader(stringResource(R.string.start_on))
+            StartTabPicker(
+                selected = uiState.startTab,
+                onSelect = { event?.setStartTab(it) },
+            )
+        }
 
         // ── Navigation bar ───────────────────────────────────────────────────
-        SettingsSection(title = stringResource(R.string.navigation_bar)) {
-            item {
-                SettingsSwitchItem(
-                    title = stringResource(R.string.pinned_navigation_bar),
-                    subtitle = stringResource(R.string.pinned_navigation_bar_summary),
-                    icon = Icons.Rounded.PushPin,
-                    checked = uiState.pinnedNavBar,
-                    onCheckedChange = { event?.setPinnedNavBar(it) },
-                )
+        Column(modifier = Modifier.revealOnEnter(1)) {
+            SettingsSection(title = stringResource(R.string.navigation_bar)) {
+                item {
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.pinned_navigation_bar),
+                        subtitle = stringResource(R.string.pinned_navigation_bar_summary),
+                        icon = Icons.Rounded.PushPin,
+                        checked = uiState.pinnedNavBar,
+                        onCheckedChange = { event?.setPinnedNavBar(it) },
+                    )
+                }
             }
         }
 
         // ── Lists ────────────────────────────────────────────────────────────
-        SettingsSection(title = stringResource(R.string.anime_manga_lists)) {
-            item {
-                SettingsSwitchItem(
-                    title = stringResource(R.string.random_button_on_list),
-                    subtitle = stringResource(R.string.random_button_on_list_summary),
-                    icon = Icons.Rounded.Casino,
-                    checked = uiState.randomListEntryEnabled,
-                    onCheckedChange = { event?.setRandomListEntryEnabled(it) },
-                )
+        Column(modifier = Modifier.revealOnEnter(2)) {
+            SettingsSection(title = stringResource(R.string.anime_manga_lists)) {
+                item {
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.random_button_on_list),
+                        subtitle = stringResource(R.string.random_button_on_list_summary),
+                        icon = Icons.Rounded.Casino,
+                        checked = uiState.randomListEntryEnabled,
+                        onCheckedChange = { event?.setRandomListEntryEnabled(it) },
+                    )
+                }
             }
         }
 
         // ── List status switching ────────────────────────────────────────────
-        SettingsSectionHeader(stringResource(R.string.list_switch_title))
-        ListStylePicker(
-            useListTabs = uiState.useListTabs,
-            onUseListTabsChange = { event?.setUseListTabs(it) },
-        )
+        Column(modifier = Modifier.revealOnEnter(3)) {
+            SettingsSectionHeader(stringResource(R.string.list_switch_title))
+            ListStylePicker(
+                useListTabs = uiState.useListTabs,
+                onUseListTabsChange = { event?.setUseListTabs(it) },
+            )
+        }
 
         // ── Tablet layout ────────────────────────────────────────────────────
         // Last, since most phone users never need it. Each option says what it does.
-        SettingsSection(
-            title = stringResource(R.string.tablet_layout),
-            selectableGroup = true,
-        ) {
-            TabletMode.entries.forEach { mode ->
-                item {
-                    SettingsRadioItem(
-                        title = stringResource(mode.stringRes),
-                        subtitle = stringResource(mode.summaryRes),
-                        icon = mode.icon,
-                        selected = uiState.tabletMode == mode,
-                        onClick = { event?.setTabletMode(mode) },
-                    )
+        Column(modifier = Modifier.revealOnEnter(4)) {
+            SettingsSection(
+                title = stringResource(R.string.tablet_layout),
+                selectableGroup = true,
+            ) {
+                TabletMode.entries.forEach { mode ->
+                    item {
+                        SettingsRadioItem(
+                            title = stringResource(mode.stringRes),
+                            subtitle = stringResource(mode.summaryRes),
+                            icon = mode.icon,
+                            selected = uiState.tabletMode == mode,
+                            onClick = { event?.setTabletMode(mode) },
+                        )
+                    }
                 }
             }
         }

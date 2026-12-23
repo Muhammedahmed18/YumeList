@@ -1,5 +1,8 @@
 package com.axiel7.moelist.ui.more.settings.content
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Modifier
+import com.axiel7.moelist.ui.composables.revealOnEnter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
@@ -45,50 +48,56 @@ private fun ContentSettingsViewContent(
         if (uiState.isLoading) return@SettingsScaffold
 
         // ── Filters ──────────────────────────────────────────────────────────
-        SettingsSection(title = stringResource(R.string.content_filters)) {
-            item {
-                SettingsSwitchItem(
-                    title = stringResource(R.string.show_nsfw),
-                    subtitle = stringResource(R.string.show_nsfw_summary),
-                    icon = Icons.Rounded.PriorityHigh,
-                    checked = uiState.showNsfw,
-                    onCheckedChange = { event?.setShowNsfw(it) },
-                )
-            }
-            item {
-                SettingsSwitchItem(
-                    title = stringResource(R.string.hide_scores),
-                    subtitle = stringResource(R.string.hide_scores_summary),
-                    icon = Icons.Rounded.Star,
-                    checked = uiState.hideScores,
-                    onCheckedChange = { event?.setHideScores(it) },
-                )
+        Column(modifier = Modifier.revealOnEnter(0)) {
+            SettingsSection(title = stringResource(R.string.content_filters)) {
+                item {
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.show_nsfw),
+                        subtitle = stringResource(R.string.show_nsfw_summary),
+                        icon = Icons.Rounded.PriorityHigh,
+                        checked = uiState.showNsfw,
+                        onCheckedChange = { event?.setShowNsfw(it) },
+                    )
+                }
+                item {
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.hide_scores),
+                        subtitle = stringResource(R.string.hide_scores_summary),
+                        icon = Icons.Rounded.Star,
+                        checked = uiState.hideScores,
+                        onCheckedChange = { event?.setHideScores(it) },
+                    )
+                }
             }
         }
 
         // ── Home ─────────────────────────────────────────────────────────────
-        SettingsSection(title = stringResource(R.string.title_home)) {
-            item {
-                SettingsSwitchItem(
-                    title = stringResource(R.string.show_for_you),
-                    subtitle = stringResource(R.string.show_for_you_summary),
-                    icon = Icons.Rounded.AutoAwesome,
-                    checked = uiState.showForYou,
-                    onCheckedChange = { event?.setShowForYou(it) },
-                )
+        Column(modifier = Modifier.revealOnEnter(1)) {
+            SettingsSection(title = stringResource(R.string.title_home)) {
+                item {
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.show_for_you),
+                        subtitle = stringResource(R.string.show_for_you_summary),
+                        icon = Icons.Rounded.AutoAwesome,
+                        checked = uiState.showForYou,
+                        onCheckedChange = { event?.setShowForYou(it) },
+                    )
+                }
             }
         }
 
         // ── Details page ─────────────────────────────────────────────────────
-        SettingsSection(title = stringResource(R.string.details_page)) {
-            item {
-                SettingsSwitchItem(
-                    title = stringResource(R.string.always_load_characters),
-                    subtitle = stringResource(R.string.always_load_characters_summary),
-                    icon = Icons.Rounded.Group,
-                    checked = uiState.loadCharacters,
-                    onCheckedChange = { event?.setLoadCharacters(it) },
-                )
+        Column(modifier = Modifier.revealOnEnter(2)) {
+            SettingsSection(title = stringResource(R.string.details_page)) {
+                item {
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.always_load_characters),
+                        subtitle = stringResource(R.string.always_load_characters_summary),
+                        icon = Icons.Rounded.Group,
+                        checked = uiState.loadCharacters,
+                        onCheckedChange = { event?.setLoadCharacters(it) },
+                    )
+                }
             }
         }
     }

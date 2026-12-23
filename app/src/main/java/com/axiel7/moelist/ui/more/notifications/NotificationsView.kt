@@ -1,5 +1,23 @@
 package com.axiel7.moelist.ui.more.notifications
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.axiel7.moelist.ui.composables.preferences.LocalSettingsItemPosition
+import com.axiel7.moelist.ui.icons.rounded.Notifications
+import com.axiel7.moelist.ui.theme.Spacing24
+import com.axiel7.moelist.ui.composables.revealOnEnter
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -51,6 +69,7 @@ fun NotificationsView(
  * "Delete all" is a top-bar action (only while there is something to delete) and asks first,
  * because it can't be undone.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun NotificationsViewContent(
     uiState: NotificationsUiState,
@@ -84,7 +103,16 @@ private fun NotificationsViewContent(
             }
         },
     ) {
-        if (keys.isEmpty()) {
+        // Wait for the saved reminders, so "no notifications" doesn't flash first
+        if (uiState.notifications == null) {
+            val loadingLabel = stringResource(R.string.loading)
+            LoadingIndicator(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(top = Spacing48)
+                    .semantics { contentDescription = loadingLabel },
+            )
+        } else if (keys.isEmpty()) {
             EmptyState(
                 icon = Icons.Rounded.NotificationsOff,
                 title = stringResource(R.string.empty_notifications_title),
@@ -96,38 +124,80 @@ private fun NotificationsViewContent(
                     .padding(top = Spacing48),
             )
         } else {
-            SettingsSection {
+            SettingsSection(modifier = Modifier.revealOnEnter(0)) {
                 keys.forEach { key ->
                     val animeId = SavedReminder.animeIdOf(key.name)
                     item {
-                        SettingsNavItem(
-                            title = (uiState.notifications?.get(key) as? String).orEmpty(),
-                            onClick = dropUnlessResumed {
-                                animeId?.let { id ->
-                                    navActionManager.toMediaDetails(
-                                        mediaType = MediaType.ANIME,
-                                        id = id
-                                    )
-                                }
-                            },
-                            trailingContent = {
-                                IconButton(
-                                    onClick = {
-                                        animeId?.let { event?.removeNotification(it) }
-                                    },
-                                    shapes = IconButtonDefaults.shapes(),
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.delete_outline_24),
-                                        contentDescription = stringResource(R.string.delete)
-                                    )
-                                }
-                            },
-                        )
+                        // Keyed, so a swiped-away state never carries over to the next reminder
+                        key(key.name) {
+                            ReminderItem(
+                                title = (uiState.notifications[key] as? String).orEmpty(),
+                                canDelete = animeId != null,
+                                onClick = dropUnlessResumed {
+                                    animeId?.let { id ->
+                                        navActionManager.toMediaDetails(
+                                            mediaType = MediaType.ANIME,
+                                            id = id
+                                        )
+                                    }
+                                },
+                                onDelete = { animeId?.let { event?.removeNotification(it) } },
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+/** A scheduled reminder: swipe it towards the start, or use its button, to delete it. */
+@Composable
+private fun ReminderItem(
+    title: String,
+    canDelete: Boolean,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val position = LocalSettingsItemPosition.current
+    val shape = ListItemDefaults.segmentedShapes(position.index, position.count).shape
+
+    SwipeToDismissBox(
+        state = rememberSwipeToDismissBoxState(),
+        enableDismissFromStartToEnd = false,
+        gesturesEnabled = canDelete,
+        onDismiss = { onDelete() },
+        backgroundContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(shape)
+                    .background(MaterialTheme.colorScheme.errorContainer)
+                    .padding(end = Spacing24),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                // Decorative: the row's delete button says what this does
+                Icon(
+                    painter = painterResource(R.drawable.delete_outline_24),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                )
+            }
+        },
+    ) {
+        SettingsNavItem(
+            title = title,
+            icon = Icons.Rounded.Notifications,
+            onClick = onClick,
+            trailingContent = {
+                IconButton(onClick = onDelete, shapes = IconButtonDefaults.shapes()) {
+                    Icon(
+                        painter = painterResource(R.drawable.delete_outline_24),
+                        contentDescription = stringResource(R.string.delete)
+                    )
+                }
+            },
+        )
     }
 }
 

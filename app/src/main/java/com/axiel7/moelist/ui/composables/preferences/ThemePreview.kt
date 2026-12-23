@@ -19,14 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.ui.base.ThemeStyle
-import com.axiel7.moelist.ui.icons.Icons
-import com.axiel7.moelist.ui.icons.rounded.Brightness4
-import com.axiel7.moelist.ui.icons.rounded.DarkMode
-import com.axiel7.moelist.ui.icons.rounded.LightMode
 import com.axiel7.moelist.ui.theme.BorderThin
 import com.axiel7.moelist.ui.theme.ShapeMedium
 import com.axiel7.moelist.ui.theme.Spacing4
@@ -35,14 +30,6 @@ import com.axiel7.moelist.ui.theme.Spacing4
  * Theme-mode preview shared by the Appearance settings and the onboarding theme step,
  * so both pickers look the same.
  */
-
-/** Icon for each theme mode. */
-val ThemeStyle.icon: ImageVector
-    get() = when (this) {
-        ThemeStyle.FOLLOW_SYSTEM -> Icons.Rounded.Brightness4
-        ThemeStyle.LIGHT -> Icons.Rounded.LightMode
-        ThemeStyle.DARK -> Icons.Rounded.DarkMode
-    }
 
 // Fixed sample colours for the mini screens, so each card shows what that mode looks like
 // whatever theme is active right now

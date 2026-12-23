@@ -1,11 +1,15 @@
 package com.axiel7.moelist.ui.onboarding
 
+import com.axiel7.moelist.ui.composables.revealOnEnter
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
 import android.os.Build
 import androidx.compose.foundation.layout.WindowInsets
 import com.axiel7.moelist.ui.composables.GroupLabel
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -51,7 +55,6 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
@@ -108,17 +111,13 @@ import com.axiel7.moelist.ui.theme.Spacing20
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
-import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.utils.ContextExtensions.openCustomTab
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import com.axiel7.moelist.utils.UNKNOWN_CHAR
-import com.axiel7.moelist.ui.theme.connectedRowShape
 import com.axiel7.moelist.ui.theme.IconSizeDefault
-import com.axiel7.moelist.ui.theme.ConnectedGap
 import com.axiel7.moelist.ui.composables.defaultPlaceholder
 import com.axiel7.moelist.ui.composables.LargeActionButton
 import androidx.compose.ui.semantics.semantics
@@ -126,9 +125,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.foundation.shape.CornerSize
 import java.text.NumberFormat
 import com.axiel7.moelist.ui.theme.ShapeCardLarge
 import com.axiel7.moelist.ui.theme.ShapeLargeIncreased
@@ -331,53 +328,44 @@ private fun OnboardingLoading() {
 
 // ── Shared bits ───────────────────────────────────────────────────────────────
 
-/**
- * Fades and lifts the element in with an expressive spring, [index] steps after the screen
- * appears. Done in the draw phase, so the layout never shifts while things appear.
- */
-@Composable
-private fun Modifier.revealOnEnter(index: Int): Modifier {
-    // Previews don't run the animation: show everything there
-    val isPreview = LocalInspectionMode.current
-    val progress = remember { Animatable(if (isPreview) 1f else 0f) }
-    val spec = Motion.spatial<Float>()
-    LaunchedEffect(Unit) {
-        delay(120L + index * 90L)
-        progress.animateTo(1f, spec)
-    }
-    return graphicsLayer {
-        alpha = progress.value.coerceIn(0f, 1f)
-        translationY = (1f - progress.value) * 24.dp.toPx()
-    }
-}
-
 /** Centred, width-capped column for tablets and landscape. */
 @Composable
 internal fun CenteredColumn(
     modifier: Modifier = Modifier,
+    minHeight: Dp = 0.dp,
+    verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier
                 .widthIn(max = 560.dp)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .heightIn(min = minHeight),
+            verticalArrangement = verticalArrangement,
             content = content,
         )
     }
 }
 
-/** "Step 1 of 3", above the main button. */
+/** How far along onboarding is, above the main button. TalkBack reads "Step 1 of 3". */
 @Composable
 internal fun StepIndicator(step: Int, stepCount: Int) {
-    Text(
-        text = stringResource(R.string.onboarding_step, step, stepCount),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
+    val label = stringResource(R.string.onboarding_step, step, stepCount)
+    val target = step.toFloat() / stepCount
+    // Starts where the previous step ended, so the bar visibly advances
+    val progress = remember {
+        Animatable((step - 1).toFloat() / stepCount)
+    }
+    val spec = Motion.slowEffects<Float>()
+    LaunchedEffect(target) { progress.animateTo(target, spec) }
+
+    LinearWavyProgressIndicator(
+        progress = { progress.value },
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = Spacing8),
+            .padding(bottom = Spacing12)
+            .clearAndSetSemantics { contentDescription = label },
     )
 }
 
@@ -651,13 +639,10 @@ private fun CollageCard(
 
 // ── Step 2: Your stats ────────────────────────────────────────────────────────
 
-/** Width from which the four stat tiles fit in a single row. */
-private val StatsSingleRowWidth = 300.dp
-private const val STATS_SINGLE_ROW_MAX_FONT_SCALE = 1.15f
-/** Above this font scale the account tiles get a full row each. */
+/** Above this font scale the account and stat tiles get a full row each. */
 private const val ACCOUNT_TWO_COLUMNS_MAX_FONT_SCALE = 1.3f
-private val StatsHeaderMinHeight = 180.dp
-private val AvatarSize = 72.dp
+private val StatsHeaderMinHeight = 240.dp
+private val AvatarSize = 112.dp
 private val AvatarRing = 3.dp
 /** Screens shorter than this get a smaller login headline. */
 private val LoginShortHeight = 700.dp
@@ -905,10 +890,10 @@ private fun ImportCard(
     val columns =
         if (LocalDensity.current.fontScale <= ACCOUNT_TWO_COLUMNS_MAX_FONT_SCALE) 2 else 1
 
-    Surface(
+    Card(
         modifier = modifier.fillMaxWidth(),
         shape = ShapeCardLarge,
-        color = colors.surfaceContainer,
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer),
     ) {
         Column(modifier = Modifier.padding(Spacing12)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -961,44 +946,26 @@ private fun ImportCard(
 }
 
 /**
- * One connected segment per row, coloured by that row's real status, so a failed part never reads
- * as progress. Decorative for TalkBack: the count and the rows say the same in words.
+ * How many of the four parts have loaded. Decorative for TalkBack: the title and the tiles say
+ * the same in words.
  */
 @Composable
 private fun ImportProgressBar(rows: List<ImportRow>) {
     val colors = MaterialTheme.colorScheme
-    Row(
+    val done = rows.count { it.status == ImportRowStatus.DONE }
+    val progress by animateFloatAsState(
+        targetValue = done.toFloat() / rows.size,
+        animationSpec = Motion.slowEffects(),
+        label = "importProgress",
+    )
+    LinearWavyProgressIndicator(
+        progress = { progress },
+        color = if (rows.any { it.status == ImportRowStatus.FAILED }) colors.error
+        else colors.primary,
         modifier = Modifier
             .fillMaxWidth()
             .clearAndSetSemantics {},
-        horizontalArrangement = Arrangement.spacedBy(ConnectedGap),
-    ) {
-        rows.forEachIndexed { index, row ->
-            val color by animateColorAsState(
-                targetValue = when (row.status) {
-                    ImportRowStatus.DONE -> colors.primary
-                    ImportRowStatus.FAILED -> colors.error
-                    ImportRowStatus.LOADING -> colors.primaryContainer
-                    ImportRowStatus.WAITING -> colors.surfaceContainerHighest
-                },
-                animationSpec = Motion.effects(),
-                label = "importSegment",
-            )
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(Spacing8)
-                    .clip(
-                        connectedRowShape(
-                            isFirst = index == 0,
-                            isLast = index == rows.lastIndex,
-                            outer = CornerSize(50),
-                        )
-                    )
-                    .background(color),
-            )
-        }
-    }
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -1018,15 +985,17 @@ private fun ImportTile(
     }
     val description = "${item.label}, $spoken"
 
-    Surface(
+    Card(
         // Read as one item by TalkBack: "Anime list, 784 entries"
         modifier = modifier.clearAndSetSemantics { contentDescription = description },
         shape = ShapeLargeIncreased,
-        color = if (failed) colors.errorContainer else colors.surfaceContainerHighest,
-        contentColor = if (failed) colors.onErrorContainer else colors.onSurface,
+        colors = CardDefaults.cardColors(
+            containerColor = if (failed) colors.errorContainer else colors.surfaceContainerHighest,
+            contentColor = if (failed) colors.onErrorContainer else colors.onSurface,
+        ),
     ) {
         Row(
-            modifier = Modifier.padding(Spacing8),
+            modifier = Modifier.padding(Spacing12),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(modifier = Modifier.size(IconSizeDefault), contentAlignment = Alignment.Center) {
@@ -1055,7 +1024,7 @@ private fun ImportTile(
 }
 
 /**
- * Days watched, episodes, mean score and completed, in one row, or two by two when it's narrow.
+ * Days watched, episodes, mean score and completed, two by two (one per row with very large fonts).
  * The space is there from the start, so nothing jumps when the numbers arrive.
  */
 @Composable
@@ -1080,27 +1049,25 @@ private fun StatsGrid(
 
     Column(modifier = modifier.fillMaxWidth()) {
         GroupLabel(text = stringResource(R.string.onboarding_anime_stats))
-        BoxWithConstraints {
-            val singleRow = maxWidth >= StatsSingleRowWidth &&
-                    LocalDensity.current.fontScale <= STATS_SINGLE_ROW_MAX_FONT_SCALE
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing8)) {
-                tiles.chunked(if (singleRow) tiles.size else 2).forEach { rowTiles ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(IntrinsicSize.Max),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing4),
-                    ) {
-                        rowTiles.forEach { (label, value) ->
-                            StatTile(
-                                value = value,
-                                label = label,
-                                isLoading = isLoading,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight(),
-                            )
-                        }
+        val columns =
+            if (LocalDensity.current.fontScale <= ACCOUNT_TWO_COLUMNS_MAX_FONT_SCALE) 2 else 1
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing8)) {
+            tiles.chunked(columns).forEach { rowTiles ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing8),
+                ) {
+                    rowTiles.forEach { (label, value) ->
+                        StatTile(
+                            value = value,
+                            label = label,
+                            isLoading = isLoading,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                        )
                     }
                 }
             }
@@ -1117,26 +1084,30 @@ private fun StatTile(
 ) {
     val shown = value ?: UNKNOWN_CHAR
     val spoken = if (isLoading) stringResource(R.string.loading) else shown
-    Surface(
+    Card(
         modifier = modifier.clearAndSetSemantics { contentDescription = "$label, $spoken" },
         shape = ShapeLargeIncreased,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = Spacing4, vertical = Spacing8),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing8, vertical = Spacing16),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             Text(
                 text = shown,
-                style = MaterialTheme.typography.titleMediumEmphasized,
+                style = MaterialTheme.typography.headlineMediumEmphasized,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
                 modifier = Modifier.defaultPlaceholder(visible = isLoading),
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 2,

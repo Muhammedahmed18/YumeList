@@ -1,12 +1,14 @@
 package com.axiel7.moelist.ui.more.settings
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Badge
+import com.axiel7.moelist.ui.composables.revealOnEnter
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,7 +56,7 @@ private fun SettingsViewContent(
         title = stringResource(R.string.settings),
         onBack = navActionManager::goBack,
     ) {
-        SettingsSection {
+        SettingsSection(modifier = Modifier.revealOnEnter(0)) {
             item {
                 SettingsNavItem(
                     title = stringResource(R.string.appearance),
@@ -89,7 +91,9 @@ private fun SettingsViewContent(
             }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            AppIntegrationSection()
+            Column(modifier = Modifier.revealOnEnter(1)) {
+                AppIntegrationSection()
+            }
         }
         Spacer(Modifier.height(Spacing8))
     }
@@ -127,9 +131,8 @@ private fun AppIntegrationSection() {
                 icon = Icons.Rounded.OpenInBrowser,
                 onClick = { context.openByDefaultSettings() },
                 trailingContent = {
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = if (isActive) MaterialTheme.colorScheme.primaryContainer
+                    Badge(
+                        containerColor = if (isActive) MaterialTheme.colorScheme.primaryContainer
                         else MaterialTheme.colorScheme.errorContainer,
                         contentColor = if (isActive) MaterialTheme.colorScheme.onPrimaryContainer
                         else MaterialTheme.colorScheme.onErrorContainer,
@@ -139,7 +142,7 @@ private fun AppIntegrationSection() {
                                 if (isActive) R.string.app_integration_active
                                 else R.string.app_integration_not_set_up
                             ),
-                            modifier = Modifier.padding(horizontal = Spacing8, vertical = Spacing4),
+                            modifier = Modifier.padding(horizontal = Spacing4),
                             style = MaterialTheme.typography.labelSmallEmphasized,
                         )
                     }
