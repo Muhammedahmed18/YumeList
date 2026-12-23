@@ -25,7 +25,7 @@ import com.axiel7.moelist.ui.theme.ShapePoster
 /**
  * Shared element ("hero") transitions between screens.
  *
- * [MainNavigation] wraps the NavHost in a `SharedTransitionLayout` and provides
+ * [MainNavigation] wraps the NavDisplay in a `SharedTransitionLayout` and provides
  * [LocalSharedTransitionScope]; each destination that takes part provides its
  * [LocalNavAnimatedVisibilityScope] via [ProvideNavAnimatedScope]. Anything outside that
  * setup (previews, dialogs, the widget) simply gets no transition.

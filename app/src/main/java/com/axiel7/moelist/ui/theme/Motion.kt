@@ -17,7 +17,7 @@ import androidx.compose.runtime.Composable
  * `default` for most component changes, `slow` for large/full-screen changes.
  *
  * These read the theme, so call them from a @Composable. For non-composable lambdas
- * (NavHost transitions, AnimatedContent transitionSpec) read the spec into a val first.
+ * (NavDisplay transitions, AnimatedContent transitionSpec) read the spec into a val first.
  */
 object Motion {
 

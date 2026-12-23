@@ -9,13 +9,12 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
-import androidx.navigation.NavDestination
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.axiel7.moelist.ui.composables.LocalNavMotion
 import com.axiel7.moelist.ui.composables.NavMotionKind
 import com.axiel7.moelist.ui.composables.NavMotionState
@@ -32,6 +31,7 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -39,17 +39,18 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavBackStackEntry
-import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.toRoute
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.scene.Scene
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import androidx.navigation3.ui.NavDisplay
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.ui.base.BottomDestination
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
+import com.axiel7.moelist.ui.base.navigation.NavigationState
+import com.axiel7.moelist.ui.base.navigation.Navigator
 import com.axiel7.moelist.ui.base.navigation.Route
 import com.axiel7.moelist.ui.calendar.CalendarView
 import com.axiel7.moelist.ui.composables.DefaultScaffoldWithTopAppBar
@@ -75,12 +76,12 @@ import com.axiel7.moelist.ui.recommendations.RecommendationsView
 import com.axiel7.moelist.ui.season.SeasonChartView
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.userlist.UserMediaListWithTabsView
-import kotlin.reflect.typeOf
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun MainNavigation(
-    navController: NavHostController,
+    navigationState: NavigationState,
+    navigator: Navigator,
     navActionManager: NavActionManager,
     lastTabOpened: Int,
     isLoggedIn: Boolean,
@@ -100,11 +101,21 @@ fun MainNavigation(
     pendingDetails: Pair<Int, String>? = null,
     onDetailsOpened: () -> Unit = {},
 ) {
-    // NavHost transition lambdas aren't @Composable, so read the theme's motion specs here.
+    // NavDisplay transition lambdas aren't @Composable, so read the theme's motion specs here.
     // These are for the crossfades; the card motion has its own timing (see NavMotion.kt).
     val screenFade = Motion.effects<Float>()
     val tabFade = Motion.fastEffects<Float>()
     val navMotion = remember { NavMotionState() }
+
+    // NavDisplay keeps each entry's content lambda until the back stack changes, so anything
+    // the screens read has to come through state
+    val loggedIn by rememberUpdatedState(isLoggedIn)
+    val compact by rememberUpdatedState(isCompactScreen)
+    val listTabs by rememberUpdatedState(useListTabs)
+    val screenPadding by rememberUpdatedState(padding)
+    val pinnedBar by rememberUpdatedState(barOnAllScreens)
+    val isSearchActive by rememberUpdatedState(searchActive)
+    val avatar by rememberUpdatedState(profilePicture)
 
     // Shared element (hero) transitions, e.g. a poster flying from a list into details.
     // Destinations that take part provide their animation scope via ProvideNavAnimatedScope.
@@ -113,74 +124,25 @@ fun MainNavigation(
             LocalSharedTransitionScope provides this,
             LocalNavMotion provides navMotion,
         ) {
-            NavHost(
-                navController = navController,
-                // Home is always the base of the stack, so back always ends on Home and only Home
-                // closes the app. The last used tab is opened on top of it (see below).
-                startDestination = BottomDestination.Home.route,
-                // A page sliding out must not draw over the navigation rail
-                modifier = modifier.clipToBounds(),
-                // Stacked cards for every screen (see NavMotion.kt). Switching tabs and the
-                // full-screen poster viewer crossfade instead, in both directions; on back the
-                // screen underneath stays opaque.
-                enterTransition = {
-                    if (isFadeTransition()) {
-                        navMotion.kind = NavMotionKind.Fade
-                        fadeIn(animationSpec = tabFade)
-                    } else {
-                        navMotion.kind = NavMotionKind.Push
-                        cardPushEnter()
-                    }
-                },
-                exitTransition = {
-                    if (isFadeTransition()) ExitTransition.KeepUntilTransitionsFinished
-                    else cardPushExit()
-                },
-                popEnterTransition = {
-                    if (isFadeTransition()) {
-                        navMotion.kind = NavMotionKind.Fade
-                        EnterTransition.None
-                    } else {
-                        navMotion.kind = NavMotionKind.Pop
-                        cardPopEnter()
-                    }
-                },
-                popExitTransition = {
-                    if (isFadeTransition()) fadeOut(animationSpec = screenFade)
-                    else cardPopExit()
-                },
-                predictivePopEnterTransition = {
-                    if (isFadeTransition()) {
-                        navMotion.kind = NavMotionKind.Fade
-                        EnterTransition.None
-                    } else {
-                        navMotion.kind = NavMotionKind.Pop
-                        cardGesturePopEnter()
-                    }
-                },
-                predictivePopExitTransition = { swipeEdge ->
-                    if (isFadeTransition()) fadeOut(animationSpec = screenFade)
-                    else cardGesturePopExit(swipeEdge)
-                },
-            ) {
-                composable<Route.Tab.Home> {
-                    ProvideNavAnimatedScope {
+            val entries = entryProvider<NavKey> {
+                entry<Route.Tab.Home>(metadata = TabMetadata) {
+                    NavScreen {
                         HomeView(
-                            isLoggedIn = isLoggedIn,
-                            isCompactScreen = isCompactScreen,
+                            isLoggedIn = loggedIn,
+                            isCompactScreen = compact,
                             navActionManager = navActionManager,
-                            padding = padding,
-                            searchActive = searchActive,
+                            padding = screenPadding,
+                            searchActive = isSearchActive,
                             onSearchActiveChange = onSearchActiveChange,
-                            profilePicture = profilePicture,
+                            profilePicture = avatar,
                             onAccountClick = onAccountClick,
                         )
                     }
                 }
 
-                composable<Route.Tab.Anime> {
-                    ProvideNavAnimatedScope {
-                        if (!isLoggedIn) {
+                entry<Route.Tab.Anime>(metadata = TabMetadata) {
+                    NavScreen {
+                        if (!loggedIn) {
                             // Guest: say what signing in unlocks here
                             LoginView(
                                 title = stringResource(R.string.guest_anime_title),
@@ -190,19 +152,19 @@ fun MainNavigation(
                         } else {
                             UserMediaListWithTabsView(
                                 mediaType = MediaType.ANIME,
-                                isCompactScreen = isCompactScreen,
+                                isCompactScreen = compact,
                                 navActionManager = navActionManager,
-                                padding = padding.forListTab(isCompactScreen, barOnAllScreens),
-                                useListTabs = useListTabs,
+                                padding = screenPadding.forListTab(compact, pinnedBar),
+                                useListTabs = listTabs,
                                 onSortClickTrigger = onSortClickTrigger
                             )
                         }
                     }
                 }
 
-                composable<Route.Tab.Manga> {
-                    ProvideNavAnimatedScope {
-                        if (!isLoggedIn) {
+                entry<Route.Tab.Manga>(metadata = TabMetadata) {
+                    NavScreen {
+                        if (!loggedIn) {
                             LoginView(
                                 title = stringResource(R.string.guest_manga_title),
                                 subtitle = stringResource(R.string.guest_manga_desc),
@@ -211,124 +173,118 @@ fun MainNavigation(
                         } else {
                             UserMediaListWithTabsView(
                                 mediaType = MediaType.MANGA,
-                                isCompactScreen = isCompactScreen,
+                                isCompactScreen = compact,
                                 navActionManager = navActionManager,
-                                padding = padding.forListTab(isCompactScreen, barOnAllScreens),
-                                useListTabs = useListTabs,
+                                padding = screenPadding.forListTab(compact, pinnedBar),
+                                useListTabs = listTabs,
                                 onSortClickTrigger = onSortClickTrigger
                             )
                         }
                     }
                 }
 
-                composable<Route.MediaRanking>(
-                    typeMap = mapOf(typeOf<MediaType>() to MediaType.navType)
-                ) {
-                    ProvideNavAnimatedScope {
-                        val args = it.toRoute<Route.MediaRanking>()
+                entry<Route.MediaRanking> {
+                    NavScreen {
+                        val args = it
 
                         MediaRankingView(
                             mediaType = args.mediaType,
-                            isCompactScreen = isCompactScreen,
+                            isCompactScreen = compact,
                             navActionManager = navActionManager,
                         )
                     }
                 }
 
-                composable<Route.Recommendations>(
-                    typeMap = mapOf(typeOf<MediaType>() to MediaType.navType)
-                ) {
-                    ProvideNavAnimatedScope {
-                        val args = it.toRoute<Route.Recommendations>()
+                entry<Route.Recommendations> {
+                    NavScreen {
+                        val args = it
                         RecommendationsView(
                             mediaType = args.mediaType,
-                            isLoggedIn = isLoggedIn,
+                            isLoggedIn = loggedIn,
                             navActionManager = navActionManager,
                         )
                     }
                 }
 
-                composable<Route.Calendar> {
-                    ProvideNavAnimatedScope {
+                entry<Route.Calendar> {
+                    NavScreen {
                         CalendarView(
                             navActionManager = navActionManager
                         )
                     }
                 }
 
-                composable<Route.SeasonChart> {
-                    ProvideNavAnimatedScope {
+                entry<Route.SeasonChart> {
+                    NavScreen {
                         SeasonChartView(
                             navActionManager = navActionManager
                         )
                     }
                 }
 
-                composable<Route.Settings> {
-                    ProvideNavAnimatedScope {
+                entry<Route.Settings> {
+                    NavScreen {
                         SettingsView(
                             navActionManager = navActionManager
                         )
                     }
                 }
 
-                composable<Route.Appearance> {
-                    ProvideNavAnimatedScope {
+                entry<Route.Appearance> {
+                    NavScreen {
                         AppearanceView(
                             navActionManager = navActionManager
                         )
                     }
                 }
 
-                composable<Route.NavigationSettings> {
-                    ProvideNavAnimatedScope {
+                entry<Route.NavigationSettings> {
+                    NavScreen {
                         NavigationSettingsView(
                             navActionManager = navActionManager
                         )
                     }
                 }
 
-                composable<Route.ContentSettings> {
-                    ProvideNavAnimatedScope {
+                entry<Route.ContentSettings> {
+                    NavScreen {
                         ContentSettingsView(
                             navActionManager = navActionManager
                         )
                     }
                 }
 
-                composable<Route.Notifications> {
-                    ProvideNavAnimatedScope {
+                entry<Route.Notifications> {
+                    NavScreen {
                         NotificationsView(
                             navActionManager = navActionManager
                         )
                     }
                 }
 
-                composable<Route.About> {
-                    ProvideNavAnimatedScope {
+                entry<Route.About> {
+                    NavScreen {
                         AboutView(
                             navActionManager = navActionManager,
                         )
                     }
                 }
 
-                composable<Route.Credits> {
-                    ProvideNavAnimatedScope {
+                entry<Route.Credits> {
+                    NavScreen {
                         CreditsView(
                             navActionManager = navActionManager
                         )
                     }
                 }
 
-                composable<Route.MediaDetails>(
-                    typeMap = mapOf(typeOf<MediaType>() to MediaType.navType)
-                ) {
-                    ProvideNavAnimatedScope {
-                        val args = it.toRoute<Route.MediaDetails>()
+                entry<Route.MediaDetails> {
+                    NavScreen {
+                        val args = it
                         MediaDetailsView(
                             mediaType = args.mediaType,
                             mediaId = args.mediaId,
-                            isLoggedIn = isLoggedIn,
+                            isLoggedIn = loggedIn,
                             navActionManager = navActionManager,
                             // The poster tapped on the previous screen (shared poster transition)
                             initialPosterUrl = args.posterUrl,
@@ -337,32 +293,27 @@ fun MainNavigation(
                     }
                 }
 
-                composable<Route.UserList>(
-                    typeMap = mapOf(
-                        typeOf<MediaType>() to MediaType.navType,
-                        typeOf<ListStatus?>() to ListStatus.navType
-                    )
-                ) {
-                    ProvideNavAnimatedScope {
-                        val args = it.toRoute<Route.UserList>()
+                entry<Route.UserList> {
+                    NavScreen {
+                        val args = it
                         UserMediaListWithTabsView(
                             mediaType = args.mediaType,
-                            isCompactScreen = isCompactScreen,
+                            isCompactScreen = compact,
                             navActionManager = navActionManager,
-                            // With a pinned bar the NavHost is already padded above it
-                            padding = padding.withBottom(
-                                if (barOnAllScreens) 0.dp
+                            // With a pinned bar the NavDisplay is already padded above it
+                            padding = screenPadding.withBottom(
+                                if (pinnedBar) 0.dp
                                 else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                             ),
-                            useListTabs = useListTabs,
+                            useListTabs = listTabs,
                             onSortClickTrigger = onSortClickTrigger,
                             initialStatus = args.status,
                         )
                     }
                 }
 
-                composable<Route.FullPoster> {
-                    val args = it.toRoute<Route.FullPoster>()
+                entry<Route.FullPoster>(metadata = FullPosterMetadata) {
+                    val args = it
 
                     FullPosterView(
                         pictures = args.pictures,
@@ -370,12 +321,12 @@ fun MainNavigation(
                     )
                 }
 
-                composable<Route.Profile> {
-                    ProvideNavAnimatedScope {
-                        if (!isLoggedIn) {
+                entry<Route.Profile> {
+                    NavScreen {
+                        if (!loggedIn) {
                             DefaultScaffoldWithTopAppBar(
                                 title = stringResource(R.string.title_profile),
-                                navigateBack = { navController.popBackStack() }
+                                navigateBack = navActionManager::goBack
                             ) { padding ->
                                 LoginView(
                                     modifier = Modifier.padding(padding),
@@ -391,11 +342,48 @@ fun MainNavigation(
                     }
                 }
             }
-        }
-    }//:NavHost
 
-    // The two effects below must stay after NavHost, which sets the navigation graph, and in
-    // this order.
+            NavDisplay(
+                entries = navigationState.toEntries(entries),
+                onBack = navigator::goBack,
+                // A page sliding out must not draw over the navigation rail
+                modifier = modifier.clipToBounds(),
+                // Stacked cards for every screen (see NavMotion.kt). Switching tabs and the
+                // full-screen poster viewer crossfade instead, in both directions; on back the
+                // screen underneath stays opaque.
+                transitionSpec = {
+                    if (isFadeTransition()) {
+                        navMotion.kind = NavMotionKind.Fade
+                        fadeIn(animationSpec = tabFade) togetherWith
+                                ExitTransition.KeepUntilTransitionsFinished
+                    } else {
+                        navMotion.kind = NavMotionKind.Push
+                        cardPushEnter() togetherWith cardPushExit()
+                    }
+                },
+                popTransitionSpec = {
+                    if (isFadeTransition()) {
+                        navMotion.kind = NavMotionKind.Fade
+                        EnterTransition.None togetherWith fadeOut(animationSpec = screenFade)
+                    } else {
+                        navMotion.kind = NavMotionKind.Pop
+                        cardPopEnter() togetherWith cardPopExit()
+                    }
+                },
+                predictivePopTransitionSpec = { swipeEdge ->
+                    if (isFadeTransition()) {
+                        navMotion.kind = NavMotionKind.Fade
+                        EnterTransition.None togetherWith fadeOut(animationSpec = screenFade)
+                    } else {
+                        navMotion.kind = NavMotionKind.Pop
+                        cardGesturePopEnter() togetherWith cardGesturePopExit(swipeEdge)
+                    }
+                },
+            )
+        }
+    }//:NavDisplay
+
+    // The two effects below must stay in this order.
 
     LaunchedEffect(pendingDetails) {
         val (mediaId, mediaType) = pendingDetails ?: return@LaunchedEffect
@@ -410,32 +398,32 @@ fun MainNavigation(
         if (restoredLastTab) return@LaunchedEffect
         restoredLastTab = true
         val lastTab = BottomDestination.values.getOrNull(lastTabOpened)
-        val stillOnHome = navController.currentBackStackEntry?.destination
-            ?.hasRoute<Route.Tab.Home>() == true
-        if (lastTab != null && lastTab != BottomDestination.Home && stillOnHome) {
-            navController.navigate(lastTab.route) {
-                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                launchSingleTop = true
-                restoreState = true
-            }
+        if (lastTab != null && navigationState.currentRoute == Route.Tab.Home) {
+            navigator.navigate(lastTab.route)
         }
     }
 }
 
+private const val TabKey = "tab"
+private const val FullPosterKey = "fullPoster"
+private val TabMetadata = mapOf<String, Any>(TabKey to true)
+private val FullPosterMetadata = mapOf<String, Any>(FullPosterKey to true)
+
 /** Tab switches and the full-screen poster viewer crossfade; everything else stacks like cards. */
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.isFadeTransition(): Boolean {
-    val from = initialState.destination
-    val to = targetState.destination
-    return (from.isTab() && to.isTab()) ||
-        from.hasRoute<Route.FullPoster>() || to.hasRoute<Route.FullPoster>()
+private fun AnimatedContentTransitionScope<Scene<NavKey>>.isFadeTransition(): Boolean {
+    val from = initialState.entries.last().metadata
+    val to = targetState.entries.last().metadata
+    return (TabKey in from && TabKey in to) || FullPosterKey in from || FullPosterKey in to
 }
 
-private fun NavDestination.isTab(): Boolean =
-    hasRoute<Route.Tab.Home>() || hasRoute<Route.Tab.Anime>() ||
-        hasRoute<Route.Tab.Manga>()
+/** A destination's content, with its animation scope provided (see ProvideNavAnimatedScope). */
+@Composable
+private fun NavScreen(content: @Composable () -> Unit) {
+    LocalNavAnimatedContentScope.current.ProvideNavAnimatedScope(content)
+}
 
 /**
- * Bottom space of the Anime / Manga tabs: none when the pinned bar already pads the NavHost,
+ * Bottom space of the Anime / Manga tabs: none when the pinned bar already pads the NavDisplay,
  * the system navigation bar beside the tablet rail (nothing else applies it there), and the
  * bottom bar's height otherwise.
  */

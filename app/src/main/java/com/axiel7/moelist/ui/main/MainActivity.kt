@@ -46,19 +46,16 @@ import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.account.AccountSheet
-import com.axiel7.moelist.ui.base.BottomDestination.Companion.isBottomDestination
 import com.axiel7.moelist.ui.base.BottomDestination.Companion.toBottomDestinationIndex
 import com.axiel7.moelist.ui.base.TabletMode
 import com.axiel7.moelist.ui.base.ThemeStyle
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
-import com.axiel7.moelist.ui.base.navigation.NavActionManager.Companion.rememberNavActionManager
+import com.axiel7.moelist.ui.base.navigation.NavigationState
+import com.axiel7.moelist.ui.base.navigation.Navigator
 import com.axiel7.moelist.ui.base.navigation.Route
+import com.axiel7.moelist.ui.base.navigation.rememberNavigationState
 import com.axiel7.moelist.ui.composables.LocalSnackbarHostState
 import com.axiel7.moelist.ui.composables.AppSnackbarHost
 import com.axiel7.moelist.ui.composables.LocalSnackbarOffset
@@ -148,8 +145,10 @@ class MainActivity : AppCompatActivity() {
             ThemeStyle.DARK -> true
         }
 
-        val navController = rememberNavController()
-        val navActionManager = rememberNavActionManager(navController)
+        // Kept here, outside MainView, so the back stacks survive onboarding replacing it
+        val navigationState = rememberNavigationState()
+        val navigator = remember(navigationState) { Navigator(navigationState) }
+        val navActionManager = remember(navigator) { NavActionManager(navigator) }
 
         val tabletMode by viewModel.tabletMode.collectAsStateWithLifecycle(startup.tabletMode)
         val windowSizeClass = calculateWindowSizeClass(this)
@@ -198,7 +197,8 @@ class MainActivity : AppCompatActivity() {
                         isCompactScreen = isCompactScreen,
                         isLoggedIn = isLoggedIn,
                         useListTabs = useListTabs,
-                        navController = navController,
+                        navigationState = navigationState,
+                        navigator = navigator,
                         navActionManager = navActionManager,
                         lastTabOpened = lastTabOpened,
                         saveLastTab = viewModel::saveLastTab,
@@ -292,7 +292,8 @@ fun MainView(
     isCompactScreen: Boolean,
     isLoggedIn: Boolean,
     useListTabs: Boolean,
-    navController: NavHostController,
+    navigationState: NavigationState,
+    navigator: Navigator,
     navActionManager: NavActionManager,
     lastTabOpened: Int,
     saveLastTab: (Int) -> Unit,
@@ -305,17 +306,15 @@ fun MainView(
     // Screens can lift snackbars above their own bottom controls (see ProvideSnackbarOffset)
     val snackbarOffset = remember { SnackbarOffsetState() }
 
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
     val isBottomDestination by remember {
-        derivedStateOf { navBackStackEntry?.isBottomDestination() == true }
+        derivedStateOf { navigationState.currentRoute is Route.Tab }
     }
 
     // Step 1: Logic to show sort icon and handle clicks
     val isUserListTab by remember {
         derivedStateOf {
-            navBackStackEntry?.destination?.run {
-                hasRoute<Route.Tab.Anime>() || hasRoute<Route.Tab.Manga>() || hasRoute<Route.UserList>()
-            } == true
+            val route = navigationState.currentRoute
+            route is Route.Tab.Anime || route is Route.Tab.Manga || route is Route.UserList
         }
     }
     var sortTrigger by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -345,8 +344,7 @@ fun MainView(
         bottomBar = {
             if (isCompactScreen) {
                 MainBottomNavBar(
-                    navController = navController,
-                    navBackStackEntry = navBackStackEntry,
+                    navigator = navigator,
                     // Hide bottom nav while the Home search bar is expanded
                     isVisible = isBottomBarVisible,
                     onItemSelected = saveLastTab,
@@ -377,11 +375,12 @@ fun MainView(
                     .consumeWindowInsets(padding)
             ) {
                 MainNavigationRail(
-                    navController = navController,
+                    navigator = navigator,
                     onItemSelected = saveLastTab,
                 )
                 MainNavigation(
-                    navController = navController,
+                    navigationState = navigationState,
+                    navigator = navigator,
                     navActionManager = navActionManager,
                     lastTabOpened = lastTabOpened,
                     isLoggedIn = isLoggedIn,
@@ -401,7 +400,8 @@ fun MainView(
             }
         } else {
             MainNavigation(
-                navController = navController,
+                navigationState = navigationState,
+                navigator = navigator,
                 navActionManager = navActionManager,
                 lastTabOpened = lastTabOpened,
                 isLoggedIn = isLoggedIn,

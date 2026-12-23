@@ -1,10 +1,11 @@
 package com.axiel7.moelist.ui.base.navigation
 
+import androidx.navigation3.runtime.NavKey
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.model.media.MediaType
 import kotlinx.serialization.Serializable
 
-sealed interface Route {
+sealed interface Route : NavKey {
     sealed interface Tab : Route {
         @Serializable
         data object Home : Tab

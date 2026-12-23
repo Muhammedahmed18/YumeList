@@ -4,9 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.navigation.NavBackStackEntry
-import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavDestination.Companion.hierarchy
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.base.navigation.Route
 import com.axiel7.moelist.ui.icons.Icons
@@ -14,14 +11,12 @@ import com.axiel7.moelist.ui.icons.automirrored.outlined.MenuBook
 import com.axiel7.moelist.ui.icons.automirrored.rounded.MenuBook
 import com.axiel7.moelist.ui.icons.filled.Tv
 import com.axiel7.moelist.ui.icons.outlined.Home
-import com.axiel7.moelist.ui.icons.outlined.Person
 import com.axiel7.moelist.ui.icons.outlined.Tv
 import com.axiel7.moelist.ui.icons.rounded.Home
-import com.axiel7.moelist.ui.icons.rounded.Person
 
 sealed class BottomDestination(
     val value: String,
-    val route: Any,
+    val route: Route.Tab,
     @StringRes val title: Int,
     val icon: ImageVector,
     val iconSelected: ImageVector,
@@ -51,14 +46,6 @@ sealed class BottomDestination(
         iconSelected = Icons.AutoMirrored.Rounded.MenuBook
     )
 
-    data object Profile : BottomDestination(
-        value = "profile",
-        route = Route.Profile,
-        title = R.string.title_profile,
-        icon = Icons.Outlined.Person,
-        iconSelected = Icons.Rounded.Person
-    )
-
     companion object {
         // The old "More" tab is now the Account sheet (avatar on Home)
         val values = listOf(Home, AnimeList, MangaList)
@@ -67,14 +54,8 @@ sealed class BottomDestination(
             Home.value -> 0
             AnimeList.value -> 1
             MangaList.value -> 2
-            Profile.value -> 4
             else -> null
         }
-
-        fun NavBackStackEntry.isBottomDestination() =
-            destination.hierarchy.any { dest ->
-                values.any { value -> dest.hasRoute(value.route::class) }
-            }
 
         @Composable
         fun BottomDestination.Icon(selected: Boolean) {

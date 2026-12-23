@@ -16,12 +16,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.navigation.NavBackStackEntry
-import androidx.navigation.NavController
-import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.axiel7.moelist.ui.base.BottomDestination
+import com.axiel7.moelist.ui.base.navigation.Navigator
 import com.axiel7.moelist.ui.theme.ShapeExtraLarge
 import com.axiel7.moelist.ui.theme.Motion
 import androidx.compose.material3.MaterialTheme
@@ -41,8 +37,7 @@ private val NavBarShape = ShapeExtraLarge.copy(bottomStart = ZeroCornerSize, bot
  */
 @Composable
 fun MainBottomNavBar(
-    navController: NavController,
-    navBackStackEntry: NavBackStackEntry?,
+    navigator: Navigator,
     isVisible: Boolean,
     onItemSelected: (Int) -> Unit,
 ) {
@@ -64,23 +59,17 @@ fun MainBottomNavBar(
             .then(if (isVisible) Modifier else Modifier.clearAndSetSemantics {}),
     ) {
         BottomDestination.values.forEachIndexed { index, dest ->
-            val isSelected = navBackStackEntry?.destination?.hierarchy?.any {
-                it.hasRoute(dest.route::class)
-            } == true
+            val isSelected = dest.route == navigator.state.currentTab
 
             ShortNavigationBarItem(
                 selected = isSelected,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    if (!isSelected) {
+                    if (isSelected) {
+                        navigator.popToRoot()
+                    } else {
                         onItemSelected(index)
-                        navController.navigate(dest.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
+                        navigator.navigate(dest.route)
                     }
                 },
                 icon = {

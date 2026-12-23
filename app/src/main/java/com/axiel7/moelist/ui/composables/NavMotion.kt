@@ -1,6 +1,5 @@
 package com.axiel7.moelist.ui.composables
 
-import androidx.activity.BackEventCompat
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
@@ -26,7 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
-import androidx.navigation.NavBackStackEntry
+import androidx.navigationevent.NavigationEvent
 import com.axiel7.moelist.ui.theme.ElevationPage
 import com.axiel7.moelist.ui.theme.ShapeLarge
 
@@ -54,7 +53,7 @@ private fun <T> gestureSpec(): FiniteAnimationSpec<T> =
     tween(GestureDurationMillis, easing = LinearEasing)
 
 /** Forward: the new page comes in from the end side. */
-fun AnimatedContentTransitionScope<NavBackStackEntry>.cardPushEnter(): EnterTransition =
+fun AnimatedContentTransitionScope<*>.cardPushEnter(): EnterTransition =
     slideIntoContainer(
         towards = AnimatedContentTransitionScope.SlideDirection.Start,
         animationSpec = cardSpec(),
@@ -71,7 +70,7 @@ fun cardPopEnter(): EnterTransition =
         fadeIn(animationSpec = cardSpec(), initialAlpha = CoveredAlpha)
 
 /** Back: the top page leaves towards the end side. */
-fun AnimatedContentTransitionScope<NavBackStackEntry>.cardPopExit(): ExitTransition =
+fun AnimatedContentTransitionScope<*>.cardPopExit(): ExitTransition =
     slideOutOfContainer(
         towards = AnimatedContentTransitionScope.SlideDirection.End,
         animationSpec = cardSpec(),
@@ -88,14 +87,14 @@ fun cardGesturePopEnter(): EnterTransition =
  */
 fun cardGesturePopExit(swipeEdge: Int): ExitTransition =
     slideOutHorizontally(animationSpec = gestureSpec<IntOffset>()) { width ->
-        if (swipeEdge == BackEventCompat.EDGE_RIGHT) -width else width
+        if (swipeEdge == NavigationEvent.EDGE_RIGHT) -width else width
     }
 
-/** Which navigation motion is running, set by the NavHost transitions in MainNavigation. */
+/** Which navigation motion is running, set by the NavDisplay transitions in MainNavigation. */
 enum class NavMotionKind { Push, Pop, Fade }
 
 /**
- * A plain field, not snapshot state, on purpose: it's written from inside the NavHost transition
+ * A plain field, not snapshot state, on purpose: it's written from inside the NavDisplay transition
  * lambdas (during composition). As state, that write invalidated every destination that had
  * already read it and forced an extra recomposition on the first frame of every navigation.
  * It's always written before the destinations evaluate their transition targets in that same

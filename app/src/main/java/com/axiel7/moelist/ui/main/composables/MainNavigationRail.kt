@@ -6,18 +6,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.navigation.NavController
-import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.compose.currentBackStackEntryAsState
 import com.axiel7.moelist.ui.base.BottomDestination
+import com.axiel7.moelist.ui.base.navigation.Navigator
 
 /**
  * Tablet / large-screen navigation: the Material 3 Expressive [WideNavigationRail]
@@ -27,18 +22,15 @@ import com.axiel7.moelist.ui.base.BottomDestination
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MainNavigationRail(
-    navController: NavController,
+    navigator: Navigator,
     onItemSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
     val haptic = LocalHapticFeedback.current
 
     WideNavigationRail(modifier = modifier) {
         BottomDestination.values.forEachIndexed { index, dest ->
-            val isSelected = navBackStackEntry?.destination?.hierarchy?.any {
-                it.hasRoute(dest.route::class)
-            } == true
+            val isSelected = dest.route == navigator.state.currentTab
 
             WideNavigationRailItem(
                 // Collapsed rail: icon on top, label underneath (material3 1.5 requires this)
@@ -46,15 +38,11 @@ fun MainNavigationRail(
                 selected = isSelected,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    if (!isSelected) {
+                    if (isSelected) {
+                        navigator.popToRoot()
+                    } else {
                         onItemSelected(index)
-                        navController.navigate(dest.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
+                        navigator.navigate(dest.route)
                     }
                 },
                 icon = {

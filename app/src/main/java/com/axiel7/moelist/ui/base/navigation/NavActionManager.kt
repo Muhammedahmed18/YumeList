@@ -3,21 +3,19 @@ package com.axiel7.moelist.ui.base.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.rememberNavController
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.model.media.MediaType
 
 @Immutable
 class NavActionManager(
-    private val navController: NavHostController
+    private val navigator: Navigator
 ) {
     fun goBack() {
-        navController.popBackStack()
+        navigator.goBack()
     }
 
     fun toMediaRanking(mediaType: MediaType) {
-        navController.navigate(Route.MediaRanking(mediaType))
+        navigator.navigate(Route.MediaRanking(mediaType))
     }
 
     /**
@@ -32,7 +30,7 @@ class NavActionManager(
         posterUrl: String? = null,
         posterKey: String? = null,
     ) {
-        navController.navigate(
+        navigator.navigate(
             Route.MediaDetails(
                 mediaType = mediaType,
                 mediaId = id,
@@ -43,67 +41,67 @@ class NavActionManager(
     }
 
     fun toRecommendations(mediaType: MediaType = MediaType.ANIME) {
-        navController.navigate(Route.Recommendations(mediaType))
+        navigator.navigate(Route.Recommendations(mediaType))
     }
 
     fun toCalendar() {
-        navController.navigate(Route.Calendar)
+        navigator.navigate(Route.Calendar)
     }
 
     fun toSeasonChart() {
-        navController.navigate(Route.SeasonChart)
+        navigator.navigate(Route.SeasonChart)
     }
 
     fun toUserList(mediaType: MediaType, status: ListStatus? = null) {
-        navController.navigate(Route.UserList(mediaType, status))
+        navigator.navigate(Route.UserList(mediaType, status))
     }
 
     fun toFullPoster(pictures: List<String>) {
-        navController.navigate(Route.FullPoster(pictures))
+        navigator.navigate(Route.FullPoster(pictures))
     }
 
     fun toSettings() {
-        navController.navigate(Route.Settings)
+        navigator.navigate(Route.Settings)
     }
 
     fun toAppearance() {
-        navController.navigate(Route.Appearance)
+        navigator.navigate(Route.Appearance)
     }
 
     fun toNavigationSettings() {
-        navController.navigate(Route.NavigationSettings)
+        navigator.navigate(Route.NavigationSettings)
     }
 
     fun toContentSettings() {
-        navController.navigate(Route.ContentSettings)
+        navigator.navigate(Route.ContentSettings)
     }
 
     fun toNotifications() {
-        navController.navigate(Route.Notifications)
+        navigator.navigate(Route.Notifications)
     }
 
     fun toAbout() {
-        navController.navigate(Route.About)
+        navigator.navigate(Route.About)
     }
 
     fun toCredits() {
-        navController.navigate(Route.Credits)
+        navigator.navigate(Route.Credits)
     }
 
     fun toProfile() {
-        navController.navigate(Route.Profile)
+        navigator.navigate(Route.Profile)
     }
 
     fun toLogin() {
-        navController.navigate(Route.Profile)
+        navigator.navigate(Route.Profile)
     }
 
     companion object {
+        /** A manager with its own back stacks, for previews. The app creates its in MainActivity. */
         @Composable
-        fun rememberNavActionManager(
-            navController: NavHostController = rememberNavController()
-        ) = remember {
-            NavActionManager(navController)
+        fun rememberNavActionManager(): NavActionManager {
+            val navigationState = rememberNavigationState()
+            return remember(navigationState) { NavActionManager(Navigator(navigationState)) }
         }
     }
 }
