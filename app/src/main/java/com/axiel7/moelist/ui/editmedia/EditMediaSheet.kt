@@ -3,6 +3,7 @@ package com.axiel7.moelist.ui.editmedia
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -122,6 +123,9 @@ import java.time.LocalDate
 // Poster in the sheet header
 private val HeaderPosterWidth = 64.dp
 private val HeaderPosterHeight = 96.dp
+
+/** About the height of the cards, so the sheet barely resizes when the entry arrives. */
+private val EntryPlaceholderHeight = 320.dp
 
 /** Loading indicator that replaces the save button's content while saving. */
 private val SavingIndicatorSize = 32.dp
@@ -260,24 +264,29 @@ private fun EditMediaSheetContent(
             verticalArrangement = Arrangement.spacedBy(Spacing8)
         ) {
             SheetHeader(uiState = uiState)
-            StatusSection(uiState = uiState, event = event)
-            ProgressSection(uiState = uiState, event = event)
-            ScoreSection(uiState = uiState, event = event)
-            DatesSection(
-                uiState = uiState,
-                onStartDateClick = {
-                    val millis = (uiState.startDate ?: LocalDate.now()).toEpochMillis()
-                    datePickerState.selectedDateMillis = millis
-                    datePickerState.displayedMonthMillis = millis
-                    event?.openStartDatePicker()
-                },
-                onFinishDateClick = {
-                    val millis = (uiState.finishDate ?: LocalDate.now()).toEpochMillis()
-                    datePickerState.selectedDateMillis = millis
-                    datePickerState.displayedMonthMillis = millis
-                    event?.openFinishDatePicker()
-                },
-            )
+            // Without the entry the cards would look like a title that isn't on the list
+            if (uiState.isEntryUnknown) {
+                EntryPlaceholder(isLoading = uiState.isLoading)
+            } else {
+                StatusSection(uiState = uiState, event = event)
+                ProgressSection(uiState = uiState, event = event)
+                ScoreSection(uiState = uiState, event = event)
+                DatesSection(
+                    uiState = uiState,
+                    onStartDateClick = {
+                        val millis = (uiState.startDate ?: LocalDate.now()).toEpochMillis()
+                        datePickerState.selectedDateMillis = millis
+                        datePickerState.displayedMonthMillis = millis
+                        event?.openStartDatePicker()
+                    },
+                    onFinishDateClick = {
+                        val millis = (uiState.finishDate ?: LocalDate.now()).toEpochMillis()
+                        datePickerState.selectedDateMillis = millis
+                        datePickerState.displayedMonthMillis = millis
+                        event?.openFinishDatePicker()
+                    },
+                )
+            }
         }
 
         // Inside the sheet: a snackbar would be hidden behind it
@@ -360,6 +369,33 @@ private fun SheetError(message: String) {
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(horizontal = Spacing16, vertical = Spacing12),
         )
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Loading the entry
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Stands in for the cards while the entry is fetched. If that fails it stays empty: the error
+ * and the Retry button are right below.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun EntryPlaceholder(isLoading: Boolean) {
+    val description = stringResource(R.string.loading)
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(EntryPlaceholderHeight),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (isLoading) {
+            LoadingIndicator(
+                modifier = Modifier.semantics { contentDescription = description }
+            )
+        }
     }
 }
 

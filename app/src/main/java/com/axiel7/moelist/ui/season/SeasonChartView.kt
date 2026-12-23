@@ -155,11 +155,7 @@ private fun SeasonChartViewContent(
         scope.launch { filterSheetState.hide() }.invokeOnCompletion { showFilterSheet = false }
     }
 
-    val formatSheetState = rememberBottomSheetState(SheetValue.Hidden, sheetValues)
     var showFormatSheet by remember { mutableStateOf(false) }
-    fun hideFormatSheet() {
-        scope.launch { formatSheetState.hide() }.invokeOnCompletion { showFormatSheet = false }
-    }
 
     val seasonSheetState = rememberBottomSheetState(SheetValue.Hidden, sheetValues)
     var showSeasonSheet by remember { mutableStateOf(false) }
@@ -198,8 +194,7 @@ private fun SeasonChartViewContent(
         SeasonChartFormatSheet(
             uiState = uiState,
             event = event,
-            onDismiss = { hideFormatSheet() },
-            sheetState = formatSheetState,
+            onDismiss = { showFormatSheet = false },
         )
     }
 

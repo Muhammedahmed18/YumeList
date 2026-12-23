@@ -2,27 +2,24 @@ package com.axiel7.moelist.ui.composables.media
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.MediaFormat
+import com.axiel7.moelist.ui.composables.SheetHeader
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.automirrored.rounded.MenuBook
 import com.axiel7.moelist.ui.icons.rounded.Apps
@@ -31,7 +28,6 @@ import com.axiel7.moelist.ui.icons.rounded.AutoStories
 import com.axiel7.moelist.ui.icons.rounded.Book
 import com.axiel7.moelist.ui.icons.rounded.Bookmark
 import com.axiel7.moelist.ui.icons.rounded.Brush
-import com.axiel7.moelist.ui.icons.rounded.Check
 import com.axiel7.moelist.ui.icons.rounded.Draw
 import com.axiel7.moelist.ui.icons.rounded.Language
 import com.axiel7.moelist.ui.icons.rounded.LiveTv
@@ -92,15 +88,15 @@ val MediaFormat?.pickerIcon: ImageVector
     }
 
 /**
- * Whole content of a format bottom sheet: header, then the grouped single-choice list.
+ * Whole content of a format bottom sheet: header, "All" on its own, then the formats.
  *
- * - One row per format with its icon and count (badge on the right, so numbers line up).
- * - The selected row is tinted and bold, with a check instead of the icon.
+ * - One [PickerOptionRow] per format with its icon and count (badge on the right, so numbers
+ *   line up).
  * - Formats with no entries are greyed out and can't be picked; "All" and the current
  *   choice always stay enabled, so you can never get stuck on an empty list.
  *
- * @param context optional label shown next to the title, e.g. the list status the counts are for
- * @param onSelect called with the tapped format (even when it's already selected), with a tick
+ * @param context optional list status the counts are for, shown under the title
+ * @param onSelect called with the tapped format (even when it's already selected)
  */
 @Composable
 fun MediaFormatSheetContent(
@@ -111,8 +107,6 @@ fun MediaFormatSheetContent(
     modifier: Modifier = Modifier,
     context: String? = null,
 ) {
-    val haptic = LocalHapticFeedback.current
-
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -120,105 +114,56 @@ fun MediaFormatSheetContent(
             .padding(horizontal = Spacing16)
             .padding(bottom = Spacing16),
     ) {
-        // Header: title + optional context chip
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = Spacing8, bottom = Spacing8),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing8),
-        ) {
-            Text(
-                text = stringResource(R.string.format),
-                style = MaterialTheme.typography.titleLargeEmphasized,
-            )
-            if (context != null) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                ) {
-                    Text(
-                        text = context,
-                        style = MaterialTheme.typography.labelMediumEmphasized,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = Spacing12, vertical = Spacing4),
-                    )
-                }
-            }
-        }
+        SheetHeader(
+            title = stringResource(R.string.format),
+            subtitle = context?.let { stringResource(R.string.format_counts_for, it) },
+        )
 
-        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-            options.forEachIndexed { index, format ->
-                val count = counts[format] ?: 0
-                val isSelected = selected == format
-                MediaFormatItem(
-                    label = format?.localized() ?: stringResource(R.string.all),
-                    icon = format.pickerIcon,
-                    count = count,
-                    selected = isSelected,
-                    enabled = isSelected || format == null || count > 0,
-                    index = index,
-                    itemCount = options.size,
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        onSelect(format)
-                    },
-                )
+        Column(
+            modifier = Modifier
+                .padding(top = Spacing8)
+                .selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(Spacing12),
+        ) {
+            // "All" means no filter, so it sits apart from the formats
+            options.partition { it == null }.toList().forEach { group ->
+                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                    group.forEachIndexed { index, format ->
+                        val count = counts[format] ?: 0
+                        val isSelected = selected == format
+                        PickerOptionRow(
+                            label = format?.localized() ?: stringResource(R.string.all),
+                            icon = rememberVectorPainter(format.pickerIcon),
+                            selected = isSelected,
+                            enabled = isSelected || format == null || count > 0,
+                            index = index,
+                            count = group.size,
+                            onClick = { onSelect(format) },
+                            trailingContent = { CountBadge(count = count, selected = isSelected) },
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun MediaFormatItem(
-    label: String,
-    icon: ImageVector,
+private fun CountBadge(
     count: Int,
     selected: Boolean,
-    enabled: Boolean,
-    index: Int,
-    itemCount: Int,
-    onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
 
-    SegmentedListItem(
-        selected = selected,
-        onClick = onClick,
-        enabled = enabled,
-        shapes = ListItemDefaults.segmentedShapes(index = index, count = itemCount),
-        colors = ListItemDefaults.segmentedColors(
-            containerColor = colors.surfaceContainer,
-            selectedContainerColor = colors.secondaryContainer,
-            selectedContentColor = colors.onSecondaryContainer,
-            selectedLeadingContentColor = colors.primary,
-            selectedTrailingContentColor = colors.onSecondaryContainer,
-        ),
-        leadingContent = {
-            Icon(
-                imageVector = if (selected) Icons.Rounded.Check else icon,
-                contentDescription = null,
-            )
-        },
-        trailingContent = {
-            Surface(
-                shape = CircleShape,
-                color = if (selected) colors.primary else colors.surfaceContainerHighest,
-                contentColor = if (selected) colors.onPrimary else colors.onSurfaceVariant,
-            ) {
-                Text(
-                    text = count.toString(),
-                    style = MaterialTheme.typography.labelMediumEmphasized,
-                    modifier = Modifier.padding(horizontal = Spacing12, vertical = Spacing4),
-                )
-            }
-        },
+    Surface(
+        shape = CircleShape,
+        color = if (selected) colors.primary else colors.surfaceContainerHighest,
+        contentColor = if (selected) colors.onPrimary else colors.onSurfaceVariant,
     ) {
         Text(
-            text = label,
-            style = if (selected) MaterialTheme.typography.labelLargeEmphasized
-            else MaterialTheme.typography.labelLarge,
+            text = count.toString(),
+            style = MaterialTheme.typography.labelMediumEmphasized,
+            modifier = Modifier.padding(horizontal = Spacing12, vertical = Spacing4),
         )
     }
 }

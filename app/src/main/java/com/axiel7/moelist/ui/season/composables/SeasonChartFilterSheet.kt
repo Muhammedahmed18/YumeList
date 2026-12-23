@@ -1,5 +1,6 @@
 package com.axiel7.moelist.ui.season.composables
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,16 +9,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -27,14 +29,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.MediaSort
-import com.axiel7.moelist.ui.composables.ConnectedChoiceGroup
 import com.axiel7.moelist.ui.composables.GroupLabel
 import com.axiel7.moelist.ui.composables.LargeActionButton
 import com.axiel7.moelist.ui.composables.SheetHeader
+import com.axiel7.moelist.ui.composables.media.PickerCheck
+import com.axiel7.moelist.ui.composables.media.PickerOptionRow
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Autorenew
 import com.axiel7.moelist.ui.icons.rounded.NewReleases
@@ -106,23 +110,29 @@ fun SeasonChartFilterSheet(
                 }
             )
 
-            // ── Show ─────────────────────────────────────────────────────────
             GroupLabel(stringResource(R.string.show))
-            ConnectedChoice(
+            OptionGroup(
                 options = listOf(
-                    ChoiceOption(stringResource(R.string.new_anime), Icons.Rounded.NewReleases),
-                    ChoiceOption(stringResource(R.string.continuing_anime), Icons.Rounded.Autorenew),
+                    FilterOption(stringResource(R.string.new_anime), Icons.Rounded.NewReleases),
+                    FilterOption(stringResource(R.string.continuing_anime), Icons.Rounded.Autorenew),
                 ),
                 selectedIndex = if (draftIsNew) 0 else 1,
                 onSelect = { draftIsNew = it == 0 },
             )
 
-            // ── Sort by ──────────────────────────────────────────────────────
             GroupLabel(stringResource(R.string.sort_by))
-            ConnectedChoice(
+            OptionGroup(
                 options = listOf(
-                    ChoiceOption(stringResource(R.string.members), Icons.Rounded.People),
-                    ChoiceOption(stringResource(R.string.score), Icons.Rounded.Star),
+                    FilterOption(
+                        label = stringResource(R.string.members),
+                        icon = Icons.Rounded.People,
+                        supportingText = stringResource(R.string.sort_order_highest),
+                    ),
+                    FilterOption(
+                        label = stringResource(R.string.score),
+                        icon = Icons.Rounded.Star,
+                        supportingText = stringResource(R.string.sort_order_highest),
+                    ),
                 ),
                 selectedIndex = if (draftSort == MediaSort.ANIME_SCORE) 1 else 0,
                 onSelect = {
@@ -145,28 +155,36 @@ fun SeasonChartFilterSheet(
     }
 }
 
-private class ChoiceOption(val label: String, val icon: ImageVector)
+private class FilterOption(
+    val label: String,
+    val icon: ImageVector,
+    val supportingText: String? = null,
+)
 
-/** A single choice between options that each have an icon and a label. */
+/** A connected single-choice group, with the same rows as the list sheets. */
 @Composable
-private fun ConnectedChoice(
-    options: List<ChoiceOption>,
+private fun OptionGroup(
+    options: List<FilterOption>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
 ) {
-    ConnectedChoiceGroup(
-        options = options.indices.toList(),
-        selected = selectedIndex,
-        onSelect = onSelect,
-        icon = { index ->
-            Icon(
-                imageVector = options[index].icon,
-                contentDescription = null,
-                modifier = Modifier.size(ToggleButtonDefaults.IconSize)
+    Column(
+        modifier = Modifier.selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+    ) {
+        options.forEachIndexed { index, option ->
+            val isSelected = index == selectedIndex
+            PickerOptionRow(
+                label = option.label,
+                supportingText = option.supportingText,
+                icon = rememberVectorPainter(option.icon),
+                selected = isSelected,
+                index = index,
+                count = options.size,
+                onClick = { onSelect(index) },
+                trailingContent = { PickerCheck(selected = isSelected) },
             )
-        },
-    ) { index ->
-        Text(text = options[index].label, maxLines = 1)
+        }
     }
 }
 

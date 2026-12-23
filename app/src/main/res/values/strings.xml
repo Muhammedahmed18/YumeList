@@ -126,7 +126,6 @@
     <string name="tuesday">Tuesday</string>
     <string name="wednesday">Wednesday</string>
     <string name="thursday">Thursday</string>
-    <string name="sort_current">Currently: %1$s</string>
     <string name="friday">Friday</string>
     <string name="saturday">Saturday</string>
     <string name="sunday">Sunday</string>
@@ -153,6 +152,11 @@
     <string name="sort_score">Score</string>
     <string name="sort_last_updated">Last updated</string>
     <string name="sort_by">Sort by</string>
+    <string name="sort_your_score">Your score</string>
+    <string name="sort_saved_for">Saved for %1$s</string>
+    <string name="sort_order_a_to_z">A to Z</string>
+    <string name="sort_order_highest">Highest first</string>
+    <string name="sort_order_newest">Newest first</string>
     <string name="ok">OK</string>
     <string name="support">Support</string>
     <string name="logo_design">Logo design</string>
@@ -411,6 +415,7 @@
     <string name="retry">Retry</string>
     <string name="music_themes">Music Themes</string>
     <string name="format">Format</string>
+    <string name="format_counts_for">Counts for %1$s</string>
     <string name="all">All</string>
 
     <!-- Error / empty state messaging -->
