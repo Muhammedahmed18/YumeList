@@ -98,7 +98,11 @@ fun UserMediaListWithTabsView(
     // snackbars clear of it
     val fabClearance = if (useListTabs) 0.dp else FabClearance
     ProvideSnackbarOffset(bottom = fabClearance)
-    val listContentPadding = PaddingValues(top = Spacing8, bottom = fabClearance)
+    // The list scrolls under the floating navigation bar, so its end has to clear that too
+    val listContentPadding = PaddingValues(
+        top = Spacing8,
+        bottom = fabClearance + padding.calculateBottomPadding(),
+    )
 
     LaunchedEffect(pagerState) {
         // The first value is the page the screen opens on, not a change
@@ -145,11 +149,10 @@ fun UserMediaListWithTabsView(
                 )
             }
         },
-    ) { innerPadding ->
+    ) { _ ->
+        // No bottom padding here: listContentPadding has it
         Column(
-            modifier = Modifier
-                .statusBarsPadding()
-                .padding(bottom = innerPadding.calculateBottomPadding())
+            modifier = Modifier.statusBarsPadding()
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),

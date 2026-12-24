@@ -9,7 +9,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextOverflow
+import com.axiel7.moelist.ui.composables.revealOnEnter
+import com.axiel7.moelist.ui.icons.Icons
+import com.axiel7.moelist.ui.icons.filled.Tv
+import com.axiel7.moelist.ui.theme.IconContainerSize
+import com.axiel7.moelist.ui.theme.ShapeChip
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing4
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
@@ -59,7 +70,8 @@ import org.koin.androidx.compose.koinViewModel
 
 private val PreviewPosterWidth = 72.dp
 private val PreviewPosterHeight = 104.dp
-private const val PREVIEW_PROGRESS = 0.6f
+private const val PREVIEW_WATCHED = 15
+private const val PREVIEW_EPISODES = 25
 
 @Composable
 fun AppearanceView(navActionManager: NavActionManager) {
@@ -87,35 +99,43 @@ private fun AppearanceViewContent(
         // Wait for the saved values, so no control shows a default and then jumps
         if (uiState.isLoading) return@SettingsScaffold
 
-        AppearancePreviewCard(
-            titleLanguage = uiState.titleLanguage,
-            paletteName = stringResource(uiState.colorPalette.stringRes),
-        )
+        Column(modifier = Modifier.revealOnEnter(0)) {
+            AppearancePreviewCard(
+                titleLanguage = uiState.titleLanguage,
+                paletteName = stringResource(uiState.colorPalette.stringRes),
+            )
+        }
 
         // ── Theme ────────────────────────────────────────────────────────────
-        SettingsSectionHeader(stringResource(R.string.theme_section))
-        ThemeCardPicker(
-            theme = uiState.theme,
-            pureBlack = uiState.pureBlack,
-            onThemeChange = { event?.setTheme(it) },
-            onPureBlackChange = { event?.setPureBlack(it) },
-        )
+        Column(modifier = Modifier.revealOnEnter(1)) {
+            SettingsSectionHeader(stringResource(R.string.theme_section))
+            ThemeCardPicker(
+                theme = uiState.theme,
+                pureBlack = uiState.pureBlack,
+                onThemeChange = { event?.setTheme(it) },
+                onPureBlackChange = { event?.setPureBlack(it) },
+            )
+        }
 
         // ── Colors: Dynamic (wallpaper) first, then the built-in palettes ───
-        SettingsSectionHeader(stringResource(R.string.colors_section))
-        ColorPalettePicker(
-            selected = uiState.colorPalette,
-            onSelect = { event?.setColorPalette(it) },
-        )
+        Column(modifier = Modifier.revealOnEnter(2)) {
+            SettingsSectionHeader(stringResource(R.string.colors_section))
+            ColorPalettePicker(
+                selected = uiState.colorPalette,
+                onSelect = { event?.setColorPalette(it) },
+            )
+        }
 
         // ── Titles ───────────────────────────────────────────────────────────
-        SettingsSectionHeader(stringResource(R.string.title_language))
-        TitleLanguagePicker(
-            selected = uiState.titleLanguage,
-            onSelect = { event?.setTitleLanguage(it) },
-            // The preview card at the top already shows the title
-            showSample = false,
-        )
+        Column(modifier = Modifier.revealOnEnter(3)) {
+            SettingsSectionHeader(stringResource(R.string.title_language))
+            TitleLanguagePicker(
+                selected = uiState.titleLanguage,
+                onSelect = { event?.setTitleLanguage(it) },
+                // The preview card at the top already shows the title
+                showSample = false,
+            )
+        }
 
         Spacer(Modifier.height(Spacing8))
     }
@@ -143,32 +163,78 @@ private fun AppearancePreviewCard(
             horizontalArrangement = Arrangement.spacedBy(Spacing16),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Stands in for a poster
-            Box(
-                modifier = Modifier
-                    .size(width = PreviewPosterWidth, height = PreviewPosterHeight)
-                    .clip(ShapePoster)
-                    .background(colors.primaryContainer),
-            )
+            PreviewPoster()
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(Spacing8),
             ) {
-                Text(text = title, style = MaterialTheme.typography.titleMediumEmphasized)
                 Text(
-                    text = paletteName,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
+                    text = title,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                // Decorative: not a real list entry
-                LinearWavyProgressIndicator(
-                    progress = { PREVIEW_PROGRESS },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clearAndSetSemantics {},
-                )
+                Surface(shape = ShapeChip, color = colors.secondaryContainer) {
+                    Text(
+                        text = paletteName,
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(horizontal = Spacing12, vertical = Spacing4),
+                    )
+                }
+                PreviewProgress()
             }
         }
+    }
+}
+
+/** Poster artwork drawn from the palette, so it changes along with the chosen colours. */
+@Composable
+private fun PreviewPoster() {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .size(width = PreviewPosterWidth, height = PreviewPosterHeight)
+            .clip(ShapePoster)
+            .background(Brush.linearGradient(listOf(colors.primary, colors.tertiary))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Tv,
+            contentDescription = null,
+            tint = colors.onPrimary,
+            modifier = Modifier.size(IconContainerSize),
+        )
+    }
+}
+
+/** Decorative episode progress: not a real list entry, so TalkBack skips it. */
+@Composable
+private fun PreviewProgress() {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier.clearAndSetSemantics {},
+        verticalArrangement = Arrangement.spacedBy(Spacing4),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(R.string.episodes),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+            Text(
+                text = "$PREVIEW_WATCHED / $PREVIEW_EPISODES",
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant,
+            )
+        }
+        LinearProgressIndicator(
+            progress = { PREVIEW_WATCHED.toFloat() / PREVIEW_EPISODES },
+            modifier = Modifier.fillMaxWidth(),
+            drawStopIndicator = {},
+        )
     }
 }
 

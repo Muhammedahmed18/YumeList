@@ -7,7 +7,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import com.axiel7.moelist.ui.theme.Spacing32
 import com.axiel7.moelist.ui.theme.ShapeCardLarge
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
@@ -92,7 +91,7 @@ private val SwatchInset = 2.dp
 private val SwatchSelectedInset = 4.dp
 private val SwatchBadgeSize = 24.dp
 private const val SWATCH_WIDE_FONT_SCALE = 1.3f
-private val ThemePreviewHeight = 72.dp
+private val ThemePreviewHeight = 80.dp
 
 /** Shown by the title language pickers when there's no title from the user's list. */
 internal const val EXAMPLE_TITLE_ROMAJI = "Shingeki no Kyojin"
@@ -188,8 +187,7 @@ fun ThemeCardPicker(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            // The top space keeps the selection check clear of the miniature
-                            .padding(start = Spacing8, end = Spacing8, top = Spacing32, bottom = Spacing12),
+                            .padding(start = Spacing8, end = Spacing8, top = Spacing8, bottom = Spacing12),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         ThemeMiniPreview(

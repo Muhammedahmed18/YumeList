@@ -65,7 +65,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -90,18 +89,25 @@ import com.axiel7.moelist.ui.icons.rounded.CalendarToday
 import com.axiel7.moelist.ui.icons.rounded.MoreVert
 import com.axiel7.moelist.ui.icons.rounded.Movie
 import com.axiel7.moelist.ui.icons.rounded.Share
-import com.axiel7.moelist.ui.profile.composables.ProfileStatusCards
-import com.axiel7.moelist.ui.theme.IconSizeMedium
+import com.axiel7.moelist.data.model.UserStats
+import com.axiel7.moelist.data.model.anime.UserAnimeStatistics
+import com.axiel7.moelist.ui.composables.revealOnEnter
+import com.axiel7.moelist.ui.profile.composables.ProfileMetric
+import com.axiel7.moelist.ui.profile.composables.ProfileStats
+import com.axiel7.moelist.ui.theme.CardPadding
+import com.axiel7.moelist.ui.theme.IconSizeSmall
+import com.axiel7.moelist.ui.theme.IconTextSpacing
+import com.axiel7.moelist.ui.theme.ShapeCardLarge
+import java.text.NumberFormat
+import java.util.Locale
 import com.axiel7.moelist.ui.theme.IconSizeCompact
 import com.axiel7.moelist.ui.theme.ContentMaxWidth
 import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.Spacing32
 import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.theme.Spacing16
-import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
-import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.TwoPaneMaxWidth
@@ -127,54 +133,22 @@ fun ProfileView(
     )
 }
 
-/** Landscape / wide and short screens: identity on the left, tabs and cards on the right. */
+/** Landscape / wide and short screens: identity on the left, tabs and statistics on the right. */
 private val TwoPaneMinWidth = 560.dp
 
-/** How far the page has to scroll before the name moves into the top bar (large fonts only). */
-private val TitleRevealOffset = 120.dp
+/** How far the page has to scroll before the name moves into the top bar. */
+private val TitleRevealOffset = 96.dp
 
-/** Widest the row of profile facts spreads, so its items stay close on large screens. */
-private val InfoRowMaxWidth = 480.dp
-
-/** Above this font scale the layout uses its smallest sizes and is allowed to scroll. */
-private const val LargeFontScale = 1.3f
+private val AvatarSize = 88.dp
 
 /**
- * Sizes of the screen's blocks, worked out from the space the screen actually has. Small phones
- * get the minimums (everything fits without scrolling); tall phones get bigger cards and a
- * bigger avatar, and whatever is left over becomes even spacing between the blocks.
- */
-private data class ProfileSizes(
-    val avatar: Dp,
-    val largeCard: Dp,
-    val smallCard: Dp,
-)
-
-private fun profileSizes(height: Dp, twoPane: Boolean, largeFont: Boolean): ProfileSizes = when {
-    largeFont -> ProfileSizes(avatar = 64.dp, largeCard = 112.dp, smallCard = 76.dp)
-    twoPane -> ProfileSizes(
-        avatar = (height * 0.28f).coerceIn(64.dp, 112.dp),
-        largeCard = (height * 0.32f).coerceIn(104.dp, 180.dp),
-        smallCard = (height * 0.2f).coerceIn(72.dp, 112.dp),
-    )
-    else -> ProfileSizes(
-        avatar = (height * 0.15f).coerceIn(64.dp, 120.dp),
-        largeCard = (height * 0.22f).coerceIn(112.dp, 200.dp),
-        smallCard = (height * 0.13f).coerceIn(76.dp, 116.dp),
-    )
-}
-
-/**
- * Profile, on one screen:
+ * Profile, from the top:
  *
- * - Identity: avatar, name, and a row with location, birthday and joined date
- * - Anime / Manga tabs (tap or swipe the cards), each showing its total
- * - Status cards: Watching and Plan to watch large, Completed / On hold / Dropped smaller.
- *   Each card opens that list.
+ * - Identity card: avatar beside the name, location, birthday and joined date
+ * - Anime / Manga tabs (tap or swipe the statistics), each showing its total
+ * - Statistics: summary numbers, distribution bar and one row per status. A row opens that list.
  *
- * The block sizes follow the screen height (see [profileSizes]), so it fills a tall phone and
- * still fits a small one without scrolling. With a very large system font it scrolls instead of
- * cutting text off. Pull to refresh works everywhere.
+ * On wide screens the identity card sits beside the rest. Pull to refresh works everywhere.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -191,7 +165,6 @@ private fun ProfileViewContent(
     var showOverflowMenu by remember { mutableStateOf(false) }
     val revealPx = with(LocalDensity.current) { TitleRevealOffset.toPx() }
     val showTitle by remember { derivedStateOf { scrollState.value > revealPx } }
-    val fontScale = LocalDensity.current.fontScale
 
     LaunchedEffect(uiState.message) {
         if (uiState.message != null) {
@@ -213,8 +186,7 @@ private fun ProfileViewContent(
         modifier = Modifier.nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
-                // The name is on screen below; it only moves up here if the page has scrolled
-                // (which only happens with a very large font)
+                // The name is on screen below; it only moves up here once it has scrolled away
                 title = {
                     AnimatedVisibility(
                         visible = showTitle && userName != null,
@@ -301,24 +273,17 @@ private fun ProfileViewContent(
                 val bottomPadding = padding.calculateBottomPadding()
                 val viewportHeight = maxHeight
                 val twoPane = maxWidth > maxHeight && maxWidth >= TwoPaneMinWidth
-                val sizes = profileSizes(
-                    // The cards share the height left after the vertical padding
-                    height = viewportHeight - bottomPadding,
-                    twoPane = twoPane,
-                    largeFont = fontScale > LargeFontScale,
-                )
                 val horizontalPadding = if (maxWidth >= WidthBreakpointMedium) Spacing32 else ScreenPadding
 
                 val identity: @Composable (Modifier) -> Unit = { modifier ->
                     ProfileIdentity(
                         uiState = uiState,
-                        avatarSize = sizes.avatar,
                         onAvatarClick = {
                             uiState.profilePictureUrl?.let {
                                 navActionManager.toFullPoster(listOf(it))
                             }
                         },
-                        modifier = modifier,
+                        modifier = modifier.revealOnEnter(0),
                     )
                 }
                 val stats: @Composable (Modifier) -> Unit = { modifier ->
@@ -327,8 +292,6 @@ private fun ProfileViewContent(
                         animeCounts = animeCounts,
                         mangaCounts = mangaCounts,
                         uiState = uiState,
-                        largeCardHeight = sizes.largeCard,
-                        smallCardHeight = sizes.smallCard,
                         onRetry = { mediaType ->
                             if (mediaType == MediaType.ANIME) event?.refresh()
                             else event?.refreshMangaStats()
@@ -336,12 +299,12 @@ private fun ProfileViewContent(
                         onStatusClick = { mediaType, status ->
                             navActionManager.toUserList(mediaType, status)
                         },
-                        modifier = modifier,
+                        modifier = modifier.revealOnEnter(1),
                     )
                 }
 
-                // At least the screen's height: the spacers share whatever is left over, and the
-                // whole area stays draggable for pull to refresh. Only scrolls if it can't fit.
+                // At least the screen's height, so the whole area stays draggable for pull to
+                // refresh
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -352,35 +315,26 @@ private fun ProfileViewContent(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     if (twoPane) {
-                        Spacer(modifier = Modifier.weight(1f))
                         Row(
                             // Capped on very large windows so the two panes don't drift apart
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .widthIn(max = TwoPaneMaxWidth),
+                                .widthIn(max = TwoPaneMaxWidth)
+                                .fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(Spacing24),
-                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            identity(Modifier.weight(0.4f))
-                            stats(Modifier.weight(0.6f))
+                            identity(Modifier.weight(0.45f))
+                            stats(Modifier.weight(0.55f))
                         }
-                        Spacer(modifier = Modifier.weight(1f))
                     } else {
-                        Spacer(modifier = Modifier.weight(0.5f))
-                        identity(
-                            Modifier
-                                .fillMaxWidth()
+                        Column(
+                            modifier = Modifier
                                 .widthIn(max = ContentMaxWidth)
-                        )
-                        // 24dp minimum between identity and the tabs, more on tall screens
-                        Spacer(modifier = Modifier.height(Spacing24))
-                        Spacer(modifier = Modifier.weight(1f))
-                        stats(
-                            Modifier
-                                .fillMaxWidth()
-                                .widthIn(max = ContentMaxWidth)
-                        )
-                        Spacer(modifier = Modifier.weight(0.5f))
+                                .fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(Spacing24),
+                        ) {
+                            identity(Modifier.fillMaxWidth())
+                            stats(Modifier.fillMaxWidth())
+                        }
                     }
                 }
             }
@@ -388,164 +342,115 @@ private fun ProfileViewContent(
     }
 }
 
-/** Avatar, name, and the location / birthday / joined row. */
+/** Avatar beside the name and the location / birthday / joined lines. */
 @Composable
 private fun ProfileIdentity(
     uiState: ProfileUiState,
-    avatarSize: Dp,
     onAvatarClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
+    val isLoadingUser = uiState.user == null && uiState.isLoading
+
+    Surface(
+        shape = ShapeCardLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        ProfileAvatar(
-            url = uiState.profilePictureUrl,
-            size = avatarSize,
-            onAvatarClick = onAvatarClick,
-        )
-        Spacer(modifier = Modifier.height(Spacing12))
-
-        val name = uiState.user?.name
-        val isLoadingUser = uiState.user == null && uiState.isLoading
-        if (isLoadingUser) {
-            Box(
-                modifier = Modifier
-                    .size(width = 160.dp, height = 28.dp)
-                    .defaultPlaceholder(visible = true)
+        Row(
+            modifier = Modifier.padding(CardPadding),
+            horizontalArrangement = Arrangement.spacedBy(Spacing16),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ProfileAvatar(
+                url = uiState.profilePictureUrl,
+                size = AvatarSize,
+                onAvatarClick = onAvatarClick,
             )
-        } else {
-            Text(
-                text = name ?: "",
-                style = MaterialTheme.typography.headlineSmallEmphasized,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Spacer(modifier = Modifier.height(Spacing16))
-        ProfileInfoRow(uiState = uiState, isLoading = isLoadingUser)
-    }
-}
-
-/** One value of the info row. */
-private data class ProfileInfo(
-    val icon: Painter,
-    val value: String,
-    val label: String,
-)
-
-/**
- * Location, birthday and joined date as three equal columns (icon, value, label). Empty ones are
- * left out and the rest re-centre.
- */
-@Composable
-private fun ProfileInfoRow(
-    uiState: ProfileUiState,
-    isLoading: Boolean,
-) {
-    val items = buildList {
-        uiState.user?.location?.takeIf { it.isNotBlank() }?.let {
-            add(
-                ProfileInfo(
-                    icon = painterResource(R.drawable.ic_round_location_on_24),
-                    value = it,
-                    label = stringResource(R.string.profile_location),
-                )
-            )
-        }
-        uiState.user?.birthday?.parseDateAndLocalize()?.takeIf { it.isNotBlank() }?.let {
-            add(
-                ProfileInfo(
-                    icon = painterResource(R.drawable.ic_round_cake_24),
-                    value = it,
-                    label = stringResource(R.string.profile_birthday),
-                )
-            )
-        }
-        uiState.user?.joinedAt?.parseDateAndLocalize(
-            inputFormat = DateTimeFormatter.ISO_DATE_TIME
-        )?.takeIf { it.isNotBlank() }?.let {
-            add(
-                ProfileInfo(
-                    icon = rememberVectorPainter(Icons.Rounded.CalendarToday),
-                    value = it,
-                    label = stringResource(R.string.profile_joined),
-                )
-            )
-        }
-    }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .widthIn(max = InfoRowMaxWidth),
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        if (isLoading) {
-            repeat(3) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Spacing8)
-                ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(Spacing4),
+            ) {
+                if (isLoadingUser) {
                     Box(
                         modifier = Modifier
-                            .size(20.dp)
+                            .size(width = 160.dp, height = 28.dp)
                             .defaultPlaceholder(visible = true)
                     )
-                    Box(
-                        modifier = Modifier
-                            .size(width = 72.dp, height = 16.dp)
-                            .defaultPlaceholder(visible = true)
+                    repeat(3) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = 120.dp, height = 16.dp)
+                                .defaultPlaceholder(visible = true)
+                        )
+                    }
+                } else {
+                    Text(
+                        text = uiState.user?.name.orEmpty(),
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                    ProfileInfoLines(uiState = uiState)
                 }
             }
-        } else {
-            items.forEach { info ->
-                ProfileInfoItem(info = info, modifier = Modifier.weight(1f))
-            }
         }
     }
 }
 
+/** Location, birthday and joined date, one line each. Empty ones are left out. */
 @Composable
-private fun ProfileInfoItem(
-    info: ProfileInfo,
-    modifier: Modifier = Modifier,
+private fun ProfileInfoLines(uiState: ProfileUiState) {
+    uiState.user?.location?.takeIf { it.isNotBlank() }?.let {
+        ProfileInfoLine(
+            icon = painterResource(R.drawable.ic_round_location_on_24),
+            label = stringResource(R.string.profile_location),
+            value = it,
+        )
+    }
+    uiState.user?.birthday?.parseDateAndLocalize()?.takeIf { it.isNotBlank() }?.let {
+        ProfileInfoLine(
+            icon = painterResource(R.drawable.ic_round_cake_24),
+            label = stringResource(R.string.profile_birthday),
+            value = it,
+        )
+    }
+    uiState.user?.joinedAt?.parseDateAndLocalize(
+        inputFormat = DateTimeFormatter.ISO_DATE_TIME
+    )?.takeIf { it.isNotBlank() }?.let {
+        val label = stringResource(R.string.profile_joined)
+        ProfileInfoLine(
+            icon = rememberVectorPainter(Icons.Rounded.CalendarToday),
+            label = null,
+            // A calendar alone doesn't say what the date is
+            value = "$label · $it",
+        )
+    }
+}
+
+/** [label] is only read out: the icon stands for it on screen. */
+@Composable
+private fun ProfileInfoLine(
+    icon: Painter,
+    label: String?,
+    value: String,
 ) {
-    Column(
-        // One TalkBack stop per item: "Lahore, Location"
-        modifier = modifier
-            .semantics(mergeDescendants = true) {}
-            .padding(horizontal = Spacing4),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing2)
+    Row(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(IconTextSpacing),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            painter = info.icon,
-            contentDescription = null,
+            painter = icon,
+            contentDescription = label,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .padding(bottom = Spacing2)
-                .size(IconSizeMedium),
+            modifier = Modifier.size(IconSizeSmall),
         )
         Text(
-            text = info.value,
-            style = MaterialTheme.typography.bodyMediumEmphasized,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = info.label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
         )
     }
 }
@@ -593,8 +498,7 @@ private fun ProfileAvatar(
 }
 
 /**
- * Anime / Manga tabs over the status cards. The cards are a pager: tap a tab or swipe the cards
- * to switch.
+ * Anime / Manga tabs over the statistics. These are a pager: tap a tab or swipe to switch.
  */
 @Composable
 private fun ProfileStatsPager(
@@ -602,8 +506,6 @@ private fun ProfileStatsPager(
     animeCounts: Map<ListStatus, Int>,
     mangaCounts: Map<ListStatus, Int>,
     uiState: ProfileUiState,
-    largeCardHeight: Dp,
-    smallCardHeight: Dp,
     onRetry: (MediaType) -> Unit,
     onStatusClick: (MediaType, ListStatus) -> Unit,
     modifier: Modifier = Modifier,
@@ -629,19 +531,55 @@ private fun ProfileStatsPager(
         ) { page ->
             val isAnime = page == 0
             val mediaType = if (isAnime) MediaType.ANIME else MediaType.MANGA
-            ProfileStatusCards(
+            ProfileStats(
                 mediaType = mediaType,
                 counts = if (isAnime) animeCounts else mangaCounts,
+                metrics = if (isAnime) animeMetrics(uiState.user?.animeStatistics)
+                else mangaMetrics(uiState.mangaSummary),
                 isLoading = if (isAnime) uiState.isLoading else uiState.isLoadingManga,
                 isError = if (isAnime) uiState.isProfileError else uiState.isMangaError,
-                largeCardHeight = largeCardHeight,
-                smallCardHeight = smallCardHeight,
                 onRetry = { onRetry(mediaType) },
                 onStatusClick = { status -> onStatusClick(mediaType, status) },
             )
         }
     }
 }
+
+private const val NoValue = "—"
+
+private fun animeMetrics(stats: UserAnimeStatistics?) = listOf(
+    ProfileMetric(R.string.mean_score, formatScore(stats?.meanScore)),
+    ProfileMetric(R.string.days, formatNumber(stats?.numDays)),
+    ProfileMetric(R.string.episodes, formatNumber(stats?.numEpisodes)),
+    ProfileMetric(
+        R.string.finish_rate,
+        formatFinishRate(stats?.numItemsCompleted, stats?.numItemsDropped),
+    ),
+)
+
+private fun mangaMetrics(stats: UserStats.MangaStats?) = listOf(
+    ProfileMetric(R.string.mean_score, formatScore(stats?.meanScore)),
+    ProfileMetric(R.string.chapters, formatNumber(stats?.chaptersRead)),
+    ProfileMetric(R.string.volumes, formatNumber(stats?.volumesRead)),
+    ProfileMetric(R.string.finish_rate, formatFinishRate(stats?.completed, stats?.dropped)),
+)
+
+/** Share of completed titles among those completed or dropped. */
+private fun formatFinishRate(completed: Int?, dropped: Int?): String {
+    if (completed == null) return NoValue
+    val ended = completed + (dropped ?: 0)
+    return if (ended == 0) NoValue
+    else NumberFormat.getPercentInstance().format(completed.toDouble() / ended)
+}
+
+/** A mean of 0 means nothing has been scored yet. */
+private fun formatScore(score: Float?): String =
+    if (score == null || score == 0f) NoValue
+    else String.format(Locale.getDefault(), "%.2f", score)
+
+private fun formatNumber(number: Number?): String =
+    if (number == null) NoValue
+    else NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }.format(number)
 
 /** Anime / Manga as two connected toggle buttons, each with its total once loaded. */
 @Composable

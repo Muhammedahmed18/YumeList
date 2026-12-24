@@ -82,6 +82,7 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -92,6 +93,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -237,7 +240,12 @@ fun HomeView(
             // Own opaque page colour, the same as the list tabs: tab switches crossfade content
             // only, and nothing changes colour when the old tab is removed at the end
             .background(MaterialTheme.colorScheme.surface)
-            .padding(padding)
+            // No bottom: the content scrolls under the floating navigation bar
+            .padding(
+                start = padding.calculateStartPadding(LocalLayoutDirection.current),
+                top = padding.calculateTopPadding(),
+                end = padding.calculateEndPadding(LocalLayoutDirection.current),
+            )
     ) {
         Row(
             modifier = Modifier
@@ -348,6 +356,7 @@ fun HomeView(
                 isLoggedIn = isLoggedIn,
                 isCompactScreen = isCompactScreen,
                 navActionManager = navActionManager,
+                bottomBarPadding = padding.calculateBottomPadding(),
             )
 
             androidx.compose.animation.AnimatedVisibility(
@@ -412,8 +421,12 @@ private fun HomeSearchResults(
         onPendingSearchHandled()
     }
 
+    // The navigation bar is hidden while searching: only clear the system one
+    val systemBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
     SearchViewContent(
         uiState = searchUiState,
+        contentPadding = PaddingValues(bottom = systemBarPadding),
         event = searchViewModel,
         query = query,
         isCompactScreen = isCompactScreen,
@@ -431,6 +444,7 @@ private fun HomeViewContent(
     isLoggedIn: Boolean,
     isCompactScreen: Boolean,
     navActionManager: NavActionManager,
+    bottomBarPadding: Dp,
 ) {
     val seasonalListState = rememberLazyListState()
 
@@ -465,9 +479,9 @@ private fun HomeViewContent(
 
     val seasonRowHeight = mediaRowHeight()
 
-    // Phones get the bottom inset from the Scaffold (with the navigation bar). Beside the rail
-    // nothing applies it, so the list adds it to scroll clear of the system navigation bar
-    val bottomInset = if (isCompactScreen) 0.dp
+    // Phones scroll clear of the floating navigation bar. Beside the rail there is none, so the
+    // list clears the system navigation bar
+    val bottomInset = if (isCompactScreen) bottomBarPadding
     else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     YumeListPullToRefreshBox(

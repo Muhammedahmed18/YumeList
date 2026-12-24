@@ -153,6 +153,7 @@ class ProfileViewModel(
             mutableUiState.update {
                 it.copy(
                     mangaStats = tempMangaStatList,
+                    mangaSummary = stats,
                     isMangaError = false,
                     isLoadingManga = false,
                 )

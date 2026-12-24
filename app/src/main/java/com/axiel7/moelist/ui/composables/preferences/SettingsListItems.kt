@@ -1,12 +1,8 @@
 package com.axiel7.moelist.ui.composables.preferences
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,7 +31,6 @@ import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
@@ -67,14 +62,12 @@ import com.axiel7.moelist.ui.composables.GroupLabel
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.automirrored.rounded.KeyboardArrowRight
 import com.axiel7.moelist.ui.icons.rounded.Check
-import com.axiel7.moelist.ui.icons.rounded.CheckCircle
 import com.axiel7.moelist.ui.icons.rounded.Close
 import com.axiel7.moelist.ui.theme.ConnectedOuterCorner
 import com.axiel7.moelist.ui.theme.ConnectedInnerCorner
 import com.axiel7.moelist.ui.theme.IconContainerSize
 import com.axiel7.moelist.ui.theme.IconSizeEmphasized
 import com.axiel7.moelist.ui.theme.IconSizeMedium
-import com.axiel7.moelist.ui.theme.IconSizeSmall
 import com.axiel7.moelist.ui.theme.SectionSpacing
 import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.Spacing24
@@ -91,7 +84,8 @@ import androidx.compose.material3.TopAppBar
 
 // Corners of a choice card
 private val ChoiceCardCorner = 16.dp
-private val ChoiceCardSelectedCorner = 28.dp
+private val ChoiceCardSelectedCorner = 24.dp
+private val ChoiceCardOutline = 2.dp
 
 /*
  * Shared M3 Expressive building blocks for the More, Settings and About screens.
@@ -104,7 +98,7 @@ private val ChoiceCardSelectedCorner = 28.dp
  *   position itself, so items can be added, removed or hidden without renumbering anything.
  * - [SettingsGroup]: the plain column behind a section, for callers that still pass `index` and
  *   `count` by hand.
- * - [SettingsChoiceCard]: a selectable visual card (theme, tab, style pickers); selection fills
+ * - [SettingsChoiceCard]: a selectable visual card (theme picker); selection fills and outlines
  *   it and rounds its corners with an expressive spring.
  */
 
@@ -498,8 +492,8 @@ fun SettingsSwitchItem(
 
 /**
  * A grouped item for picking one option out of several (use it inside a [SettingsSection] with
- * `selectableGroup = true`). The whole row selects, a radio button at the end shows the state
- * and TalkBack reads it as a radio button. The selected row is tinted, like the format picker.
+ * `selectableGroup = true`). The whole row selects and TalkBack reads it as a radio button.
+ * There is no separate control: the selected row is tinted, changes shape and fills its icon.
  */
 @Composable
 fun SettingsRadioItem(
@@ -527,18 +521,17 @@ fun SettingsRadioItem(
             selectedContainerColor = colors.secondaryContainer,
             selectedContentColor = colors.onSecondaryContainer,
             selectedSupportingContentColor = colors.onSecondaryContainer,
-            selectedTrailingContentColor = colors.primary,
         ),
         leadingContent = icon?.let {
             {
                 val container by animateColorAsState(
-                    targetValue = if (selected) colors.primaryContainer
+                    targetValue = if (selected) colors.primary
                     else colors.surfaceContainerHighest,
                     animationSpec = Motion.effects(),
                     label = "settingsRadioIconContainer",
                 )
                 val content by animateColorAsState(
-                    targetValue = if (selected) colors.onPrimaryContainer
+                    targetValue = if (selected) colors.onPrimary
                     else colors.onSurfaceVariant,
                     animationSpec = Motion.effects(),
                     label = "settingsRadioIconContent",
@@ -551,10 +544,6 @@ fun SettingsRadioItem(
             }
         },
         supportingContent = subtitle?.let { { Text(text = it) } },
-        trailingContent = {
-            // onClick = null: the row handles the selection, so TalkBack reads one control
-            RadioButton(selected = selected, onClick = null, enabled = enabled)
-        },
     ) {
         Text(text = title)
     }
@@ -584,10 +573,10 @@ fun SettingsSwitch(
 }
 
 /**
- * A selectable visual card for pickers (start tab, title language, list style...).
+ * A selectable visual card for pickers (the theme picker).
  *
- * Unselected: `surfaceContainer` with 16dp corners. Selected: `secondaryContainer`, corners
- * spring open to 28dp and a check pops in at the top end. Radio-button semantics are set, so
+ * Unselected: `surfaceContainer` with 16dp corners. Selected: `secondaryContainer` with a
+ * primary outline, and corners spring open to 24dp. Radio-button semantics are set, so
  * TalkBack reads "radio button, selected". Put a row of cards in a `selectableGroup()`.
  */
 @Composable
@@ -608,6 +597,11 @@ fun SettingsChoiceCard(
         animationSpec = Motion.effects(),
         label = "choiceContainer",
     )
+    val outline by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        animationSpec = Motion.effects(),
+        label = "choiceOutline",
+    )
 
     Surface(
         selected = selected,
@@ -616,24 +610,8 @@ fun SettingsChoiceCard(
         modifier = modifier.semantics { role = Role.RadioButton },
         shape = RoundedCornerShape(corner),
         color = container,
+        border = BorderStroke(ChoiceCardOutline, outline),
     ) {
-        Box {
-            content()
-            AnimatedVisibility(
-                visible = selected,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(Spacing8),
-                enter = scaleIn(animationSpec = Motion.fastSpatial()) + fadeIn(Motion.fastEffects()),
-                exit = scaleOut(animationSpec = Motion.fastSpatial()) + fadeOut(Motion.fastEffects()),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.CheckCircle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(IconSizeSmall),
-                )
-            }
-        }
+        Box { content() }
     }
 }

@@ -63,6 +63,7 @@
     <string name="see_all_section">See all, %1$s</string>
     <string name="anime_count">%d Anime</string>
     <string name="mean_score">Mean Score</string>
+    <string name="finish_rate">Finish Rate</string>
     <string name="rewatched">Rewatched</string>
     <string name="view_profile_mal">View profile on MAL</string>
     <string name="airing_in">Airing in %s</string>

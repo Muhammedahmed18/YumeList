@@ -13,10 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -51,10 +50,8 @@ import com.axiel7.moelist.ui.theme.Motion
 /** Horizontal margin of the list items from the screen edge. */
 val ListSegmentHorizontalPadding: Dp = Spacing12
 
-private val PlusOneButtonMinWidth = 72.dp
-
-/** Also reserved by list rows that have no +1 button, so every card keeps the same height. */
-internal val PlusOneButtonHeight = 36.dp
+/** Visible height of the +1 button, mirrored by the loading placeholder. */
+internal val PlusOneButtonHeight = 40.dp
 
 /**
  * One row of an M3 Expressive *segmented* list: rows sit [ListItemDefaults.SegmentedGap] (2dp)
@@ -175,19 +172,17 @@ fun ListProgressBar(
 // +1 button
 // ---------------------------------------------------------------------------------------------
 
-/** "+1" pill button. Morphs to a rounded square while pressed (M3 Expressive pressed shape). */
+/** "+1" tonal button. Morphs to a rounded square while pressed (M3 Expressive pressed shape). */
 @Composable
 fun PlusOneButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Button(
+    FilledTonalButton(
         onClick = onClick,
         shapes = ButtonDefaults.shapes(),
         // A minimum, not a fixed height, so large fonts aren't clipped
-        modifier = modifier
-            .heightIn(min = PlusOneButtonHeight)
-            .widthIn(min = PlusOneButtonMinWidth),
+        modifier = modifier.heightIn(min = PlusOneButtonHeight),
         contentPadding = PaddingValues(horizontal = Spacing16),
     ) {
         Text(

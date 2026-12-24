@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.ui.base.ThemeStyle
 import com.axiel7.moelist.ui.theme.BorderThin
-import com.axiel7.moelist.ui.theme.ShapeMedium
+import com.axiel7.moelist.ui.theme.ShapeLarge
 import com.axiel7.moelist.ui.theme.Spacing4
 
 /*
@@ -51,7 +51,8 @@ fun ThemeMiniPreview(
     pureBlack: Boolean = false,
 ) {
     val darkBackground = if (pureBlack) Color.Black else PreviewDarkBackground
-    val shape = ShapeMedium
+    // Concentric with the selected choice card around it (24dp corner, 8dp inset)
+    val shape = ShapeLarge
     Row(
         modifier = modifier
             .fillMaxWidth()

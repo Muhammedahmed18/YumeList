@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -47,7 +48,6 @@ import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
-import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.ShapeFull
 import com.axiel7.moelist.ui.theme.ShapePoster
@@ -56,6 +56,10 @@ import com.axiel7.moelist.utils.NumExtensions.toStringPositiveValueOrUnknown
 
 /** Gap between the poster and the info column; the placeholder row mirrors it. */
 private val InfoColumnStartPadding = Spacing16
+
+/** The app's shared medium poster size (2:3). */
+private val PosterWidth = MEDIA_POSTER_MEDIUM_WIDTH.dp
+private val PosterHeight = MEDIA_POSTER_MEDIUM_HEIGHT.dp
 
 /** Episode/chapter progress bar thickness in a list row (the detail and edit bars stay 12dp). */
 private val ListItemProgressBarHeight = 8.dp
@@ -157,9 +161,7 @@ fun StandardUserMediaListItem(
                     url = item.node.mainPicture?.large,
                     sharedKey = posterKey,
                     showShadow = true,
-                    modifier = Modifier
-                        .height(MEDIA_POSTER_MEDIUM_HEIGHT.dp)
-                        .width(MEDIA_POSTER_MEDIUM_WIDTH.dp)
+                    modifier = Modifier.size(width = PosterWidth, height = PosterHeight)
                 )
 
                 // Score badge — bottom-left overlay (only when a score is given)
@@ -177,7 +179,7 @@ fun StandardUserMediaListItem(
                     .weight(1f)
                     .padding(start = InfoColumnStartPadding)
                     // At least as tall as the poster, so the progress sits at its bottom
-                    .heightIn(min = MEDIA_POSTER_MEDIUM_HEIGHT.dp),
+                    .heightIn(min = PosterHeight),
             ) {
                 Text(
                     text = item.node.userPreferredTitle(),
@@ -229,20 +231,15 @@ fun StandardUserMediaListItem(
 
                 Spacer(modifier = Modifier.weight(1f))
 
-                // Count and +1 sit right above the bar they describe. The minimum height
-                // keeps every card's rhythm the same when there's no +1.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = MinTouchTarget),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing8)
+                // Count, bar and a full-width +1 fill the foot of the column beside the poster
+                Column(
+                    modifier = Modifier.padding(top = Spacing8),
+                    verticalArrangement = Arrangement.spacedBy(Spacing8)
                 ) {
                     Row(
                         modifier = Modifier
-                            .weight(1f)
                             .clearAndSetSemantics { contentDescription = progressDescription },
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RollingNumberText(
                             targetValue = userProgress ?: 0,
@@ -261,27 +258,25 @@ fun StandardUserMediaListItem(
                         )
                     }
 
+                    // Only when the total is known, so unknown-progress entries don't keep
+                    // an empty gap. Always the primary colour (not the status colour), so a
+                    // dropped item isn't drawn in the error colour.
+                    if ((totalProgress ?: 0) > 0) {
+                        ListProgressBar(
+                            progress = item.calculateProgressBarValue(),
+                            height = ListItemProgressBarHeight,
+                        )
+                    }
+
                     if (showQuickAdd) {
-                        // Morphs from a pill to a rounded square while pressed
                         PlusOneButton(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                 onClickPlus()
-                            }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                }
-
-                // Only when the total is known, so unknown-progress entries don't keep an
-                // empty gap. Always the primary colour (not the status colour), so a
-                // dropped item isn't drawn in the error colour.
-                if ((totalProgress ?: 0) > 0) {
-                    Spacer(modifier = Modifier.height(Spacing8))
-                    // Thinner than the 12dp detail/edit bar: it sits under dense row text
-                    ListProgressBar(
-                        progress = item.calculateProgressBarValue(),
-                        height = ListItemProgressBarHeight,
-                    )
                 }
             }
         }
@@ -301,9 +296,7 @@ fun StandardUserMediaListItemPlaceholder(
         ) {
             // Poster placeholder
             SkeletonBox(
-                modifier = Modifier
-                    .height(MEDIA_POSTER_MEDIUM_HEIGHT.dp)
-                    .width(MEDIA_POSTER_MEDIUM_WIDTH.dp),
+                modifier = Modifier.size(width = PosterWidth, height = PosterHeight),
                 shape = ShapePoster,
             )
 
@@ -312,7 +305,7 @@ fun StandardUserMediaListItemPlaceholder(
                 modifier = Modifier
                     .weight(1f)
                     .padding(start = InfoColumnStartPadding)
-                    .heightIn(min = MEDIA_POSTER_MEDIUM_HEIGHT.dp)
+                    .heightIn(min = PosterHeight)
             ) {
                 // Title line
                 SkeletonBox(
@@ -341,34 +334,26 @@ fun StandardUserMediaListItemPlaceholder(
 
                 Spacer(modifier = Modifier.weight(1f))
 
-                // Count and +1 placeholders
-                Row(
+                // Count, bar and +1 placeholders
+                SkeletonBox(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = MinTouchTarget),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    SkeletonBox(
-                        modifier = Modifier
-                            .width(64.dp)
-                            .height(20.dp)
-                    )
-                    SkeletonBox(
-                        modifier = Modifier
-                            .width(72.dp)
-                            .height(PlusOneButtonHeight),
-                        shape = ShapeFull,
-                    )
-                }
-
+                        .width(64.dp)
+                        .height(20.dp)
+                )
                 Spacer(modifier = Modifier.height(Spacing8))
-
-                // Progress bar placeholder — inside info column, same as real item
                 SkeletonBox(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(12.dp),
+                        .height(ListItemProgressBarHeight),
+                    shape = ShapeFull,
+                )
+                Spacer(modifier = Modifier.height(Spacing8))
+                SkeletonBox(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        // The real button's touch target is a little taller than it looks
+                        .padding(vertical = Spacing4)
+                        .height(PlusOneButtonHeight),
                     shape = ShapeFull,
                 )
             }

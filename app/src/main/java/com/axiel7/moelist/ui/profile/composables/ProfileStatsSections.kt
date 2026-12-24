@@ -1,310 +1,278 @@
 package com.axiel7.moelist.ui.profile.composables
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.ui.composables.ErrorState
-import com.axiel7.moelist.ui.composables.RollingNumberText
 import com.axiel7.moelist.ui.composables.defaultPlaceholder
+import com.axiel7.moelist.ui.composables.preferences.SettingsGroup
+import com.axiel7.moelist.ui.composables.preferences.settingsItemColors
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.outlined.CloudOff
-import com.axiel7.moelist.ui.theme.IconSizeMedium
+import com.axiel7.moelist.ui.theme.CardPadding
 import com.axiel7.moelist.ui.theme.IconSizeDefault
-import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.ShapeCardLarge
+import com.axiel7.moelist.ui.theme.ShapeProgressBar
 import com.axiel7.moelist.ui.theme.Spacing12
-import com.axiel7.moelist.ui.theme.Spacing8
-import com.axiel7.moelist.ui.theme.Spacing4
+import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing2
-import com.axiel7.moelist.ui.theme.Motion
+import com.axiel7.moelist.ui.theme.Spacing4
+import com.axiel7.moelist.ui.theme.Spacing8
+import kotlin.math.roundToInt
 
 /*
- * Profile list statuses as cards (replaces the old stacked bar + legend and the Activity tiles):
+ * The statistics of one media type on the profile:
  *
- *   ┌──────────────┐┌──────────────┐
- *   │ Watching     ││ Plan to watch│   two large cards: what you're on now and what's next
- *   └──────────────┘└──────────────┘
- *   ┌────────┐┌────────┐┌──────────┐
- *   │Completed││On hold││ Dropped  │   three smaller, neutral cards
- *   └────────┘└────────┘└──────────┘
- *
- * The card heights come from the screen (see ProfileView), so the page fills a tall phone and
- * still fits a small one without scrolling. Every card opens its list.
+ *   ┌ Summary ────────────────┐  mean score, days / chapters... (2 x 2)
+ *   └─────────────────────────┘
+ *   ████████████████▓▓▒░          how the list splits between the statuses
+ *   ┌ Watching        5   1% ┐
+ *   │ ...                    │  one row per status; each opens that list
+ *   └ Dropped        12   2% ┘
  */
 
-/** Gap between cards. */
-val ProfileCardGap = Spacing8
+/** One number of the summary card. [value] is already formatted. */
+data class ProfileMetric(
+    @StringRes val labelRes: Int,
+    val value: String,
+)
 
-/** Card corners at rest, and tightened while pressed (M3 Expressive pressed shape). */
-// Matches ShapeCardLarge (28dp); a Dp because the corner animates while pressed
-private val CardCorner = 28.dp
-private val CardPressedCorner = 16.dp
+private val DistributionBarHeight = 12.dp
+/** Smallest share of the bar a non-empty status gets, so one title out of 800 still shows. */
+private const val MinSegmentFraction = 0.02f
+private val ErrorMinHeight = 240.dp
 
-/** The statuses in display order: the two main ones first, then the other three. */
+/** Both media types list the two "current" statuses first. */
 fun profileStatuses(mediaType: MediaType): List<ListStatus> =
-    if (mediaType == MediaType.ANIME) {
-        listOf(
-            ListStatus.WATCHING, ListStatus.PLAN_TO_WATCH,
-            ListStatus.COMPLETED, ListStatus.ON_HOLD, ListStatus.DROPPED
-        )
-    } else {
-        listOf(
-            ListStatus.READING, ListStatus.PLAN_TO_READ,
-            ListStatus.COMPLETED, ListStatus.ON_HOLD, ListStatus.DROPPED
-        )
-    }
+    ListStatus.listStatusValues(mediaType).toList()
 
 /**
- * The five status cards for one media type.
+ * Summary card, distribution bar and status rows.
  *
- * - Loading: the same cards, with placeholder bars where the counts go (nothing jumps on load).
- * - Error: one card of the same total height with a Retry button.
+ * - Loading: the same layout with placeholders where the numbers go (nothing jumps on load).
+ * - Error: one card with a Retry button.
  */
 @Composable
-fun ProfileStatusCards(
+fun ProfileStats(
     mediaType: MediaType,
     counts: Map<ListStatus, Int>,
+    metrics: List<ProfileMetric>,
     isLoading: Boolean,
     isError: Boolean,
-    largeCardHeight: Dp,
-    smallCardHeight: Dp,
     onRetry: () -> Unit,
     onStatusClick: (ListStatus) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (isError && !isLoading) {
-        StatusCardsError(
-            height = largeCardHeight + ProfileCardGap + smallCardHeight,
-            onRetry = onRetry,
-            modifier = modifier,
-        )
+        StatsError(onRetry = onRetry, modifier = modifier)
         return
     }
 
     val statuses = profileStatuses(mediaType)
-    val main = statuses.take(2)
-    val others = statuses.drop(2)
-    val mainColors = listOf(
-        MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer,
-        MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer,
-    )
+    val total = statuses.sumOf { counts[it] ?: 0 }
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(ProfileCardGap)
+        verticalArrangement = Arrangement.spacedBy(Spacing16),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(ProfileCardGap)
-        ) {
-            main.forEachIndexed { index, status ->
-                val (container, content) = mainColors[index]
-                LargeStatusCard(
-                    status = status,
-                    count = counts[status] ?: 0,
-                    isLoading = isLoading,
-                    containerColor = container,
-                    contentColor = content,
+        SummaryCard(metrics = metrics, isLoading = isLoading)
+        DistributionBar(
+            statuses = statuses,
+            counts = counts,
+            total = if (isLoading) 0 else total,
+        )
+        SettingsGroup {
+            statuses.forEachIndexed { index, status ->
+                val count = counts[status] ?: 0
+                SegmentedListItem(
                     onClick = { onStatusClick(status) },
-                    modifier = Modifier
-                        .weight(1f)
-                        // Minimum, not fixed: a large font makes the card grow instead of clip
-                        .heightIn(min = largeCardHeight),
-                )
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(ProfileCardGap)
-        ) {
-            others.forEach { status ->
-                SmallStatusCard(
-                    status = status,
-                    count = counts[status] ?: 0,
-                    isLoading = isLoading,
-                    onClick = { onStatusClick(status) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = smallCardHeight),
-                )
+                    enabled = !isLoading,
+                    shapes = ListItemDefaults.segmentedShapes(index = index, count = statuses.size),
+                    colors = settingsItemColors(),
+                    leadingContent = {
+                        Icon(
+                            imageVector = status.icon,
+                            contentDescription = null,
+                            tint = status.primaryColor(),
+                            modifier = Modifier.size(IconSizeDefault),
+                        )
+                    },
+                    trailingContent = {
+                        StatusValue(count = count, total = total, isLoading = isLoading)
+                    },
+                ) {
+                    Text(text = status.localized())
+                }
             }
         }
     }
 }
 
-/** Card surface whose corners tighten while pressed, like the Home shortcut tiles. */
+/** Four numbers about the list, two per row. */
 @Composable
-private fun PressableStatusCard(
-    onClick: () -> Unit,
-    enabled: Boolean,
-    containerColor: Color,
-    contentColor: Color,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
+private fun SummaryCard(
+    metrics: List<ProfileMetric>,
+    isLoading: Boolean,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val corner by animateDpAsState(
-        targetValue = if (isPressed) CardPressedCorner else CardCorner,
-        animationSpec = Motion.fastSpatial(),
-        label = "statusCardCorner"
-    )
     Surface(
-        onClick = onClick,
-        enabled = enabled,
-        shape = RoundedCornerShape(corner),
-        color = containerColor,
-        contentColor = contentColor,
-        interactionSource = interactionSource,
-        modifier = modifier,
-        content = content,
-    )
-}
-
-/** Watching / Plan to watch: big count on a coloured container. */
-@Composable
-private fun LargeStatusCard(
-    status: ListStatus,
-    count: Int,
-    isLoading: Boolean,
-    containerColor: Color,
-    contentColor: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    PressableStatusCard(
-        onClick = onClick,
-        enabled = !isLoading,
-        containerColor = containerColor,
-        contentColor = contentColor,
-        modifier = modifier,
+        shape = ShapeCardLarge,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(Spacing16),
-            verticalArrangement = Arrangement.spacedBy(Spacing2)
+            modifier = Modifier.padding(CardPadding),
+            verticalArrangement = Arrangement.spacedBy(Spacing16),
         ) {
-            Icon(
-                imageVector = status.icon,
-                contentDescription = null,
-                modifier = Modifier.size(IconSizeDefault)
-            )
-            // Pushes the count and label to the bottom of the card, whatever its height
-            Spacer(modifier = Modifier.weight(1f))
-            StatusCount(count = count, isLoading = isLoading, large = true)
-            Text(
-                text = status.localized(),
-                style = MaterialTheme.typography.titleSmallEmphasized,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            metrics.chunked(2).forEach { rowMetrics ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing12),
+                ) {
+                    rowMetrics.forEach { metric ->
+                        Column(
+                            // One TalkBack stop per number
+                            modifier = Modifier
+                                .weight(1f)
+                                .semantics(mergeDescendants = true) {},
+                        ) {
+                            if (isLoading) {
+                                Box(
+                                    modifier = Modifier
+                                        .padding(vertical = Spacing4)
+                                        .size(width = 56.dp, height = 24.dp)
+                                        .defaultPlaceholder(visible = true)
+                                )
+                            } else {
+                                Text(
+                                    text = metric.value,
+                                    style = MaterialTheme.typography.headlineSmallEmphasized,
+                                )
+                            }
+                            Text(
+                                text = stringResource(metric.labelRes),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
-/** Completed / On hold / Dropped: smaller, neutral, icon in the status colour. */
+/** Decorative: the rows below say the same in text. */
 @Composable
-private fun SmallStatusCard(
-    status: ListStatus,
-    count: Int,
-    isLoading: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+private fun DistributionBar(
+    statuses: List<ListStatus>,
+    counts: Map<ListStatus, Int>,
+    total: Int,
 ) {
-    PressableStatusCard(
-        onClick = onClick,
-        enabled = !isLoading,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier,
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(DistributionBarHeight)
+            .clip(ShapeProgressBar),
+        horizontalArrangement = Arrangement.spacedBy(Spacing2),
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = Spacing16, vertical = Spacing12),
-            verticalArrangement = Arrangement.spacedBy(Spacing2)
-        ) {
-            Icon(
-                imageVector = status.icon,
-                contentDescription = null,
-                tint = status.primaryColor(),
-                modifier = Modifier.size(IconSizeMedium)
+        if (total == 0) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             )
-            Spacer(modifier = Modifier.weight(1f))
-            StatusCount(count = count, isLoading = isLoading, large = false)
-            Text(
-                text = status.localized(),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        } else {
+            statuses.forEach { status ->
+                val count = counts[status] ?: 0
+                if (count > 0) {
+                    Box(
+                        modifier = Modifier
+                            .weight((count.toFloat() / total).coerceAtLeast(MinSegmentFraction))
+                            .fillMaxHeight()
+                            .background(status.primaryColor())
+                    )
+                }
+            }
         }
     }
 }
 
-/** The count (rolls when switching Anime / Manga), a placeholder while loading, dimmed at 0. */
+/** A row's count and its share of the whole list. */
 @Composable
-private fun StatusCount(
+private fun StatusValue(
     count: Int,
+    total: Int,
     isLoading: Boolean,
-    large: Boolean,
 ) {
     if (isLoading) {
         Box(
             modifier = Modifier
-                .padding(vertical = Spacing4)
-                .size(width = if (large) 56.dp else 32.dp, height = if (large) 36.dp else 22.dp)
+                .size(width = 48.dp, height = 20.dp)
                 .defaultPlaceholder(visible = true)
         )
-    } else {
-        val contentColor = LocalContentColor.current
-        RollingNumberText(
-            targetValue = count,
-            style = if (large) MaterialTheme.typography.displaySmallEmphasized
-            else MaterialTheme.typography.titleLargeEmphasized,
-            color = if (count == 0) contentColor.copy(alpha = 0.5f) else contentColor,
+        return
+    }
+
+    val percent = if (total == 0) 0 else (count * 100f / total).roundToInt()
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = count.toString(),
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            // A few titles in a long list would otherwise read as 0%
+            text = if (count > 0 && percent == 0) "<1%" else "$percent%",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
 
-/** Replaces all five cards when the stats can't be loaded. */
+/** Replaces the whole block when the stats can't be loaded. */
 @Composable
-private fun StatusCardsError(
-    height: Dp,
+private fun StatsError(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        shape = RoundedCornerShape(CardCorner),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = ShapeCardLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = height),
+            .heightIn(min = ErrorMinHeight),
     ) {
-        // Centred in the card, which keeps the height of the five cards it replaces
         Box(contentAlignment = Alignment.Center) {
             ErrorState(
                 icon = Icons.Outlined.CloudOff,

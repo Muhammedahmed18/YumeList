@@ -1,6 +1,11 @@
 package com.axiel7.moelist.ui.main
 
 import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -123,10 +128,14 @@ fun MainNavigation(
         CompositionLocalProvider(
             LocalSharedTransitionScope provides this,
             LocalNavMotion provides navMotion,
+            // With a pinned bar, the pages above the tabs stop short of it
+            LocalPinnedBarPadding provides
+                    if (barOnAllScreens && isCompactScreen) padding.calculateBottomPadding()
+                    else 0.dp,
         ) {
             val entries = entryProvider<NavKey> {
                 entry<Route.Tab.Home>(metadata = TabMetadata) {
-                    NavScreen {
+                    NavScreen(isTab = true) {
                         HomeView(
                             isLoggedIn = loggedIn,
                             isCompactScreen = compact,
@@ -141,10 +150,14 @@ fun MainNavigation(
                 }
 
                 entry<Route.Tab.Anime>(metadata = TabMetadata) {
-                    NavScreen {
+                    NavScreen(isTab = true) {
                         if (!loggedIn) {
                             // Guest: say what signing in unlocks here
                             LoginView(
+                                modifier = Modifier.padding(
+                                    bottom = screenPadding.forListTab(compact)
+                                        .calculateBottomPadding()
+                                ),
                                 title = stringResource(R.string.guest_anime_title),
                                 subtitle = stringResource(R.string.guest_anime_desc),
                                 icon = Icons.Filled.Tv,
@@ -154,7 +167,7 @@ fun MainNavigation(
                                 mediaType = MediaType.ANIME,
                                 isCompactScreen = compact,
                                 navActionManager = navActionManager,
-                                padding = screenPadding.forListTab(compact, pinnedBar),
+                                padding = screenPadding.forListTab(compact),
                                 useListTabs = listTabs,
                                 onSortClickTrigger = onSortClickTrigger
                             )
@@ -163,9 +176,13 @@ fun MainNavigation(
                 }
 
                 entry<Route.Tab.Manga>(metadata = TabMetadata) {
-                    NavScreen {
+                    NavScreen(isTab = true) {
                         if (!loggedIn) {
                             LoginView(
+                                modifier = Modifier.padding(
+                                    bottom = screenPadding.forListTab(compact)
+                                        .calculateBottomPadding()
+                                ),
                                 title = stringResource(R.string.guest_manga_title),
                                 subtitle = stringResource(R.string.guest_manga_desc),
                                 icon = Icons.AutoMirrored.Rounded.MenuBook,
@@ -175,7 +192,7 @@ fun MainNavigation(
                                 mediaType = MediaType.MANGA,
                                 isCompactScreen = compact,
                                 navActionManager = navActionManager,
-                                padding = screenPadding.forListTab(compact, pinnedBar),
+                                padding = screenPadding.forListTab(compact),
                                 useListTabs = listTabs,
                                 onSortClickTrigger = onSortClickTrigger
                             )
@@ -300,7 +317,7 @@ fun MainNavigation(
                             mediaType = args.mediaType,
                             isCompactScreen = compact,
                             navActionManager = navActionManager,
-                            // With a pinned bar the NavDisplay is already padded above it
+                            // With a pinned bar NavScreen already pads this page above it
                             padding = screenPadding.withBottom(
                                 if (pinnedBar) 0.dp
                                 else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -315,10 +332,12 @@ fun MainNavigation(
                 entry<Route.FullPoster>(metadata = FullPosterMetadata) {
                     val args = it
 
-                    FullPosterView(
-                        pictures = args.pictures,
-                        navActionManager = navActionManager
-                    )
+                    Box(Modifier.padding(bottom = LocalPinnedBarPadding.current)) {
+                        FullPosterView(
+                            pictures = args.pictures,
+                            navActionManager = navActionManager
+                        )
+                    }
                 }
 
                 entry<Route.Profile> {
@@ -416,27 +435,44 @@ private fun AnimatedContentTransitionScope<Scene<NavKey>>.isFadeTransition(): Bo
     return (TabKey in from && TabKey in to) || FullPosterKey in from || FullPosterKey in to
 }
 
-/** A destination's content, with its animation scope provided (see ProvideNavAnimatedScope). */
+/** Space the pinned bottom bar takes from the pages above the tabs; 0 when it isn't pinned. */
+private val LocalPinnedBarPadding = compositionLocalOf { 0.dp }
+
+/**
+ * A destination's content, with its animation scope provided (see ProvideNavAnimatedScope).
+ * The tabs draw under the floating bar and pad their own lists; other pages stop above it
+ * while it's pinned, so their bottom controls aren't covered.
+ */
 @Composable
-private fun NavScreen(content: @Composable () -> Unit) {
-    LocalNavAnimatedContentScope.current.ProvideNavAnimatedScope(content)
+private fun NavScreen(
+    isTab: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val bottom = if (isTab) 0.dp else LocalPinnedBarPadding.current
+    LocalNavAnimatedContentScope.current.ProvideNavAnimatedScope {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                // Opaque, so the page underneath doesn't show through during transitions
+                .then(
+                    if (bottom > 0.dp) Modifier.background(MaterialTheme.colorScheme.surface)
+                    else Modifier
+                )
+                .padding(bottom = bottom),
+        ) {
+            content()
+        }
+    }
 }
 
 /**
- * Bottom space of the Anime / Manga tabs: none when the pinned bar already pads the NavDisplay,
- * the system navigation bar beside the tablet rail (nothing else applies it there), and the
- * bottom bar's height otherwise.
+ * Bottom space of the Anime / Manga tabs: the system navigation bar beside the tablet rail
+ * (nothing else applies it there), and the bottom bar's height otherwise.
  */
 @Composable
-private fun PaddingValues.forListTab(
-    isCompactScreen: Boolean,
-    barOnAllScreens: Boolean,
-): PaddingValues = withBottom(
-    when {
-        barOnAllScreens -> 0.dp
-        !isCompactScreen -> WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        else -> calculateBottomPadding()
-    }
+private fun PaddingValues.forListTab(isCompactScreen: Boolean): PaddingValues = withBottom(
+    if (isCompactScreen) calculateBottomPadding()
+    else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 )
 
 @Composable
