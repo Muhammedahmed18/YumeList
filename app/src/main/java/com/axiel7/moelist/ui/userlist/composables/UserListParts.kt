@@ -1,5 +1,6 @@
 package com.axiel7.moelist.ui.userlist.composables
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -52,6 +53,7 @@ val ListSegmentHorizontalPadding: Dp = Spacing12
 
 /** Visible height of the +1 button, mirrored by the loading placeholder. */
 internal val PlusOneButtonHeight = 40.dp
+private val PlusOneButtonMinWidth = 72.dp
 
 /**
  * One row of an M3 Expressive *segmented* list: rows sit [ListItemDefaults.SegmentedGap] (2dp)
@@ -182,7 +184,9 @@ fun PlusOneButton(
         onClick = onClick,
         shapes = ButtonDefaults.shapes(),
         // A minimum, not a fixed height, so large fonts aren't clipped
-        modifier = modifier.heightIn(min = PlusOneButtonHeight),
+        modifier = modifier
+            .heightIn(min = PlusOneButtonHeight)
+            .widthIn(min = PlusOneButtonMinWidth),
         contentPadding = PaddingValues(horizontal = Spacing16),
     ) {
         Text(

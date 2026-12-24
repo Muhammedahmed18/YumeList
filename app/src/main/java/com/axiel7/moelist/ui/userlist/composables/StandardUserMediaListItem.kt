@@ -1,5 +1,6 @@
 package com.axiel7.moelist.ui.userlist.composables
 
+import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.composables.score.MyScoreBadge
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
@@ -231,31 +232,50 @@ fun StandardUserMediaListItem(
 
                 Spacer(modifier = Modifier.weight(1f))
 
-                // Count, bar and a full-width +1 fill the foot of the column beside the poster
+                // Count with +1 beside it, over a full-width bar, at the foot of the column
                 Column(
                     modifier = Modifier.padding(top = Spacing8),
-                    verticalArrangement = Arrangement.spacedBy(Spacing8)
+                    verticalArrangement = Arrangement.spacedBy(Spacing4)
                 ) {
+                    // The minimum height keeps every card's rhythm the same when there's no +1
                     Row(
                         modifier = Modifier
-                            .clearAndSetSemantics { contentDescription = progressDescription },
+                            .fillMaxWidth()
+                            .heightIn(min = MinTouchTarget),
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing12)
                     ) {
-                        RollingNumberText(
-                            targetValue = userProgress ?: 0,
-                            style = MaterialTheme.typography.titleLargeEmphasized,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = buildString {
-                                append(" / ${totalProgress.toStringPositiveValueOrUnknown()}")
-                                if (progressUnit != null) append(" $progressUnit")
-                            },
-                            style = MaterialTheme.typography.labelLarge.tabular(),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clearAndSetSemantics { contentDescription = progressDescription },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RollingNumberText(
+                                targetValue = userProgress ?: 0,
+                                style = MaterialTheme.typography.titleLargeEmphasized,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = buildString {
+                                    append(" / ${totalProgress.toStringPositiveValueOrUnknown()}")
+                                    if (progressUnit != null) append(" $progressUnit")
+                                },
+                                style = MaterialTheme.typography.labelLarge.tabular(),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        if (showQuickAdd) {
+                            PlusOneButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                    onClickPlus()
+                                }
+                            )
+                        }
                     }
 
                     // Only when the total is known, so unknown-progress entries don't keep
@@ -265,16 +285,6 @@ fun StandardUserMediaListItem(
                         ListProgressBar(
                             progress = item.calculateProgressBarValue(),
                             height = ListItemProgressBarHeight,
-                        )
-                    }
-
-                    if (showQuickAdd) {
-                        PlusOneButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                onClickPlus()
-                            },
-                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
@@ -334,26 +344,31 @@ fun StandardUserMediaListItemPlaceholder(
 
                 Spacer(modifier = Modifier.weight(1f))
 
-                // Count, bar and +1 placeholders
-                SkeletonBox(
+                // Count, +1 and bar placeholders
+                Row(
                     modifier = Modifier
-                        .width(64.dp)
-                        .height(20.dp)
-                )
-                Spacer(modifier = Modifier.height(Spacing8))
+                        .fillMaxWidth()
+                        .heightIn(min = MinTouchTarget),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    SkeletonBox(
+                        modifier = Modifier
+                            .width(64.dp)
+                            .height(20.dp)
+                    )
+                    SkeletonBox(
+                        modifier = Modifier
+                            .width(72.dp)
+                            .height(PlusOneButtonHeight),
+                        shape = ShapeFull,
+                    )
+                }
+                Spacer(modifier = Modifier.height(Spacing4))
                 SkeletonBox(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(ListItemProgressBarHeight),
-                    shape = ShapeFull,
-                )
-                Spacer(modifier = Modifier.height(Spacing8))
-                SkeletonBox(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        // The real button's touch target is a little taller than it looks
-                        .padding(vertical = Spacing4)
-                        .height(PlusOneButtonHeight),
                     shape = ShapeFull,
                 )
             }
