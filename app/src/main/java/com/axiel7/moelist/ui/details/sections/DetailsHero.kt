@@ -22,7 +22,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.height
@@ -134,16 +133,18 @@ fun DetailsHero(
                     ).ifEmpty { listOf(stringResource(R.string.unknown)) }
                     DetailsConnectedPills(segments = formatAndYear)
 
-                    val countText = when (details) {
-                        is AnimeDetails ->
-                            "${stringResource(R.string.episodes).replaceFirstChar { it.uppercase() }} (${details.numEpisodes.countOrDash()})"
-                        is MangaDetails ->
-                            "${stringResource(R.string.chapters).replaceFirstChar { it.uppercase() }} (${details.numChapters.countOrDash()})"
+                    // MAL gives 0 (or nothing) while the total isn't known: no pill then
+                    val count = when (details) {
+                        is AnimeDetails -> details.numEpisodes
+                        is MangaDetails -> details.numChapters
                         else -> null
                     }
-                    if (countText != null) {
+                    if (count != null && count > 0) {
+                        val countLabel = stringResource(
+                            if (isAnime) R.string.episodes else R.string.chapters
+                        ).replaceFirstChar { it.uppercase() }
                         DetailsConnectedPills(
-                            segments = listOf(countText),
+                            segments = listOf("$countLabel ($count)"),
                             accentFirst = false
                         )
                     }
@@ -156,8 +157,7 @@ fun DetailsHero(
                             text = creators,
                             style = MaterialTheme.typography.bodyMediumEmphasized,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
+                            // No line limit: this is the only place that lists them
                             modifier = Modifier.semantics {
                                 contentDescription = "$creatorsLabel, $creators"
                             }

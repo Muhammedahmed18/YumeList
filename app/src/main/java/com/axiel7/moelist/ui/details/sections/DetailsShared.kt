@@ -232,10 +232,6 @@ internal fun DetailsFilterPill(
     }
 }
 
-/** Formats a nullable count as the number, or "-" when null/non-positive. */
-internal fun Int?.countOrDash(): String =
-    if (this != null && this > 0) this.toString() else "-"
-
 /** Color that represents a media's airing / publishing status. */
 @Composable
 internal fun MediaStatus.statusColor(): Color = when (this) {

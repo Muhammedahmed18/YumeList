@@ -7,11 +7,11 @@ import androidx.compose.ui.res.stringResource
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.base.LocalizableAndColorable
 import com.axiel7.moelist.ui.icons.Icons
+import com.axiel7.moelist.ui.icons.rounded.BookmarkBorder
 import com.axiel7.moelist.ui.icons.rounded.CheckCircleOutline
 import com.axiel7.moelist.ui.icons.rounded.HighlightOff
 import com.axiel7.moelist.ui.icons.rounded.PauseCircleOutline
 import com.axiel7.moelist.ui.icons.rounded.PlayCircleOutline
-import com.axiel7.moelist.ui.icons.rounded.Schedule
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -31,12 +31,12 @@ enum class ListStatus(
 
     @SerialName("plan_to_watch")
     PLAN_TO_WATCH(
-        icon = Icons.Rounded.Schedule
+        icon = Icons.Rounded.BookmarkBorder
     ),
 
     @SerialName("plan_to_read")
     PLAN_TO_READ(
-        icon = Icons.Rounded.Schedule
+        icon = Icons.Rounded.BookmarkBorder
     ),
 
     @SerialName("completed")

@@ -385,8 +385,6 @@ private fun MediaDetailsContent(
                         DetailsInfo(
                             details = uiState.mediaDetails,
                             isAnime = uiState.isAnime,
-                            studios = uiState.studiosJoined,
-                            authors = uiState.authorsJoined,
                             serialization = uiState.serializationJoined,
                             isLoading = uiState.isLoading,
                         )

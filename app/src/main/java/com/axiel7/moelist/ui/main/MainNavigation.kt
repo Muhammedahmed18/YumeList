@@ -234,6 +234,7 @@ fun MainNavigation(
                 entry<Route.SeasonChart> {
                     NavScreen {
                         SeasonChartView(
+                            isLoggedIn = loggedIn,
                             navActionManager = navActionManager
                         )
                     }

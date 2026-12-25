@@ -149,6 +149,24 @@ object ContextExtensions {
     }
 
     @RequiresApi(Build.VERSION_CODES.S)
+    /** Android's notification settings of this app (Android 8+). */
+    fun Context.openNotificationSettings() {
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        } else {
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:${packageName}")
+            )
+        }
+        try {
+            startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            showToast(getString(R.string.no_app_found))
+        }
+    }
+
     fun Context.openByDefaultSettings() {
         try {
             // Samsung OneUI 4 bug can't open ACTION_APP_OPEN_BY_DEFAULT_SETTINGS

@@ -1,5 +1,6 @@
 package com.axiel7.moelist.ui.more.notifications
 
+import android.text.format.DateUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -7,14 +8,20 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.axiel7.moelist.ui.composables.LocalSnackbarHostState
+import com.axiel7.moelist.ui.composables.SnackbarType
 import com.axiel7.moelist.ui.composables.preferences.LocalSettingsItemPosition
+import com.axiel7.moelist.ui.composables.showAppSnackbar
 import com.axiel7.moelist.ui.icons.rounded.Notifications
 import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.composables.revealOnEnter
@@ -48,6 +55,7 @@ import com.axiel7.moelist.ui.icons.rounded.NotificationsOff
 import com.axiel7.moelist.ui.theme.Spacing48
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.worker.SavedReminder
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -77,6 +85,27 @@ private fun NotificationsViewContent(
     navActionManager: NavActionManager,
 ) {
     val keys = uiState.notifications?.asMap()?.keys?.toList().orEmpty()
+    val snackbarHostState = LocalSnackbarHostState.current
+    val scope = rememberCoroutineScope()
+    val deletedText = stringResource(R.string.reminder_deleted)
+    val undoText = stringResource(R.string.undo)
+    fun deleteReminder(animeId: Int) {
+        // Deleting covers every reminder of the anime, so Undo brings all of them back
+        val deleted = keys
+            .mapNotNull { SavedReminder.of(it.name, uiState.notifications?.get(it) as? String) }
+            .filter { it.animeId == animeId }
+        event?.removeNotification(animeId)
+        scope.launch {
+            val action = snackbarHostState.showAppSnackbar(
+                message = deletedText,
+                type = SnackbarType.INFO,
+                highlight = deleted.firstOrNull()?.title,
+                actionLabel = undoText,
+            )
+            if (action == SnackbarResult.ActionPerformed) event?.undoRemoveNotification(deleted)
+        }
+    }
+
     var showDeleteAllDialog by rememberSaveable { mutableStateOf(false) }
 
     if (showDeleteAllDialog) {
@@ -132,6 +161,9 @@ private fun NotificationsViewContent(
                         key(key.name) {
                             ReminderItem(
                                 title = (uiState.notifications[key] as? String).orEmpty(),
+                                subtitle = uiState.nextTimes[key.name]?.let {
+                                    stringResource(R.string.next_reminder, it.toReminderTime())
+                                },
                                 canDelete = animeId != null,
                                 onClick = dropUnlessResumed {
                                     animeId?.let { id ->
@@ -141,7 +173,7 @@ private fun NotificationsViewContent(
                                         )
                                     }
                                 },
-                                onDelete = { animeId?.let { event?.removeNotification(it) } },
+                                onDelete = { animeId?.let { deleteReminder(it) } },
                             )
                         }
                     }
@@ -155,6 +187,8 @@ private fun NotificationsViewContent(
 @Composable
 private fun ReminderItem(
     title: String,
+    // When it goes off next, if that's known
+    subtitle: String?,
     canDelete: Boolean,
     onClick: () -> Unit,
     onDelete: () -> Unit,
@@ -187,6 +221,7 @@ private fun ReminderItem(
     ) {
         SettingsNavItem(
             title = title,
+            subtitle = subtitle,
             icon = Icons.Rounded.Notifications,
             onClick = onClick,
             trailingContent = {
@@ -200,6 +235,15 @@ private fun ReminderItem(
         )
     }
 }
+
+/** Weekday, date and time, in the phone's language and 12/24-hour setting. */
+@Composable
+private fun Long.toReminderTime(): String = DateUtils.formatDateTime(
+    LocalContext.current,
+    this,
+    DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or
+            DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL,
+)
 
 @Composable
 private fun DeleteAllNotificationsDialog(

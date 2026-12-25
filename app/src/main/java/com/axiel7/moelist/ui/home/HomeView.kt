@@ -105,6 +105,7 @@ import coil3.compose.AsyncImage
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.data.model.recommendation.ForYouResult
+import com.axiel7.moelist.data.model.recommendation.RecommendedMedia
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
 import com.axiel7.moelist.ui.composables.EmptyState
 import com.axiel7.moelist.ui.composables.ErrorState
@@ -120,6 +121,7 @@ import com.axiel7.moelist.ui.composables.posterSharedKey
 import com.axiel7.moelist.ui.composables.rememberLoadErrorState
 import com.axiel7.moelist.ui.home.composables.TodayCarousel
 import com.axiel7.moelist.ui.icons.rounded.AutoAwesome
+import com.axiel7.moelist.ui.login.SignInSheet
 import com.axiel7.moelist.ui.recommendations.composables.RECOMMENDATION_ROW_HEIGHT
 import com.axiel7.moelist.ui.recommendations.composables.RecommendationActionSnackbar
 import com.axiel7.moelist.ui.recommendations.composables.RecommendationPosterCard
@@ -461,7 +463,14 @@ private fun HomeViewContent(
         result = uiState.recommendationAction,
         onShown = { event?.onRecommendationActionShown() },
         onUndoHide = { event?.undoHideRecommendation(it) },
+        onUndoAdd = { event?.undoAddRecommendationToPlan(it) },
     )
+
+    // Guest mode: adding needs an account, so ask to sign in instead of failing
+    var showSignInSheet by remember { mutableStateOf(false) }
+    if (showSignInSheet) {
+        SignInSheet(onDismiss = { showSignInSheet = false })
+    }
 
     // Home is rebuilt every time you come back to it: only load when nothing is loaded yet
     // (or the login state changed), so coming back doesn't flash the skeletons again
@@ -743,6 +752,10 @@ private fun HomeViewContent(
                         uiState = uiState,
                         event = event,
                         isLoggedIn = isLoggedIn,
+                        onAddToPlan = { item ->
+                            if (isLoggedIn) event?.addRecommendationToPlan(item)
+                            else showSignInSheet = true
+                        },
                         navActionManager = navActionManager,
                     )
                 }
@@ -785,6 +798,7 @@ private fun ForYouSection(
     uiState: HomeUiState,
     event: HomeEvent?,
     isLoggedIn: Boolean,
+    onAddToPlan: (RecommendedMedia) -> Unit,
     navActionManager: NavActionManager,
 ) {
     val forYouListState = rememberLazyListState()
@@ -846,7 +860,7 @@ private fun ForYouSection(
                                 posterKey = posterKey,
                             )
                         },
-                        onAddToPlan = { event?.addRecommendationToPlan(item) },
+                        onAddToPlan = { onAddToPlan(item) },
                         onNotInterested = { event?.hideRecommendation(item) },
                     )
                 }

@@ -1,6 +1,11 @@
 package com.axiel7.moelist.ui.ranking
 
 import androidx.lifecycle.viewModelScope
+import com.axiel7.moelist.data.model.anime.AnimeRanking
+import com.axiel7.moelist.data.model.manga.MangaRanking
+import com.axiel7.moelist.data.model.media.BaseMyListStatus
+import com.axiel7.moelist.data.model.media.BaseRanking
+import com.axiel7.moelist.data.model.media.BasicMyListStatus
 import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.data.model.media.RankingType
 import com.axiel7.moelist.data.repository.AnimeRepository
@@ -8,6 +13,7 @@ import com.axiel7.moelist.data.repository.DefaultPreferencesRepository
 import com.axiel7.moelist.data.repository.MangaRepository
 import com.axiel7.moelist.ui.base.viewmodel.BaseViewModel
 import com.axiel7.moelist.utils.ApiErrorMapper
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -26,6 +32,20 @@ class MediaRankingViewModel(
 ) : BaseViewModel<MediaRankingUiState>(), MediaRankingEvent {
 
     override val mutableUiState = MutableStateFlow(MediaRankingUiState(rankingType))
+
+    /** What the app knows about list entries, for the pages still to load. */
+    private var knownStatuses: Map<Int, BaseMyListStatus?> = emptyMap()
+
+    private fun BaseRanking.withStatusFrom(statuses: Map<Int, BaseMyListStatus?>): BaseRanking {
+        if (node.id !in statuses) return this
+        val newStatus = statuses[node.id]?.let { BasicMyListStatus(it.status, it.score) }
+        if (node.myListStatus == newStatus) return this
+        return when (this) {
+            is AnimeRanking -> copy(node = node.copy(myListStatus = newStatus))
+            is MangaRanking -> copy(node = node.copy(myListStatus = newStatus))
+            else -> this
+        }
+    }
 
     override fun loadMore() {
         if (mutableUiState.value.canLoadMore) {
@@ -68,7 +88,14 @@ class MediaRankingViewModel(
 
                     if (result.data != null) {
                         if (uiState.nextPage == null) uiState.mediaList.clear()
-                        uiState.mediaList.addAll(result.data)
+                        // MAL can repeat a title on the next page: the list is keyed by id, and a
+                        // repeated key crashes it
+                        val knownIds = uiState.mediaList.mapTo(mutableSetOf()) { it.node.id }
+                        uiState.mediaList.addAll(
+                            result.data
+                                .filter { knownIds.add(it.node.id) }
+                                .map { it.withStatusFrom(knownStatuses) }
+                        )
 
                         mutableUiState.update {
                             it.copy(
@@ -93,12 +120,25 @@ class MediaRankingViewModel(
                 }
         }
 
-        if (rankingType != RankingType.SCORE) {
-            defaultPreferencesRepository.hideScores
-                .onEach { value ->
-                    mutableUiState.update { it.copy(hideScore = value) }
+        defaultPreferencesRepository.hideScores
+            .onEach { value ->
+                mutableUiState.update { it.copy(hideScore = value) }
+            }
+            .launchIn(viewModelScope)
+
+        // A status changed in the details shows here on coming back
+        val statusChanges: Flow<Map<Int, BaseMyListStatus?>> =
+            if (mediaType == MediaType.ANIME) animeRepository.knownStatuses
+            else mangaRepository.knownStatuses
+        statusChanges
+            .onEach { statuses ->
+                knownStatuses = statuses
+                val list = mutableUiState.value.mediaList
+                list.forEachIndexed { index, item ->
+                    val updated = item.withStatusFrom(statuses)
+                    if (updated !== item) list[index] = updated
                 }
-                .launchIn(viewModelScope)
-        }
+            }
+            .launchIn(viewModelScope)
     }
 }

@@ -33,7 +33,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -54,16 +53,20 @@ import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.data.model.media.WeekDay
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
+import com.axiel7.moelist.ui.composables.EmptyState
+import com.axiel7.moelist.ui.composables.ErrorState
+import com.axiel7.moelist.ui.composables.YumeListPullToRefreshBox
 import com.axiel7.moelist.ui.composables.connectedButtonShapes
 import com.axiel7.moelist.ui.composables.DefaultScaffoldWithTopAppBar
-import com.axiel7.moelist.ui.composables.LocalSnackbarHostState
 import com.axiel7.moelist.ui.composables.PosterSection
-import com.axiel7.moelist.ui.composables.SnackbarType
 import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_SMALL_WIDTH
 import com.axiel7.moelist.ui.composables.media.MediaItemVertical
 import com.axiel7.moelist.ui.composables.media.MediaItemVerticalPlaceholder
 import com.axiel7.moelist.ui.composables.posterSharedKey
-import com.axiel7.moelist.ui.composables.showAppSnackbar
+import com.axiel7.moelist.ui.composables.rememberLoadErrorState
+import com.axiel7.moelist.ui.icons.Icons
+import com.axiel7.moelist.ui.icons.outlined.CloudOff
+import com.axiel7.moelist.ui.icons.outlined.EventBusy
 import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.Spacing16
@@ -97,14 +100,13 @@ private fun CalendarContent(
     event: CalendarEvent?,
     navActionManager: NavActionManager,
 ) {
-    val snackbarHostState = LocalSnackbarHostState.current
-
-    LaunchedEffect(uiState.message) {
-        if (uiState.message != null) {
-            snackbarHostState.showAppSnackbar(uiState.message, type = SnackbarType.ERROR)
-            event?.onMessageDisplayed()
-        }
-    }
+    // Full-screen error stays until Retry (snackbar only when content is already showing)
+    val loadError = rememberLoadErrorState(
+        message = uiState.message,
+        hasContent = uiState.hasContent,
+        onMessageConsumed = { event?.onMessageDisplayed() },
+        onRetry = { event?.refresh() },
+    )
 
     DefaultScaffoldWithTopAppBar(
         title = stringResource(R.string.calendar),
@@ -126,73 +128,97 @@ private fun CalendarContent(
                 today = today,
                 onSelect = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
             )
-            // Swiping between days still works; the selector follows the pager
-            HorizontalPager(
-                state = pagerState,
+            if (loadError.value != null && !uiState.hasContent) {
+                ErrorState(
+                    icon = Icons.Outlined.CloudOff,
+                    message = loadError.value,
+                    onAction = {
+                        loadError.value = null
+                        event?.refresh()
+                    }
+                )
+            } else YumeListPullToRefreshBox(
+                isRefreshing = uiState.isLoading && uiState.hasContent,
+                onRefresh = { event?.refresh() },
                 modifier = Modifier.fillMaxSize(),
-                key = { it }
-            ) { page ->
-                val weekday = page + 1
-                val weekAnime = uiState.weekAnime(weekday)
-                // distinctBy: a repeated id would crash a keyed grid
-                val anime = remember(weekAnime) { weekAnime.distinctBy { it.node.id } }
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = MEDIA_POSTER_SMALL_WIDTH.dp),
-                    modifier = Modifier.fillMaxHeight(),
-                    contentPadding = PaddingValues(
-                        start = Spacing8,
-                        top = Spacing8,
-                        end = Spacing8,
-                        bottom = WindowInsets.navigationBars.asPaddingValues()
-                            .calculateBottomPadding()
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(Spacing16),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing8, Alignment.CenterHorizontally)
-                ) {
-                    items(
-                        items = anime,
-                        key = { it.node.id },
-                        contentType = { "media" }
-                    ) { item ->
-                        Box(
-                            modifier = Modifier.fillMaxWidth(),
-                            contentAlignment = Alignment.TopCenter
-                        ) {
-                            val posterKey = posterSharedKey(PosterSection.CALENDAR, MediaType.ANIME, item.node.id)
-                            val airTime = remember(item.node.broadcast) {
-                                item.node.broadcast?.localStartTime()
-                            }
-                            MediaItemVertical(
-                                imageUrl = item.node.mainPicture?.large,
-                                posterKey = posterKey,
-                                title = item.node.userPreferredTitle(),
-                                status = item.node.myListStatus?.status,
-                                subtitle = {
-                                    Text(
-                                        text = airTime ?: "??",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                },
-                                minLines = 2,
-                                onClick = dropUnlessResumed {
-                                    navActionManager.toMediaDetails(
-                                        MediaType.ANIME,
-                                        item.node.id,
-                                        posterUrl = item.node.mainPicture?.large,
-                                        posterKey = posterKey,
-                                    )
+            ) {
+                // Swiping between days still works; the selector follows the pager
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize(),
+                    key = { it }
+                ) { page ->
+                    val weekday = page + 1
+                    val weekAnime = uiState.weekAnime(weekday)
+                    // distinctBy: a repeated id would crash a keyed grid
+                    val anime = remember(weekAnime) { weekAnime.distinctBy { it.node.id } }
+                    if (anime.isEmpty() && !uiState.isLoading) {
+                        EmptyState(
+                            icon = Icons.Outlined.EventBusy,
+                            title = stringResource(R.string.calendar_empty_title),
+                            description = stringResource(R.string.calendar_empty_desc),
+                            // So pull to refresh works on an empty day too
+                            scrollable = true,
+                        )
+                    } else LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = MEDIA_POSTER_SMALL_WIDTH.dp),
+                        modifier = Modifier.fillMaxHeight(),
+                        contentPadding = PaddingValues(
+                            start = Spacing8,
+                            top = Spacing8,
+                            end = Spacing8,
+                            bottom = WindowInsets.navigationBars.asPaddingValues()
+                                .calculateBottomPadding() + Spacing16
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(Spacing16),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing8, Alignment.CenterHorizontally)
+                    ) {
+                        items(
+                            items = anime,
+                            key = { it.node.id },
+                            contentType = { "media" }
+                        ) { item ->
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.TopCenter
+                            ) {
+                                val posterKey = posterSharedKey(PosterSection.CALENDAR, MediaType.ANIME, item.node.id)
+                                val airTime = remember(item.node.broadcast) {
+                                    item.node.broadcast?.localStartTime()
                                 }
-                            )
+                                MediaItemVertical(
+                                    imageUrl = item.node.mainPicture?.large,
+                                    posterKey = posterKey,
+                                    title = item.node.userPreferredTitle(),
+                                    status = item.node.myListStatus?.status,
+                                    subtitle = {
+                                        Text(
+                                            text = airTime ?: stringResource(R.string.time_unknown),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    },
+                                    minLines = 2,
+                                    onClick = dropUnlessResumed {
+                                        navActionManager.toMediaDetails(
+                                            MediaType.ANIME,
+                                            item.node.id,
+                                            posterUrl = item.node.mainPicture?.large,
+                                            posterKey = posterKey,
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                        // A refresh keeps the titles and has its own indicator
+                        if (uiState.isLoading && !uiState.hasContent) {
+                            items(10) {
+                                MediaItemVerticalPlaceholder()
+                            }
                         }
                     }
-                    if (uiState.isLoading) {
-                        items(10) {
-                            MediaItemVerticalPlaceholder()
-                        }
-                    }
-                }
-            }//:HorizontalPager
+                }//:HorizontalPager
+            }//:PullToRefresh
         }//:Column
     }//:Scaffold
 }

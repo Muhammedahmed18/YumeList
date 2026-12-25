@@ -18,16 +18,19 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Spacer
@@ -59,6 +62,7 @@ import com.axiel7.moelist.ui.icons.rounded.NotificationsOff
 import com.axiel7.moelist.ui.icons.rounded.Share
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.utils.ContextExtensions.copyToClipBoard
+import com.axiel7.moelist.utils.ContextExtensions.openNotificationSettings
 import com.axiel7.moelist.utils.DateUtils.parseDate
 import kotlinx.coroutines.launch
 import java.time.LocalTime
@@ -72,12 +76,13 @@ import androidx.compose.foundation.layout.Box
 import com.axiel7.moelist.ui.icons.rounded.MoreVert
 
 /**
- * The expanded bar is the icon row, a two-line headlineSmallEmphasized title, the one-line
- * alternative title (the bar's subtitle, titleMedium) and some bottom padding. The text heights
- * come from the theme's line heights and scale with the user's font size.
+ * The expanded bar is the icon row, a headlineSmallEmphasized title of one or two lines, the
+ * one-line alternative title (the bar's subtitle, titleMedium) and some bottom padding. The text
+ * heights come from the theme's line heights and scale with the user's font size.
  */
 private val ExpandedIconRowHeight = 64.dp
 private val ExpandedBottomPadding = 16.dp
+private const val MAX_TITLE_LINES = 2
 
 // Title skeleton while loading
 private val TitlePlaceholderWidth = 200.dp
@@ -117,10 +122,25 @@ fun MediaDetailsTopAppBar(
     val invalidStartDateMessage = stringResource(R.string.invalid_start_date)
     val invalidBroadcastMessage = stringResource(R.string.invalid_broadcast)
 
+    val notificationPermissionMessage = stringResource(R.string.notification_permission_needed)
+    val settingsLabel = stringResource(R.string.settings)
+
     fun onClickNotification(permissionGranted: Boolean) {
         val enable = savedForNotification == null
+        if (enable && !permissionGranted) {
+            // Android stops asking after a second "Don't allow", so offer its settings page
+            scope.launch {
+                val action = snackbarHostState.showAppSnackbar(
+                    message = notificationPermissionMessage,
+                    type = SnackbarType.INFO,
+                    actionLabel = settingsLabel,
+                )
+                if (action == SnackbarResult.ActionPerformed) context.openNotificationSettings()
+            }
+            return
+        }
         (uiState.mediaDetails as? AnimeDetails)?.let { details ->
-            if (enable && permissionGranted) {
+            if (enable) {
                 if (details.status != MediaStatus.NOT_AIRED
                     && details.broadcast?.dayOfTheWeek != null
                     && details.broadcast.startTime != null
@@ -182,10 +202,15 @@ fun MediaDetailsTopAppBar(
         derivedStateOf { scrollBehavior.state.collapsedFraction > 0.85f }
     }
 
+    // Two lines are reserved until the title has been laid out. Asked again for another title
+    // or screen width
+    val screenWidth = LocalConfiguration.current.screenWidthDp
+    var titleLines by remember(title, screenWidth) { mutableIntStateOf(MAX_TITLE_LINES) }
+
     val hasSubtitle = !altTitle.isNullOrBlank()
     val typography = MaterialTheme.typography
     val expandedHeight = with(LocalDensity.current) {
-        val titleHeight = typography.headlineSmallEmphasized.lineHeight.toDp() * 2
+        val titleHeight = typography.headlineSmallEmphasized.lineHeight.toDp() * titleLines
         val subtitleHeight = if (hasSubtitle) typography.titleMedium.lineHeight.toDp() else 0.dp
         ExpandedIconRowHeight + titleHeight + subtitleHeight + ExpandedBottomPadding
     }
@@ -204,8 +229,12 @@ fun MediaDetailsTopAppBar(
                 )
             } else Text(
                 text = title,
-                maxLines = if (isExpandedRow) 2 else 1,
+                maxLines = if (isExpandedRow) MAX_TITLE_LINES else 1,
                 overflow = TextOverflow.Ellipsis,
+                // A short title gives its second line back, so there's no gap above it
+                onTextLayout = {
+                    if (isExpandedRow && !it.hasVisualOverflow) titleLines = it.lineCount
+                },
                 // Fixed size for every title so short and long titles look the same
                 style = if (isExpandedRow) MaterialTheme.typography.headlineSmallEmphasized
                 else LocalTextStyle.current,
@@ -257,7 +286,8 @@ fun MediaDetailsTopAppBar(
                 IconButton(
                     onClick = {
                         val launcher = notificationPermissionLauncher
-                        if (launcher == null ||
+                        // Turning a reminder off needs no permission
+                        if (launcher == null || savedForNotification != null ||
                             ContextCompat.checkSelfPermission(
                                 context,
                                 Manifest.permission.POST_NOTIFICATIONS

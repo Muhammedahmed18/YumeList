@@ -11,6 +11,7 @@ interface RecommendationsEvent : UiEvent {
     fun refresh(isLoggedIn: Boolean)
 
     fun addToPlan(item: RecommendedMedia)
+    fun undoAddToPlan(item: RecommendedMedia)
     fun notInterested(item: RecommendedMedia)
     fun undoNotInterested(item: RecommendedMedia)
     fun onActionResultShown()

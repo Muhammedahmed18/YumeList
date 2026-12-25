@@ -25,6 +25,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.axiel7.moelist.R
@@ -37,8 +38,13 @@ import com.axiel7.moelist.utils.DateUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -158,6 +164,38 @@ class NotificationWorkerManager(
                 workManager.getWorkInfosForUniqueWorkFlow(reminder.workName).first()
                     .any { !it.state.isFinished }
             }
+
+    /**
+     * When each saved reminder goes off next (epoch millis), by its saved key. Those without a
+     * known time (being scheduled again, or waiting for a connection) are left out.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun nextReminderTimes(): Flow<Map<String, Long>> = dataStore.data
+        .map { saved ->
+            saved.asMap().mapNotNull { (key, value) -> SavedReminder.of(key.name, value as? String) }
+        }
+        .flatMapLatest { reminders ->
+            if (reminders.isEmpty()) return@flatMapLatest flowOf(emptyMap())
+            val times = reminders.map { reminder ->
+                workManager.getWorkInfosForUniqueWorkFlow(reminder.workName).map { infos ->
+                    reminder.key to infos
+                        .firstOrNull { it.state == WorkInfo.State.ENQUEUED }
+                        ?.nextScheduleTimeMillis
+                        ?.takeIf { it > System.currentTimeMillis() && it != Long.MAX_VALUE }
+                }
+            }
+            combine(times) { pairs ->
+                buildMap<String, Long> { pairs.forEach { (key, time) -> if (time != null) put(key, time) } }
+            }
+        }
+
+    /** Saves deleted [reminders] again (Undo); they're scheduled like those from a backup. */
+    suspend fun restoreReminders(reminders: List<SavedReminder>) {
+        dataStore.edit { saved ->
+            reminders.forEach { saved[stringPreferencesKey(it.key)] = it.title }
+        }
+        restoreMissingNotifications()
+    }
 
     /** False once the user removed [reminder]. */
     suspend fun isSaved(reminder: SavedReminder): Boolean =

@@ -19,6 +19,8 @@ data class CalendarUiState(
     override fun setLoading(value: Boolean) = copy(isLoading = value)
     override fun setMessage(value: String?) = copy(message = value)
 
+    val hasContent get() = (1..7).any { weekAnime(it).isNotEmpty() }
+
     fun weekAnime(weekday: Int) = when (weekday) {
         1 -> mondayAnime
         2 -> tuesdayAnime

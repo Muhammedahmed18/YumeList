@@ -44,7 +44,6 @@ import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.MusicNote
 import com.axiel7.moelist.ui.icons.rounded.PlayArrow
 import com.axiel7.moelist.ui.icons.rounded.PlayCircle
-import com.axiel7.moelist.ui.icons.rounded.StopCircle
 import com.axiel7.moelist.ui.theme.IconContainerSize
 import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.IconSizeMedium
@@ -106,7 +105,7 @@ fun DetailsThemes(
                 ThemeButton(
                     label = endingLabel,
                     count = endings.size,
-                    icon = Icons.Rounded.StopCircle,
+                    icon = Icons.Rounded.PlayCircle,
                     shapes = if (hasBoth) {
                         ButtonShapes(
                             shape = ButtonGroupDefaults.connectedTrailingButtonShape,

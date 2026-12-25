@@ -676,7 +676,6 @@ private fun StatsStep(
     onContinue: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val finished = importState.isFinished
 
     Scaffold(
         containerColor = colors.background,
@@ -691,11 +690,10 @@ private fun StatsStep(
             ) {
                 if (stepCount != null) StepIndicator(step = 1, stepCount = stepCount)
                 LargeActionButton(
-                    text = stringResource(
-                        if (finished) R.string.onboarding_continue else R.string.onboarding_syncing
-                    ),
+                    // Not held back by a slow connection: the card shows the progress, and the
+                    // import goes on during the next steps
+                    text = stringResource(R.string.onboarding_continue),
                     onClick = onContinue,
-                    enabled = finished,
                 )
             }
         },

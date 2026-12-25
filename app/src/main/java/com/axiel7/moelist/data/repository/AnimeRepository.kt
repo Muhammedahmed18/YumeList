@@ -463,8 +463,10 @@ class AnimeRepository(
             },
         )
 
-    suspend fun getWeeklyAnime(): Response<Array<MutableList<AnimeRanking>>> {
-        val rankResponse = getAiringRanking()
+    suspend fun getWeeklyAnime(
+        forceRefresh: Boolean = false,
+    ): Response<Array<MutableList<AnimeRanking>>> {
+        val rankResponse = getAiringRanking(forceRefresh)
         return if (rankResponse.isSuccess) {
             val tempWeekArray = arrayOf<MutableList<AnimeRanking>>(
                 mutableListOf(),//0: MONDAY

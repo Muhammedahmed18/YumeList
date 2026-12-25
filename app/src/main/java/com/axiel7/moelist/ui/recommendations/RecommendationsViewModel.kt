@@ -88,6 +88,21 @@ class RecommendationsViewModel(
         }
     }
 
+    override fun undoAddToPlan(item: RecommendedMedia) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val error = recommendationRepository.undoAddToPlan(item) ?: return@launch
+            mutableUiState.update {
+                it.copy(
+                    actionResult = RecommendationActionResult(
+                        kind = RecommendationActionResult.Kind.FAILED,
+                        item = item,
+                        errorMessage = error.toUiMessage(),
+                    )
+                )
+            }
+        }
+    }
+
     override fun notInterested(item: RecommendedMedia) {
         mutableUiState.update {
             it.copy(

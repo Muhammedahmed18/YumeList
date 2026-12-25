@@ -697,4 +697,20 @@
     <string name="not_set">Not set</string>
     <string name="number_range_error">Enter a number from 0 to %1$d</string>
     <string name="number_empty_error">Enter a number</string>
+
+    <!-- Calendar, season chart, details, posters and reminders -->
+    <string name="episode_length">Episode length</string>
+    <string name="movie_length">Length</string>
+    <string name="time_unknown">Time unknown</string>
+    <string name="calendar_empty_title">Nothing airs on this day</string>
+    <string name="calendar_empty_desc">No currently airing anime has a slot here.</string>
+    <string name="season_format_empty_desc">This season has no titles in this format.</string>
+    <string name="show_all_formats">Show all formats</string>
+    <string name="add_to_list_failed">Couldn\'t add this to your list</string>
+    <string name="notification_permission_needed">Allow notifications to get reminders</string>
+    <string name="previous_picture">Previous picture</string>
+    <string name="next_picture">Next picture</string>
+    <string name="picture_position">Picture %1$d of %2$d</string>
+    <string name="next_reminder">Next reminder: %1$s</string>
+    <string name="reminder_deleted">Reminder deleted</string>
 </resources>

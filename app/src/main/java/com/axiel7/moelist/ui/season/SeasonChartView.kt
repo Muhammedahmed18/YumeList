@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
@@ -69,6 +70,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -108,6 +110,7 @@ import com.axiel7.moelist.ui.icons.rounded.Add
 import com.axiel7.moelist.ui.icons.rounded.ChevronLeft
 import com.axiel7.moelist.ui.icons.rounded.ChevronRight
 import com.axiel7.moelist.ui.icons.rounded.Tune
+import com.axiel7.moelist.ui.login.SignInSheet
 import com.axiel7.moelist.ui.season.composables.SeasonChartFilterSheet
 import com.axiel7.moelist.ui.season.composables.SeasonChartFormatSheet
 import com.axiel7.moelist.ui.season.composables.SeasonChartSeasonSheet
@@ -126,6 +129,7 @@ import com.axiel7.moelist.ui.theme.ShapeMedium
 
 @Composable
 fun SeasonChartView(
+    isLoggedIn: Boolean,
     navActionManager: NavActionManager
 ) {
     val viewModel: SeasonChartViewModel = koinViewModel()
@@ -134,6 +138,7 @@ fun SeasonChartView(
     SeasonChartViewContent(
         uiState = uiState,
         event = viewModel,
+        isLoggedIn = isLoggedIn,
         navActionManager = navActionManager
     )
 }
@@ -143,6 +148,7 @@ fun SeasonChartView(
 private fun SeasonChartViewContent(
     uiState: SeasonChartUiState,
     event: SeasonChartEvent?,
+    isLoggedIn: Boolean,
     navActionManager: NavActionManager?
 ) {
     val scope = rememberCoroutineScope()
@@ -168,6 +174,14 @@ private fun SeasonChartViewContent(
     val selectedAnimeForEdit = animeIdForEdit?.let { id ->
         uiState.animes.firstOrNull { it.node.id == id }
     }
+
+    // Guest mode: adding or editing needs an account, so ask to sign in instead of failing
+    var showSignInSheet by remember { mutableStateOf(false) }
+    if (showSignInSheet) {
+        SignInSheet(onDismiss = { showSignInSheet = false })
+    }
+
+    val filteredAnimes = uiState.filteredAnimes
 
     val bottomBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
@@ -227,6 +241,7 @@ private fun SeasonChartViewContent(
     val snackbarHostState = LocalSnackbarHostState.current
     val addedText = stringResource(R.string.added_to_plan_to_watch)
     val undoText = stringResource(R.string.undo)
+    val addFailedText = stringResource(R.string.add_to_list_failed)
     LaunchedEffect(uiState.quickAddResult) {
         val result = uiState.quickAddResult ?: return@LaunchedEffect
         val title = uiState.animes.find { it.node.id == result.animeId }?.node?.userPreferredTitle()
@@ -249,7 +264,7 @@ private fun SeasonChartViewContent(
                 }
             } else {
                 snackbarHostState.showAppSnackbar(
-                    message = result.errorMessage ?: "Failed to add to list",
+                    message = result.errorMessage ?: addFailedText,
                     type = SnackbarType.ERROR,
                 )
             }
@@ -293,7 +308,7 @@ private fun SeasonChartViewContent(
                             append(uiState.season.seasonYearText())
                             if (uiState.animes.isNotEmpty()) {
                                 append(" · ")
-                                append(stringResource(R.string.anime_count, uiState.animes.size))
+                                append(stringResource(R.string.anime_count, filteredAnimes.size))
                             }
                         },
                         maxLines = 1,
@@ -325,6 +340,8 @@ private fun SeasonChartViewContent(
                 uiState.isLoading && uiState.animes.isEmpty() -> SeasonChartContentKind.LOADING
                 loadError.value != null && uiState.animes.isEmpty() -> SeasonChartContentKind.ERROR
                 !uiState.isLoading && uiState.animes.isEmpty() -> SeasonChartContentKind.EMPTY
+                // The season has titles, but none in the chosen format
+                !uiState.isLoading && filteredAnimes.isEmpty() -> SeasonChartContentKind.EMPTY_FORMAT
                 else -> SeasonChartContentKind.GRID
             }
             // Bring the toolbar back whenever the grid is replaced (new season, retry...)
@@ -366,6 +383,16 @@ private fun SeasonChartViewContent(
                             onAction = { showFilterSheet = true },
                         )
                     }
+                    SeasonChartContentKind.EMPTY_FORMAT -> {
+                        EmptyState(
+                            modifier = Modifier.fillMaxSize(),
+                            icon = Icons.Outlined.EventBusy,
+                            title = stringResource(R.string.no_anime_found),
+                            description = stringResource(R.string.season_format_empty_desc),
+                            actionLabel = stringResource(R.string.show_all_formats),
+                            onAction = { event?.onChangeFormat(null) },
+                        )
+                    }
                     SeasonChartContentKind.GRID -> {
                         // New and continuing are different titles: each starts at the top
                         key(uiState.isNew) {
@@ -382,7 +409,7 @@ private fun SeasonChartViewContent(
                                 horizontalArrangement = Arrangement.spacedBy(Spacing12)
                             ) {
                                 items(
-                                    items = uiState.filteredAnimes,
+                                    items = filteredAnimes,
                                     key = { it.node.id },
                                     contentType = { "media" }
                                 ) { item ->
@@ -390,40 +417,49 @@ private fun SeasonChartViewContent(
                                     val listStatus = item.node.myListStatus?.status
                                     val quickAddState = uiState.quickAdd[item.node.id]
                                     val posterKey = posterSharedKey(PosterSection.SEASON_CHART, MediaType.ANIME, item.node.id)
-                                    MediaItemVertical(
-                                        imageUrl = item.node.mainPicture?.large,
-                                        posterKey = posterKey,
-                                        title = item.node.userPreferredTitle(),
-                                        // The status badge is drawn by QuickAddCorner below, so the
-                                        // quick-add button can turn into it
-                                        status = null,
-                                        // Respects the "hide scores" setting like every other screen
-                                        score = score.takeUnless { uiState.hideScore },
-                                        minLines = 2,
-                                        posterOverlay = {
-                                            QuickAddCorner(
-                                                state = quickAddState,
-                                                status = listStatus,
-                                                onClick = {
-                                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                                    event?.onQuickAddPlanToWatch(item.node.id)
-                                                },
-                                                modifier = Modifier.align(Alignment.TopEnd)
-                                            )
-                                        },
-                                        onClick = dropUnlessResumed {
-                                            navActionManager?.toMediaDetails(
-                                                MediaType.ANIME,
-                                                item.node.id,
-                                                posterUrl = item.node.mainPicture?.large,
-                                                posterKey = posterKey,
-                                            )
-                                        },
-                                        onLongClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            animeIdForEdit = item.node.id
-                                        }
-                                    )
+                                    // Centred in its cell, which is wider than the poster
+                                    Box(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        contentAlignment = Alignment.TopCenter
+                                    ) {
+                                        MediaItemVertical(
+                                            imageUrl = item.node.mainPicture?.large,
+                                            posterKey = posterKey,
+                                            title = item.node.userPreferredTitle(),
+                                            // The status badge is drawn by QuickAddCorner below, so the
+                                            // quick-add button can turn into it
+                                            status = null,
+                                            // Respects the "hide scores" setting like every other screen
+                                            score = score.takeUnless { uiState.hideScore },
+                                            minLines = 2,
+                                            posterOverlay = {
+                                                QuickAddCorner(
+                                                    state = quickAddState,
+                                                    status = listStatus,
+                                                    onClick = {
+                                                        if (isLoggedIn) {
+                                                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                                            event?.onQuickAddPlanToWatch(item.node.id)
+                                                        } else showSignInSheet = true
+                                                    },
+                                                    modifier = Modifier.align(Alignment.TopEnd)
+                                                )
+                                            },
+                                            onClick = dropUnlessResumed {
+                                                navActionManager?.toMediaDetails(
+                                                    MediaType.ANIME,
+                                                    item.node.id,
+                                                    posterUrl = item.node.mainPicture?.large,
+                                                    posterKey = posterKey,
+                                                )
+                                            },
+                                            onLongClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                if (isLoggedIn) animeIdForEdit = item.node.id
+                                                else showSignInSheet = true
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -449,7 +485,7 @@ private fun SeasonChartViewContent(
                 onFiltersClick = { showFilterSheet = true },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = bottomBarPadding)
+                    .padding(start = Spacing8, end = Spacing8, bottom = bottomBarPadding)
                     .offset(y = -FloatingToolbarDefaults.ScreenOffset)
                     .zIndex(1f)
             )
@@ -600,6 +636,9 @@ private val QuickAddSpinnerSize = 20.dp
 private val SeasonLabelMaxWidth = 120.dp
 private val FormatLabelMaxWidth = 72.dp
 
+/** Screens narrower than this hide the title count in the toolbar. */
+private val ToolbarCountMinScreenWidth = 400.dp
+
 /** Space under the grid so the last row can scroll above the floating toolbar. */
 private val ToolbarClearance = 96.dp
 
@@ -621,6 +660,8 @@ private fun SeasonChartToolbar(
 ) {
     val formatText = uiState.selectedFormat?.localized() ?: stringResource(R.string.all)
     val count = uiState.formatCounts[uiState.selectedFormat] ?: 0
+    // Small phones have no room for it; the top bar's subtitle shows the same number
+    val showCount = LocalConfiguration.current.screenWidthDp.dp >= ToolbarCountMinScreenWidth
 
     HorizontalFloatingToolbar(
         expanded = true,
@@ -641,6 +682,8 @@ private fun SeasonChartToolbar(
             onClick = onSeasonClick,
             shapes = ButtonDefaults.shapes(),
             contentPadding = PaddingValues(horizontal = Spacing8),
+            // Shortens first when the toolbar doesn't fit, so every control stays on screen
+            modifier = Modifier.weight(1f, fill = false),
         ) {
             Text(
                 text = uiState.season.seasonYearText(),
@@ -674,17 +717,19 @@ private fun SeasonChartToolbar(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = FormatLabelMaxWidth)
             )
-            Spacer(Modifier.width(Spacing8))
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            ) {
-                Text(
-                    text = count.toString(),
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(horizontal = Spacing8, vertical = Spacing2)
-                )
+            if (showCount) {
+                Spacer(Modifier.width(Spacing8))
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ) {
+                    Text(
+                        text = count.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(horizontal = Spacing8, vertical = Spacing2)
+                    )
+                }
             }
         }
 
@@ -703,7 +748,7 @@ private fun SeasonChartToolbar(
 }
 
 /** What the season chart is currently showing; AnimatedContent animates between these. */
-private enum class SeasonChartContentKind { LOADING, ERROR, EMPTY, GRID }
+private enum class SeasonChartContentKind { LOADING, ERROR, EMPTY, EMPTY_FORMAT, GRID }
 
 @Preview
 @Composable
@@ -712,6 +757,7 @@ fun SeasonChartViewPreview() {
         SeasonChartViewContent(
             uiState = SeasonChartUiState(),
             event = null,
+            isLoggedIn = true,
             navActionManager = null
         )
     }

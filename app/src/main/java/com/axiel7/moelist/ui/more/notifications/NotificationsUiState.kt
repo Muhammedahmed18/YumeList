@@ -7,6 +7,8 @@ import com.axiel7.moelist.ui.base.state.UiState
 @Immutable
 data class NotificationsUiState(
     val notifications: Preferences? = null, //TODO: migrate to room
+    /** When each reminder goes off next (epoch millis), by its saved key. */
+    val nextTimes: Map<String, Long> = emptyMap(),
     override val isLoading: Boolean = false,
     override val message: String? = null
 ) : UiState() {

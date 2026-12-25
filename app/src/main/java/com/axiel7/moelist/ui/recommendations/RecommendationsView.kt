@@ -68,6 +68,7 @@ import com.axiel7.moelist.ui.composables.rememberLoadErrorState
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.outlined.CloudOff
 import com.axiel7.moelist.ui.icons.rounded.AutoAwesome
+import com.axiel7.moelist.ui.login.SignInSheet
 import com.axiel7.moelist.ui.recommendations.composables.RecommendationActionSnackbar
 import com.axiel7.moelist.ui.recommendations.composables.RecommendationListItem
 import com.axiel7.moelist.ui.recommendations.composables.RecommendationPosterCard
@@ -174,7 +175,14 @@ private fun RecommendationsPageContent(
         result = uiState.actionResult,
         onShown = { event?.onActionResultShown() },
         onUndoHide = { event?.undoNotInterested(it) },
+        onUndoAdd = { event?.undoAddToPlan(it) },
     )
+
+    // Guest mode: adding needs an account, so ask to sign in instead of failing
+    var showSignInSheet by remember { mutableStateOf(false) }
+    if (showSignInSheet) {
+        SignInSheet(onDismiss = { showSignInSheet = false })
+    }
 
     val result = uiState.result
     when {
@@ -206,6 +214,9 @@ private fun RecommendationsPageContent(
                 uiState = uiState,
                 result = result,
                 event = event,
+                onAddToPlan = { item ->
+                    if (isLoggedIn) event?.addToPlan(item) else showSignInSheet = true
+                },
                 navActionManager = navActionManager,
             )
         }
@@ -245,6 +256,7 @@ private fun RecommendationsList(
     uiState: RecommendationsUiState,
     result: ForYouResult,
     event: RecommendationsEvent?,
+    onAddToPlan: (RecommendedMedia) -> Unit,
     navActionManager: NavActionManager,
 ) {
     val mediaType = uiState.mediaType
@@ -310,7 +322,7 @@ private fun RecommendationsList(
                         status = uiState.statuses[item.id],
                         hideScore = uiState.hideScore,
                         onClick = dropUnlessResumed { openDetails(item, posterKey) },
-                        onAddToPlan = { event?.addToPlan(item) },
+                        onAddToPlan = { onAddToPlan(item) },
                         onNotInterested = { event?.notInterested(item) },
                     )
                 }
@@ -341,7 +353,7 @@ private fun RecommendationsList(
                                     hideScore = uiState.hideScore,
                                     showReason = false,
                                     onClick = dropUnlessResumed { openDetails(item, posterKey) },
-                                    onAddToPlan = { event?.addToPlan(item) },
+                                    onAddToPlan = { onAddToPlan(item) },
                                     onNotInterested = { event?.notInterested(item) },
                                 )
                             }
@@ -378,7 +390,7 @@ private fun RecommendationsList(
                                 hideScore = uiState.hideScore,
                                 showReason = true,
                                 onClick = dropUnlessResumed { openDetails(item, posterKey) },
-                                onAddToPlan = { event?.addToPlan(item) },
+                                onAddToPlan = { onAddToPlan(item) },
                                 onNotInterested = { event?.notInterested(item) },
                             )
                         }

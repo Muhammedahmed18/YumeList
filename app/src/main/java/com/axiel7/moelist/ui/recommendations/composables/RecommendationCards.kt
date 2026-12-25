@@ -70,7 +70,7 @@ data class RecommendationActionResult(
     val errorMessage: String? = null,
 ) {
     enum class Kind {
-        /** Added to Plan to Watch / Plan to Read */
+        /** Added to Plan to Watch / Plan to Read (the snackbar offers Undo) */
         ADDED_TO_PLAN,
 
         /** Marked "Not interested" (the snackbar offers Undo) */
@@ -81,12 +81,16 @@ data class RecommendationActionResult(
     }
 }
 
-/** Shows [result] as a snackbar once, then calls [onShown]. Undo of a hide calls [onUndoHide]. */
+/**
+ * Shows [result] as a snackbar once, then calls [onShown]. Undo of a hide calls [onUndoHide], and
+ * of an add [onUndoAdd].
+ */
 @Composable
 fun RecommendationActionSnackbar(
     result: RecommendationActionResult?,
     onShown: () -> Unit,
     onUndoHide: (RecommendedMedia) -> Unit,
+    onUndoAdd: (RecommendedMedia) -> Unit,
 ) {
     val snackbarHostState = LocalSnackbarHostState.current
     val haptic = LocalHapticFeedback.current
@@ -96,6 +100,7 @@ fun RecommendationActionSnackbar(
     val hiddenText = stringResource(R.string.recommendation_hidden)
     val undoText = stringResource(R.string.undo)
     val currentOnUndoHide by rememberUpdatedState(onUndoHide)
+    val currentOnUndoAdd by rememberUpdatedState(onUndoAdd)
 
     LaunchedEffect(result) {
         val current = result ?: return@LaunchedEffect
@@ -108,11 +113,15 @@ fun RecommendationActionSnackbar(
         scope.launch {
             val title = current.item.userPreferredTitle()
             when (current.kind) {
-                RecommendationActionResult.Kind.ADDED_TO_PLAN -> snackbarHostState.showAppSnackbar(
-                    message = if (current.item.mediaType == MediaType.ANIME) addedToPtw else addedToPtr,
-                    type = SnackbarType.SUCCESS,
-                    highlight = title,
-                )
+                RecommendationActionResult.Kind.ADDED_TO_PLAN -> {
+                    val action = snackbarHostState.showAppSnackbar(
+                        message = if (current.item.mediaType == MediaType.ANIME) addedToPtw else addedToPtr,
+                        type = SnackbarType.SUCCESS,
+                        highlight = title,
+                        actionLabel = undoText,
+                    )
+                    if (action == SnackbarResult.ActionPerformed) currentOnUndoAdd(current.item)
+                }
 
                 RecommendationActionResult.Kind.HIDDEN -> {
                     val action = snackbarHostState.showAppSnackbar(

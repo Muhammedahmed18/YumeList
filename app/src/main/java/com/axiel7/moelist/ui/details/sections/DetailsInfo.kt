@@ -28,19 +28,18 @@ import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.anime.AnimeDetails
 import com.axiel7.moelist.data.model.manga.MangaDetails
+import com.axiel7.moelist.data.model.media.MediaFormat
 import com.axiel7.moelist.ui.composables.defaultPlaceholder
 import com.axiel7.moelist.data.model.media.BaseMediaDetails
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.automirrored.rounded.MenuBook
 import com.axiel7.moelist.ui.icons.rounded.Bookmark
 import com.axiel7.moelist.ui.icons.rounded.CalendarToday
-import com.axiel7.moelist.ui.icons.rounded.Person
 import com.axiel7.moelist.ui.icons.rounded.Event
 import com.axiel7.moelist.ui.icons.rounded.History
-import com.axiel7.moelist.ui.icons.rounded.Info
 import com.axiel7.moelist.ui.icons.rounded.LiveTv
-import com.axiel7.moelist.ui.icons.rounded.Movie
 import com.axiel7.moelist.ui.icons.rounded.RssFeed
+import com.axiel7.moelist.ui.icons.rounded.Schedule
 import com.axiel7.moelist.utils.DateUtils.parseDateAndLocalize
 import com.axiel7.moelist.ui.theme.IconSizeCompact
 import com.axiel7.moelist.ui.theme.Spacing12
@@ -59,16 +58,15 @@ private data class InfoEntry(
 )
 
 /**
- * "More info": studios / source / dates / season / broadcast (anime) or authors /
- * serialization / dates / status / volumes (manga), as a 2-column grid of **connected tiles**
- * (same style as the stat tiles: 2dp apart, large outer corners, small inner corners).
+ * "More info": source / dates / season / broadcast / episode length (anime) or serialization /
+ * volumes / dates (manga), as a 2-column grid of **connected tiles** (same style as the stat tiles: 2dp apart,
+ * large outer corners, small inner corners). A last tile on its own takes the full width.
+ * The studios / authors and the status aren't repeated here: the header has them.
  */
 @Composable
 fun DetailsInfo(
     details: BaseMediaDetails?,
     isAnime: Boolean,
-    studios: String?,
-    authors: String?,
     serialization: String?,
     isLoading: Boolean,
     modifier: Modifier = Modifier,
@@ -76,7 +74,6 @@ fun DetailsInfo(
     val entries = if (isAnime) {
         val anime = details as? AnimeDetails
         listOf(
-            InfoEntry(stringResource(R.string.studios), studios, Icons.Rounded.Movie),
             InfoEntry(stringResource(R.string.source), anime?.source?.localized(), Icons.Rounded.History),
             InfoEntry(stringResource(R.string.start_date), details?.startDate?.parseDateAndLocalize(), Icons.Rounded.CalendarToday),
             InfoEntry(stringResource(R.string.end_date), details?.endDate?.parseDateAndLocalize(), Icons.Rounded.Event),
@@ -86,20 +83,26 @@ fun DetailsInfo(
                 anime?.broadcast?.timeText(isAiring = false),
                 Icons.Rounded.LiveTv
             ),
+            InfoEntry(
+                stringResource(
+                    if (details?.mediaFormat == MediaFormat.MOVIE) R.string.movie_length
+                    else R.string.episode_length
+                ),
+                anime?.episodeDurationLocalized(),
+                Icons.Rounded.Schedule
+            ),
         )
     } else {
         val manga = details as? MangaDetails
         listOf(
-            InfoEntry(stringResource(R.string.authors), authors, Icons.Rounded.Person),
             InfoEntry(stringResource(R.string.serialization), serialization, Icons.Rounded.Bookmark),
-            InfoEntry(stringResource(R.string.start_date), details?.startDate?.parseDateAndLocalize(), Icons.Rounded.CalendarToday),
-            InfoEntry(stringResource(R.string.end_date), details?.endDate?.parseDateAndLocalize(), Icons.Rounded.Event),
-            InfoEntry(stringResource(R.string.status), details?.status?.localized(), Icons.Rounded.Info),
             InfoEntry(
                 stringResource(R.string.volumes),
                 manga?.numVolumes?.takeIf { it > 0 }?.toString(),
                 Icons.AutoMirrored.Rounded.MenuBook
             ),
+            InfoEntry(stringResource(R.string.start_date), details?.startDate?.parseDateAndLocalize(), Icons.Rounded.CalendarToday),
+            InfoEntry(stringResource(R.string.end_date), details?.endDate?.parseDateAndLocalize(), Icons.Rounded.Event),
         )
     }
     val rows = entries.chunked(INFO_COLUMNS)
@@ -132,7 +135,7 @@ fun DetailsInfo(
                                         row = rowIndex,
                                         column = columnIndex,
                                         rows = rows.size,
-                                        columns = INFO_COLUMNS
+                                        columns = rowEntries.size
                                     )
                                 )
                         )
@@ -156,7 +159,7 @@ private fun InfoTile(
         modifier = modifier
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .defaultPlaceholder(visible = isLoading)
-            // Read as one item by TalkBack: "Studios, Wit Studio" (nothing while loading)
+            // Read as one item by TalkBack: "Source, Manga" (nothing while loading)
             .clearAndSetSemantics {
                 if (!isLoading) contentDescription = "${entry.title}, $value"
             }
@@ -188,7 +191,7 @@ private fun InfoTile(
             Text(
                 text = value,
                 style = MaterialTheme.typography.bodyMediumEmphasized,
-                // No line limit: long studio / author lists must be readable in full
+                // No line limit: long values must be readable in full
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }

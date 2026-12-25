@@ -238,6 +238,8 @@ fun SignInSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // Landscape or large fonts: the buttons stay reachable
+                .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(start = Spacing24, end = Spacing24, bottom = Spacing16),
             horizontalAlignment = Alignment.CenterHorizontally,

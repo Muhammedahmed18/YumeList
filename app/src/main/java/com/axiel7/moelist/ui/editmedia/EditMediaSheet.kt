@@ -45,6 +45,8 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.layout.Layout
 import androidx.compose.runtime.State
@@ -132,6 +134,9 @@ private val SavingIndicatorSize = 32.dp
 
 /** Width of the selected status button, relative to each of the others. */
 private const val SelectedStatusWeight = 2.6f
+
+/** Narrowest status button that fits its longest one-word name, at the default font size. */
+private val StatusNameMinWidth = 62.dp
 
 /**
  * Edit / add a list entry.
@@ -447,8 +452,9 @@ private fun SheetHeader(uiState: EditMediaUiState) {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Status as an M3 Expressive **connected button group**, 2dp apart. The selected button turns
- * primary, widens and shows the status name next to its icon; the others are icon-only.
+ * Status as an M3 Expressive **connected button group**, 2dp apart. Every button shows its icon
+ * over its name. Where the names don't fit (small screens, large fonts) only the selected button
+ * has one: it widens and shows it next to the icon.
  */
 @Composable
 private fun StatusSection(
@@ -459,14 +465,22 @@ private fun StatusSection(
     val statusValues = remember(uiState.mediaType) { listStatusValues(uiState.mediaType) }
 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        // On narrow screens the selected button widens less, so the others stay tappable
         val gaps = ButtonGroupDefaults.ConnectedSpaceBetween * (statusValues.size - 1)
+        val density = LocalDensity.current
+        val showAllNames = (maxWidth - gaps) / statusValues.size >=
+                StatusNameMinWidth * density.fontScale
+        val nameStyle = MaterialTheme.typography.labelSmall
+        // Room for two lines, so a one-line name doesn't make its button shorter
+        val namedButtonHeight = IconSizeMedium + Spacing4 + Spacing8 * 2 +
+                with(density) { nameStyle.lineHeight.toDp() } * 2
+
+        // On narrow screens the selected button widens less, so the others stay tappable
         val selectedWeight = ((maxWidth - gaps) / MinTouchTarget - (statusValues.size - 1))
             .coerceIn(1f, SelectedStatusWeight)
 
         val widthWeights = statusValues.map { status ->
             animateFloatAsState(
-                targetValue = if (uiState.status == status) selectedWeight else 1f,
+                targetValue = if (uiState.status == status && !showAllNames) selectedWeight else 1f,
                 animationSpec = Motion.fastSpatial(),
                 label = "statusWeight"
             )
@@ -493,33 +507,54 @@ private fun StatusSection(
                     enabled = uiState.isEditable &&
                             (isSelected || status != ListStatus.COMPLETED || !uiState.isNotYetAired),
                     shapes = connectedButtonShapes(index, statusValues.size),
-                    contentPadding = PaddingValues(horizontal = Spacing4),
+                    contentPadding = if (showAllNames) PaddingValues(vertical = Spacing8)
+                    else PaddingValues(horizontal = Spacing4),
                     modifier = Modifier
-                        .heightIn(min = ButtonHeightMedium)
+                        .heightIn(min = if (showAllNames) namedButtonHeight else ButtonHeightMedium)
                         // A one-of-several choice: TalkBack reads "radio button"
                         .semantics { role = Role.RadioButton }
                 ) {
-                    Icon(
-                        imageVector = status.icon,
-                        // The selected button's text already names it
-                        contentDescription = if (isSelected) null else status.localized(),
-                        modifier = Modifier.size(IconSizeMedium),
-                    )
-                    if (isSelected) {
-                        Spacer(Modifier.size(Spacing8))
-                        val style = MaterialTheme.typography.labelLargeEmphasized
-                        Text(
-                            text = status.localized(),
-                            style = style,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            // Shrinks a little for long names rather than cutting them off
-                            autoSize = TextAutoSize.StepBased(
-                                minFontSize = MinAutoSizeFontSize,
-                                maxFontSize = style.fontSize
-                            ),
-                            modifier = Modifier.weight(1f, fill = false),
+                    if (showAllNames) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(Spacing4),
+                        ) {
+                            Icon(
+                                imageVector = status.icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(IconSizeMedium),
+                            )
+                            Text(
+                                text = status.localized(),
+                                style = nameStyle,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    } else {
+                        Icon(
+                            imageVector = status.icon,
+                            // The selected button's text already names it
+                            contentDescription = if (isSelected) null else status.localized(),
+                            modifier = Modifier.size(IconSizeMedium),
                         )
+                        if (isSelected) {
+                            Spacer(Modifier.size(Spacing8))
+                            val style = MaterialTheme.typography.labelLargeEmphasized
+                            Text(
+                                text = status.localized(),
+                                style = style,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                // Shrinks a little for long names rather than cutting them off
+                                autoSize = TextAutoSize.StepBased(
+                                    minFontSize = MinAutoSizeFontSize,
+                                    maxFontSize = style.fontSize
+                                ),
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                        }
                     }
                 }
             }

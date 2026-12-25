@@ -179,6 +179,20 @@ class RecommendationRepository(
     }
 
     /**
+     * Takes a title just added with [addToPlan] off the list again.
+     * @return null when it worked, otherwise what went wrong
+     */
+    suspend fun undoAddToPlan(item: RecommendedMedia): Throwable? {
+        var error: Throwable? = null
+        val removed = if (item.mediaType == MediaType.ANIME) {
+            animeRepository.deleteAnimeEntry(animeId = item.id, onError = { error = it })
+        } else {
+            mangaRepository.deleteMangaEntry(mangaId = item.id, onError = { error = it })
+        }
+        return if (removed) null else error ?: IllegalStateException()
+    }
+
+    /**
      * Status of each title on the user's list that the app already knows about (what was loaded
      * in My List, plus everything changed in the app), so recommendation cards can show it.
      */

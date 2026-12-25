@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -44,11 +45,12 @@ import com.axiel7.moelist.ui.base.navigation.NavActionManager
 import com.axiel7.moelist.ui.composables.EmptyState
 import com.axiel7.moelist.ui.composables.ErrorState
 import com.axiel7.moelist.ui.composables.LoadingState
+import com.axiel7.moelist.ui.composables.NEXT_PAGE_KEY
+import com.axiel7.moelist.ui.composables.NextPageFooter
 import com.axiel7.moelist.ui.composables.OnBottomReached
 import com.axiel7.moelist.ui.composables.PosterSection
 import com.axiel7.moelist.ui.composables.TextIconHorizontal
 import com.axiel7.moelist.ui.composables.media.MediaItemRow
-import com.axiel7.moelist.ui.composables.media.MediaItemRowPlaceholder
 import com.axiel7.moelist.ui.composables.media.MediaStatusIndicator
 import com.axiel7.moelist.ui.composables.posterSharedKey
 import com.axiel7.moelist.ui.composables.rememberLoadErrorState
@@ -186,9 +188,16 @@ private fun MediaRankingListViewContent(
                     ) { item ->
                         ItemView(item = item)
                     }
-                    if (uiState.isLoading) {
-                        items(10, contentType = { "placeholder" }) {
-                            MediaItemRowPlaceholder()
+                    if (uiState.nextPage != null) {
+                        item(
+                            key = NEXT_PAGE_KEY,
+                            span = { GridItemSpan(maxLineSpan) },
+                            contentType = "footer"
+                        ) {
+                            NextPageFooter(
+                                isLoading = uiState.loadMore,
+                                onRetry = { event?.loadMore() }
+                            )
                         }
                     }
                 }
@@ -212,9 +221,12 @@ private fun MediaRankingListViewContent(
                     ) { item ->
                         ItemView(item = item)
                     }
-                    if (uiState.isLoading) {
-                        items(10, contentType = { "placeholder" }) {
-                            MediaItemRowPlaceholder()
+                    if (uiState.nextPage != null) {
+                        item(key = NEXT_PAGE_KEY, contentType = "footer") {
+                            NextPageFooter(
+                                isLoading = uiState.loadMore,
+                                onRetry = { event?.loadMore() }
+                            )
                         }
                     }
                 }//:LazyColumn

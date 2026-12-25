@@ -223,7 +223,7 @@ class MediaDetailsViewModel(
                 mutableUiState.update {
                     it.copy(
                         isLoadingCharacters = false,
-                        message = result.message ?: "Error loading characters"
+                        message = ApiErrorMapper.mapApiError(result.message ?: result.error)
                     )
                 }
             } else {

@@ -20,6 +20,7 @@ interface HomeEvent : UiEvent {
     fun retryForYou(isLoggedIn: Boolean) {}
 
     fun addRecommendationToPlan(item: RecommendedMedia) {}
+    fun undoAddRecommendationToPlan(item: RecommendedMedia) {}
     fun hideRecommendation(item: RecommendedMedia) {}
     fun undoHideRecommendation(item: RecommendedMedia) {}
     fun onRecommendationActionShown() {}
