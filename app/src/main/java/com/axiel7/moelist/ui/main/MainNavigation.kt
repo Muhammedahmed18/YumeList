@@ -440,7 +440,7 @@ private val LocalPinnedBarPadding = compositionLocalOf { 0.dp }
 
 /**
  * A destination's content, with its animation scope provided (see ProvideNavAnimatedScope).
- * The tabs draw under the floating bar and pad their own lists; other pages stop above it
+ * The tabs draw under the navigation bar and pad their own lists; other pages stop above it
  * while it's pinned, so their bottom controls aren't covered.
  */
 @Composable

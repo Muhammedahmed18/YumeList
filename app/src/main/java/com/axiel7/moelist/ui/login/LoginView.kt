@@ -305,7 +305,7 @@ fun Context.openLoginUrl(
                 showToast(getString(R.string.login_browser_warning))
                 startActivity(this)
             } catch (e: ActivityNotFoundException) {
-                showToast("No app found for this action")
+                showToast(getString(R.string.no_app_found))
             }
         }
     } else openCustomTab(loginUrl)

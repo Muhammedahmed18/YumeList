@@ -58,6 +58,7 @@ private val StatusButtonHeight: Dp = MinTouchTarget
  * @param isUpdating a status change (or its undo) is being saved: the button shows
  *   [pendingStatus] with a loading indicator and can't be used until it's done
  * @param pendingStatus the status being saved (null = being removed from the list)
+ * @param isNotYetAired an anime with no episodes out yet: it can't be set to completed
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -71,6 +72,7 @@ fun DetailsStatusButton(
     pendingStatus: ListStatus? = null,
     // false = only as wide as its label (inside the progress card)
     fillWidth: Boolean = true,
+    isNotYetAired: Boolean = false,
 ) {
     val widthModifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier
     var menuOpen by remember { mutableStateOf(false) }
@@ -173,6 +175,7 @@ fun DetailsStatusButton(
                             )
                         },
                         shapes = MenuDefaults.itemShape(index = index, count = statuses.size),
+                        enabled = selected || status != ListStatus.COMPLETED || !isNotYetAired,
                         leadingIcon = {
                             Icon(
                                 imageVector = status.icon,

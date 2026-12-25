@@ -489,7 +489,9 @@ private fun StatusSection(
                             event?.onChangeStatus(status)
                         }
                     },
-                    enabled = uiState.isEditable,
+                    // An unaired anime can't be completed (kept enabled if it already is)
+                    enabled = uiState.isEditable &&
+                            (isSelected || status != ListStatus.COMPLETED || !uiState.isNotYetAired),
                     shapes = connectedButtonShapes(index, statusValues.size),
                     contentPadding = PaddingValues(horizontal = Spacing4),
                     modifier = Modifier
@@ -580,6 +582,7 @@ private fun ProgressSection(
             total = uiState.mediaInfo?.totalDuration(),
             onChange = { event?.onChangeProgress(it) },
             enabled = uiState.isEditable,
+            isLocked = uiState.isNotYetAired,
         )
         if (isManga) {
             ProgressStepper(

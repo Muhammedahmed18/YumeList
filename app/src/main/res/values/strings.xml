@@ -222,6 +222,7 @@
     <string name="ending">Ending Themes</string>
     <string name="copied">Copied!</string>
     <string name="login_browser_warning">Try with another browser if you can\'t login.</string>
+    <string name="no_app_found">No app found for this action</string>
     <string name="parent_story">Parent story</string>
     <string name="hour_abbreviation">h</string>
     <string name="minutes_abbreviation">min</string>

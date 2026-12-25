@@ -3,6 +3,7 @@ package com.axiel7.moelist.ui.editmedia
 import com.axiel7.moelist.data.model.media.BaseMediaNode
 import com.axiel7.moelist.data.model.media.BaseMyListStatus
 import com.axiel7.moelist.data.model.media.ListStatus
+import com.axiel7.moelist.data.model.media.MediaStatus
 import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.ui.base.state.UiState
 import java.time.LocalDate
@@ -43,6 +44,10 @@ data class EditMediaUiState(
 
     val isPlanned
         get() = isNewEntry || status.isPlanning()
+
+    /** An anime with no episodes out yet: its progress is locked and it can't be completed. */
+    val isNotYetAired
+        get() = mediaType == MediaType.ANIME && mediaInfo?.status == MediaStatus.NOT_AIRED
 
     /** A save or delete is running. */
     val isSaving

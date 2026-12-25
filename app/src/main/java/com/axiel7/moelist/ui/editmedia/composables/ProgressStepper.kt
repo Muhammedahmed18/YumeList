@@ -87,6 +87,9 @@ internal enum class ProgressUnit(
 /**
  * One counter: name and "current / total" on the left, − and + on the right, and a wavy bar
  * underneath when the total is known. Tapping the number lets it be typed, for long series.
+ *
+ * @param enabled false while the entry is loading or being saved
+ * @param isLocked the count can't be edited at all (an anime that hasn't aired)
  */
 @Composable
 internal fun ProgressStepper(
@@ -95,7 +98,9 @@ internal fun ProgressStepper(
     total: Int?,
     onChange: (Int) -> Unit,
     enabled: Boolean = true,
+    isLocked: Boolean = false,
 ) {
+    val canEdit = enabled && !isLocked
     val haptic = LocalHapticFeedback.current
     val knownTotal = total?.takeIf { it > 0 }
     val title = stringResource(unit.titleRes)
@@ -115,7 +120,7 @@ internal fun ProgressStepper(
     }
 
     var showInput by rememberSaveable { mutableStateOf(false) }
-    if (showInput && enabled) {
+    if (showInput && canEdit) {
         ProgressInputDialog(
             initialValue = current,
             total = total,
@@ -138,7 +143,7 @@ internal fun ProgressStepper(
                     modifier = Modifier
                         .clip(MaterialTheme.shapes.medium)
                         .clickable(
-                            enabled = enabled,
+                            enabled = canEdit,
                             onClickLabel = stringResource(R.string.edit_progress_count),
                             role = Role.Button,
                             onClick = { showInput = true }
@@ -157,12 +162,14 @@ internal fun ProgressStepper(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         // Shows that the number can be typed
-                        Icon(
-                            imageVector = Icons.Rounded.Edit,
-                            contentDescription = null,
-                            modifier = Modifier.size(IconSizeInline),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        if (!isLocked) {
+                            Icon(
+                                imageVector = Icons.Rounded.Edit,
+                                contentDescription = null,
+                                modifier = Modifier.size(IconSizeInline),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RollingNumberText(
@@ -182,7 +189,7 @@ internal fun ProgressStepper(
 
             FilledTonalIconButton(
                 onClick = { change(current - 1) },
-                enabled = enabled && current > 0,
+                enabled = canEdit && current > 0,
                 shapes = IconButtonShapes(
                     shape = IconButtonDefaults.mediumRoundShape,
                     pressedShape = IconButtonDefaults.mediumPressedShape,
@@ -194,7 +201,7 @@ internal fun ProgressStepper(
 
             FilledIconButton(
                 onClick = { change(current + 1) },
-                enabled = enabled && (knownTotal == null || current < knownTotal),
+                enabled = canEdit && (knownTotal == null || current < knownTotal),
                 shapes = IconButtonShapes(
                     shape = IconButtonDefaults.mediumRoundShape,
                     pressedShape = IconButtonDefaults.mediumPressedShape,

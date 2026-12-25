@@ -88,7 +88,7 @@ class AnimeRepository(
             "alternative_titles{en,ja},broadcast,mean,start_season,status,media_type,num_episodes," +
                     "my_list_status{status}"
         const val SEASONAL_FIELDS =
-            "alternative_titles{en,ja},start_season,broadcast,num_episodes,media_type,mean,num_list_users" +
+            "alternative_titles{en,ja},start_season,status,broadcast,num_episodes,media_type,mean,num_list_users" +
                     ",my_list_status{status}"
         private const val LIST_STATUS_FIELDS =
             "start_date,finish_date,num_times_rewatched,is_rewatching,rewatch_value,priority,tags,comments"

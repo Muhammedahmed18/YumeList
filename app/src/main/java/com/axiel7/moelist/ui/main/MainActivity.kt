@@ -410,7 +410,7 @@ fun MainView(
                 modifier = Modifier.padding(
                     start = padding.calculateStartPadding(LocalLayoutDirection.current),
                     end = padding.calculateEndPadding(LocalLayoutDirection.current),
-                    // No bottom: screens draw under the floating bar (see MainNavigation)
+                    // No bottom: screens draw under the navigation bar (see MainNavigation)
                 ),
                 padding = PaddingValues(
                     start = padding.calculateStartPadding(LocalLayoutDirection.current),

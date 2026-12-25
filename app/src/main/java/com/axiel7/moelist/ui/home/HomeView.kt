@@ -240,7 +240,7 @@ fun HomeView(
             // Own opaque page colour, the same as the list tabs: tab switches crossfade content
             // only, and nothing changes colour when the old tab is removed at the end
             .background(MaterialTheme.colorScheme.surface)
-            // No bottom: the content scrolls under the floating navigation bar
+            // No bottom: the content scrolls under the navigation bar
             .padding(
                 start = padding.calculateStartPadding(LocalLayoutDirection.current),
                 top = padding.calculateTopPadding(),
@@ -479,7 +479,7 @@ private fun HomeViewContent(
 
     val seasonRowHeight = mediaRowHeight()
 
-    // Phones scroll clear of the floating navigation bar. Beside the rail there is none, so the
+    // Phones scroll clear of the navigation bar. Beside the rail there is none, so the
     // list clears the system navigation bar
     val bottomInset = if (isCompactScreen) bottomBarPadding
     else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()

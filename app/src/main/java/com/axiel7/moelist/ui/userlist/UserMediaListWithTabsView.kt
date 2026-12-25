@@ -98,7 +98,7 @@ fun UserMediaListWithTabsView(
     // snackbars clear of it
     val fabClearance = if (useListTabs) 0.dp else FabClearance
     ProvideSnackbarOffset(bottom = fabClearance)
-    // The list scrolls under the floating navigation bar, so its end has to clear that too
+    // The list scrolls under the navigation bar, so its end has to clear that too
     val listContentPadding = PaddingValues(
         top = Spacing8,
         bottom = fabClearance + padding.calculateBottomPadding(),

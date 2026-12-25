@@ -194,6 +194,7 @@ fun DetailsHero(
                         modifier = Modifier.fillMaxWidth(),
                         isUpdating = isUpdatingStatus,
                         pendingStatus = pendingStatus,
+                        isNotYetAired = isAnime && details.status == MediaStatus.NOT_AIRED,
                     )
                     DetailsProgress(
                         details = details,

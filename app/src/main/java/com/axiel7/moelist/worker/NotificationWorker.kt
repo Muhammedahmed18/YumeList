@@ -86,9 +86,10 @@ class NotificationWorker(
                     putExtra("media_type", "anime")
                 }
             )
-            // Get the PendingIntent containing the entire back stack
+            // Get the PendingIntent containing the entire back stack. One per anime: with a
+            // shared request code, a new notification would replace the anime older ones open
             getPendingIntent(
-                0,
+                animeId,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
         }
