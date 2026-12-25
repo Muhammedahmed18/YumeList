@@ -25,11 +25,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ButtonShapes
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -48,6 +50,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -60,6 +64,7 @@ import com.axiel7.moelist.ui.icons.rounded.ArrowDropDown
 import com.axiel7.moelist.ui.icons.rounded.Casino
 import com.axiel7.moelist.ui.icons.rounded.Close
 import com.axiel7.moelist.ui.icons.rounded.Search
+import com.axiel7.moelist.ui.theme.IconSizeDefault
 import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.Spacing8
@@ -76,6 +81,7 @@ private val SortLabelMaxWidth = 160.dp
  * sit 2dp apart, with fully round outer corners and small inner corners. Each button squishes
  * its corners while pressed.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun UserMediaListControlBar(
     uiState: UserMediaListUiState,
@@ -208,6 +214,7 @@ fun UserMediaListControlBar(
 
         // Optional (Navigation settings): opens a random title of this status
         if (uiState.showRandomButton) {
+            val randomLabel = stringResource(R.string.pick_random)
             FilledTonalIconButton(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
@@ -219,10 +226,18 @@ fun UserMediaListControlBar(
                     .padding(start = Spacing8)
                     .size(MinTouchTarget),
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Casino,
-                    contentDescription = stringResource(R.string.pick_random),
-                )
+                if (uiState.isLoadingRandom) {
+                    LoadingIndicator(
+                        modifier = Modifier
+                            .size(IconSizeDefault)
+                            .semantics { contentDescription = randomLabel },
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Rounded.Casino,
+                        contentDescription = randomLabel,
+                    )
+                }
             }
         }
     }

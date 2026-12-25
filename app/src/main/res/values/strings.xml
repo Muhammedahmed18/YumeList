@@ -491,6 +491,9 @@
     <string name="progress_chapters_description">%1$d of %2$d chapters</string>
     <string name="progress_volumes_description">%1$d of %2$d volumes</string>
     <string name="progress_unknown_total_description">%1$s, total unknown</string>
+    <string name="plus_one_episode_description">Add one episode to %1$s</string>
+    <string name="plus_one_chapter_description">Add one chapter to %1$s</string>
+    <string name="plus_one_volume_description">Add one volume to %1$s</string>
     <string name="add_one_episode">Add one episode</string>
     <string name="remove_one_episode">Remove one episode</string>
     <string name="add_one_chapter">Add one chapter</string>

@@ -18,11 +18,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.theme.tabular
+import kotlin.math.roundToInt
 
 /**
  * A number whose digits roll when it changes. Until the first change it's a single plain [Text]: a
@@ -41,6 +45,8 @@ fun RollingNumberText(
     var shownValue by remember { mutableIntStateOf(targetValue) }
     var isIncreasing by remember { mutableStateOf(true) }
     var hasRolled by remember { mutableStateOf(false) }
+    // Baseline of the plain number, kept for the rolling one: its sliding digits would move it
+    var baseline by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(targetValue) {
         if (targetValue != shownValue) {
@@ -60,7 +66,8 @@ fun RollingNumberText(
             modifier = modifier,
             style = digitStyle,
             fontWeight = fontWeight,
-            color = color
+            color = color,
+            onTextLayout = { baseline = it.firstBaseline.roundToInt() }
         )
         return
     }
@@ -71,7 +78,12 @@ fun RollingNumberText(
     val digitFade = Motion.fastEffects<Float>()
 
     Row(
-        modifier = modifier,
+        modifier = modifier.layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints)
+            val lines: Map<AlignmentLine, Int> =
+                if (baseline > 0) mapOf(FirstBaseline to baseline) else emptyMap()
+            layout(placeable.width, placeable.height, lines) { placeable.place(0, 0) }
+        },
         verticalAlignment = Alignment.CenterVertically
     ) {
         targetString.forEachIndexed { index, char ->

@@ -17,6 +17,8 @@ interface UserMediaListEvent : PagedUiEvent {
     fun onSearchQueryChange(value: String)
     fun onUpdateProgress(item: BaseUserMediaList<out BaseMediaNode>)
     fun onUpdateProgress(item: BaseUserMediaList<out BaseMediaNode>, progress: Int)
+    /** Puts back the status, progress and dates [previous] had before +1 moved it. */
+    fun undoMove(previous: BaseUserMediaList<out BaseMediaNode>)
     fun onUpdateStatus(item: BaseUserMediaList<out BaseMediaNode>, status: ListStatus)
     fun onItemSelected(item: BaseUserMediaList<*>)
     fun onChangeItemMyListStatus(value: BaseMyListStatus?, removed: Boolean = false)

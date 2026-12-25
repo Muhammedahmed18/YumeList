@@ -236,30 +236,18 @@ fun UserMediaListWithTabsView(
                     }
                 }
 
-                when {
-                    uiState.isLoadingRandom -> {
-                        LoadingPlaceholder(
-                            isCompactScreen = isCompactScreen,
-                            contentPadding = listContentPadding,
-                            // Fills the page, so a short tablet grid isn't centred in the pager
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                    // Shows placeholders by itself while the saved sort is being read
-                    else -> {
-                        UserMediaListView(
-                            uiState = uiState,
-                            event = viewModel,
-                            navActionManager = navActionManager,
-                            isCompactScreen = isCompactScreen,
-                            contentPadding = listContentPadding,
-                            onShowEditSheet = { item ->
-                                viewModel.onItemSelected(item)
-                                showEditSheet = true
-                            },
-                        )
-                    }
-                }
+                // Shows placeholders by itself while the saved sort is being read
+                UserMediaListView(
+                    uiState = uiState,
+                    event = viewModel,
+                    navActionManager = navActionManager,
+                    isCompactScreen = isCompactScreen,
+                    contentPadding = listContentPadding,
+                    onShowEditSheet = { item ->
+                        viewModel.onItemSelected(item)
+                        showEditSheet = true
+                    },
+                )
             }
         }
     }

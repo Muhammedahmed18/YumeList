@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -65,6 +66,8 @@ private val PosterHeight = MEDIA_POSTER_MEDIUM_HEIGHT.dp
 /** Episode/chapter progress bar thickness in a list row (the detail and edit bars stay 12dp). */
 private val ListItemProgressBarHeight = 8.dp
 
+private const val STACKED_QUICK_ADD_FONT_SCALE = 1.3f
+
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun StandardUserMediaListItem(
@@ -88,7 +91,7 @@ fun StandardUserMediaListItem(
     val isNotYetAired = (item.node as? AnimeNode)?.status == MediaStatus.NOT_AIRED
     // Nothing left to add once a known total is reached
     val isAtTotal = (totalProgress ?: 0) > 0 && (userProgress ?: 0) >= (totalProgress ?: 0)
-    val showQuickAdd = !isAtTotal && (listStatus?.isCurrent() == true ||
+    val showQuickAdd = !isAtTotal && !isNotYetAired && (listStatus?.isCurrent() == true ||
         (listStatus?.isPlanning() == true && item.hasStarted))
 
     // Manga can be tracked in chapters or volumes, so the unit is shown
@@ -125,16 +128,39 @@ fun StandardUserMediaListItem(
         )
     }
     val haptic = LocalHapticFeedback.current
+    val title = item.node.userPreferredTitle()
 
-    // Format is quiet text; the airing / not-yet-aired state is a tonal chip, as it's the part
-    // that changes.
+    // With large fonts +1 goes below the count, which needs the full width by then
+    val stackQuickAdd = LocalDensity.current.fontScale > STACKED_QUICK_ADD_FONT_SCALE
+    val quickAddButton = @Composable {
+        PlusOneButton(
+            description = stringResource(
+                when {
+                    !isManga -> R.string.plus_one_episode_description
+                    isVolumeProgress -> R.string.plus_one_volume_description
+                    else -> R.string.plus_one_chapter_description
+                },
+                title,
+            ),
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                onClickPlus()
+            }
+        )
+    }
+
+    // Format is quiet text; the airing or publishing state is a tonal chip, as it's the part
+    // that changes. Finished titles, the usual case, have no chip.
     val formatText = item.node.mediaFormat?.localized()
+    val mangaStatus = item.node.status.takeIf { isManga }
+    val isOngoing = isAiring || mangaStatus == MediaStatus.PUBLISHING
     val statusText = when {
         isAiring ->
             // The countdown is blank when the broadcast day or time is unknown
             broadcast?.airingInString()?.takeIf { it.isNotBlank() }
                 ?: stringResource(R.string.airing)
         isNotYetAired -> stringResource(R.string.not_yet_aired)
+        mangaStatus != null && mangaStatus != MediaStatus.FINISHED -> mangaStatus.localized()
         else -> null
     }
 
@@ -183,7 +209,7 @@ fun StandardUserMediaListItem(
                     .heightIn(min = PosterHeight),
             ) {
                 Text(
-                    text = item.node.userPreferredTitle(),
+                    text = title,
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleMediumEmphasized,
                     overflow = TextOverflow.Ellipsis,
@@ -210,9 +236,9 @@ fun StandardUserMediaListItem(
                         statusText?.let {
                             Surface(
                                 shape = ShapeFull,
-                                color = if (isAiring) MaterialTheme.colorScheme.primaryContainer
+                                color = if (isOngoing) MaterialTheme.colorScheme.primaryContainer
                                 else MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = if (isAiring) MaterialTheme.colorScheme.onPrimaryContainer
+                                contentColor = if (isOngoing) MaterialTheme.colorScheme.onPrimaryContainer
                                 else MaterialTheme.colorScheme.onSecondaryContainer,
                             ) {
                                 Text(
@@ -243,40 +269,37 @@ fun StandardUserMediaListItem(
                             .fillMaxWidth()
                             .heightIn(min = MinTouchTarget),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing12)
+                        horizontalArrangement = Arrangement.spacedBy(Spacing8)
                     ) {
                         Row(
                             modifier = Modifier
                                 .weight(1f)
                                 .clearAndSetSemantics { contentDescription = progressDescription },
-                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             RollingNumberText(
                                 targetValue = userProgress ?: 0,
+                                modifier = Modifier.alignByBaseline(),
                                 style = MaterialTheme.typography.titleLargeEmphasized,
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Text(
+                                // Only the unit may wrap to a second line, when a long count
+                                // leaves no room for it (the other spaces are non-breaking)
                                 text = buildString {
-                                    append(" / ${totalProgress.toStringPositiveValueOrUnknown()}")
+                                    append("\u00A0/\u00A0${totalProgress.toStringPositiveValueOrUnknown()}")
                                     if (progressUnit != null) append(" $progressUnit")
                                 },
+                                modifier = Modifier.alignByBaseline(),
                                 style = MaterialTheme.typography.labelLarge.tabular(),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
 
-                        if (showQuickAdd) {
-                            PlusOneButton(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    onClickPlus()
-                                }
-                            )
-                        }
+                        if (showQuickAdd && !stackQuickAdd) quickAddButton()
                     }
+                    if (showQuickAdd && stackQuickAdd) quickAddButton()
 
                     // Only when the total is known, so unknown-progress entries don't keep
                     // an empty gap. Always the primary colour (not the status colour), so a
@@ -359,7 +382,7 @@ fun StandardUserMediaListItemPlaceholder(
                     )
                     SkeletonBox(
                         modifier = Modifier
-                            .width(72.dp)
+                            .width(PlusOneButtonMinWidth)
                             .height(PlusOneButtonHeight),
                         shape = ShapeFull,
                     )

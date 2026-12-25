@@ -215,7 +215,9 @@ class UserMediaListViewModel(
                                             DateUtils.getLocalDateFromDateString(result.finishDate)
                                     )
                                 }
-                                viewModelScope.launch { toggleSetScoreDialog(true) }
+                                // Open before the result below is set: its snackbar waits for
+                                // the dialog to close
+                                toggleSetScoreDialog(true)
                             }
                         }
                     }
@@ -251,9 +253,53 @@ class UserMediaListViewModel(
                 }
             }
             if (success) {
+                // Shown as a success snackbar ("Updated · title"), not through the error message
+                val result = ListUpdateResult(
+                    title = item.node.userPreferredTitle(),
+                    movedTo = newStatus,
+                    previous = item.takeIf { newStatus != null },
+                )
+                mutableUiState.update { state -> state.copy(updateResult = result) }
+            }
+        }
+    }
+
+    override fun undoMove(previous: BaseUserMediaList<out BaseMediaNode>) {
+        val status = previous.listStatus ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            // A date the move added is cleared again: empty, as null would leave it
+            val startDate = status.startDate.orEmpty()
+            val finishDate = status.finishDate.orEmpty()
+            val result: BaseMyListStatus? = when (previous) {
+                is UserAnimeList -> animeRepository.updateAnimeEntry(
+                    animeId = previous.node.id,
+                    status = status.status,
+                    watchedEpisodes = status.progress ?: 0,
+                    startDate = startDate,
+                    endDate = finishDate,
+                    onError = { showMessage(it.message) },
+                )
+
+                is UserMangaList -> mangaRepository.updateMangaEntry(
+                    mangaId = previous.node.id,
+                    status = status.status,
+                    chaptersRead = status.progress ?: 0,
+                    volumesRead = previous.listStatus?.numVolumesRead,
+                    startDate = startDate,
+                    endDate = finishDate,
+                    onError = { showMessage(it.message) },
+                )
+
+                else -> null
+            }
+            if (result != null) {
                 mutableUiState.update { state ->
-                    // Shown as a success snackbar ("Updated · title"), not through the error message
-                    state.copy(updatedTitle = item.node.userPreferredTitle())
+                    state.copy(
+                        updateResult = ListUpdateResult(
+                            title = previous.node.userPreferredTitle(),
+                            movedTo = status.status,
+                        )
+                    )
                 }
             }
         }
@@ -379,7 +425,7 @@ class UserMediaListViewModel(
     }
 
     override fun onMessageDisplayed() {
-        mutableUiState.update { state -> state.copy(message = null, updatedTitle = null) }
+        mutableUiState.update { state -> state.copy(message = null, updateResult = null) }
     }
 
     private fun sortMediaList(list: List<BaseUserMediaList<out BaseMediaNode>>, sort: MediaSort): List<BaseUserMediaList<out BaseMediaNode>> {

@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
@@ -53,7 +55,7 @@ val ListSegmentHorizontalPadding: Dp = Spacing12
 
 /** Visible height of the +1 button, mirrored by the loading placeholder. */
 internal val PlusOneButtonHeight = 40.dp
-private val PlusOneButtonMinWidth = 72.dp
+internal val PlusOneButtonMinWidth = 64.dp
 
 /**
  * One row of an M3 Expressive *segmented* list: rows sit [ListItemDefaults.SegmentedGap] (2dp)
@@ -174,9 +176,14 @@ fun ListProgressBar(
 // +1 button
 // ---------------------------------------------------------------------------------------------
 
-/** "+1" tonal button. Morphs to a rounded square while pressed (M3 Expressive pressed shape). */
+/**
+ * "+1" tonal button. Morphs to a rounded square while pressed (M3 Expressive pressed shape).
+ *
+ * @param description what it adds and to which title, read by screen readers instead of "+1"
+ */
 @Composable
 fun PlusOneButton(
+    description: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -192,6 +199,7 @@ fun PlusOneButton(
         Text(
             text = stringResource(R.string.plus_one),
             style = MaterialTheme.typography.titleSmallEmphasized,
+            modifier = Modifier.clearAndSetSemantics { contentDescription = description },
         )
     }
 }

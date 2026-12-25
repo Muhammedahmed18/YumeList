@@ -13,6 +13,16 @@ import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.ui.base.state.PagedUiState
 import java.time.LocalDate
 
+/** What a saved change (+1 or its Undo) did to an entry, shown once as a snackbar. */
+@Stable
+data class ListUpdateResult(
+    val title: String,
+    /** The status the entry moved to; null if it stayed where it was. */
+    val movedTo: ListStatus? = null,
+    /** The entry before the move, for Undo; null if there's nothing to undo. */
+    val previous: BaseUserMediaList<out BaseMediaNode>? = null,
+)
+
 @Stable
 data class UserMediaListUiState(
     val mediaType: MediaType,
@@ -42,13 +52,12 @@ data class UserMediaListUiState(
     override val loadMore: Boolean = true,
     override val isLoading: Boolean = true,
     override val message: String? = null,
-    /** Title of the entry just updated (+1 / progress), shown once as a success snackbar. */
-    val updatedTitle: String? = null,
+    val updateResult: ListUpdateResult? = null,
 ) : PagedUiState() {
     override fun setLoading(value: Boolean) = copy(isLoading = value)
-    // Clearing the message also clears the one-shot success title
+    // Clearing the message also clears the one-shot update result
     override fun setMessage(value: String?) =
-        copy(message = value, updatedTitle = if (value == null) null else updatedTitle)
+        copy(message = value, updateResult = if (value == null) null else updateResult)
 
     val mediaInfo: BaseMediaNode?
         get() = (selectedItem?.node as? AnimeNode) ?: (selectedItem?.node as? MangaNode)

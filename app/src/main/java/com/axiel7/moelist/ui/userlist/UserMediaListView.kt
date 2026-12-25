@@ -26,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +64,7 @@ import com.axiel7.moelist.ui.userlist.composables.SetScoreDialog
 import com.axiel7.moelist.ui.userlist.composables.StandardUserMediaListItem
 import com.axiel7.moelist.ui.userlist.composables.StandardUserMediaListItemPlaceholder
 import com.axiel7.moelist.ui.theme.MediaGridMinCellWidth
+import kotlinx.coroutines.launch
 
 /** Placeholder rows shown below the list while more items load. */
 private const val LOAD_MORE_PLACEHOLDERS = 5
@@ -90,19 +92,41 @@ fun UserMediaListView(
     val tabletGridState = rememberLazyGridState()
 
     val updatedLabel = stringResource(R.string.updated)
+    val movedToLabel = stringResource(R.string.moved_to_status)
+    val backToLabel = stringResource(R.string.back_to_status)
+    val undoLabel = stringResource(R.string.undo)
     val retryLabel = stringResource(R.string.retry)
+    // Status names, resolved here because they're needed outside composition
+    val statusNames = ListStatus.entries.associateWith { stringResource(it.stringRes) }
+    val scope = rememberCoroutineScope()
     // With nothing to list, a failed load takes the whole screen
     val showsErrorScreen =
         uiState.isError && !uiState.isLoading && uiState.mediaList.isEmpty()
-    LaunchedEffect(uiState.message, uiState.updatedTitle, showsErrorScreen) {
+    // The score dialog would cover the snackbar and its Undo, so the result waits until it closes
+    val updateResult = uiState.updateResult.takeIf { !uiState.openSetScoreDialog }
+    LaunchedEffect(uiState.message, updateResult, showsErrorScreen) {
         when {
-            uiState.updatedTitle != null -> {
-                snackbarHostState.showAppSnackbar(
-                    message = updatedLabel,
-                    type = SnackbarType.SUCCESS,
-                    highlight = uiState.updatedTitle,
-                )
+            updateResult != null -> {
                 event?.onMessageDisplayed()
+                // Separate scope: clearing the result restarts this effect, which must not cancel
+                // the snackbar that's showing
+                scope.launch {
+                    val previous = updateResult.previous
+                    val statusName = updateResult.movedTo?.let { statusNames[it] }
+                    val action = snackbarHostState.showAppSnackbar(
+                        message = when {
+                            statusName == null -> updatedLabel
+                            previous != null -> movedToLabel.format(statusName)
+                            else -> backToLabel.format(statusName)
+                        },
+                        type = SnackbarType.SUCCESS,
+                        highlight = updateResult.title,
+                        actionLabel = undoLabel.takeIf { previous != null },
+                    )
+                    if (action == SnackbarResult.ActionPerformed && previous != null) {
+                        event?.undoMove(previous)
+                    }
+                }
             }
             // The error screen shows the message itself, so it isn't used up by a snackbar
             uiState.message != null && !showsErrorScreen -> {
@@ -225,9 +249,10 @@ fun UserMediaListView(
                                 .fillMaxWidth(),
                             state = listState,
                             contentPadding = PaddingValues(
-                                start = contentPadding.calculateStartPadding(layoutDirection),
+                                // + the cards' own margin, to line up with the controls above
+                                start = contentPadding.calculateStartPadding(layoutDirection) + Spacing4,
                                 top = contentPadding.calculateTopPadding(),
-                                end = contentPadding.calculateEndPadding(layoutDirection),
+                                end = contentPadding.calculateEndPadding(layoutDirection) + Spacing4,
                                 bottom = contentPadding.calculateBottomPadding() + Spacing8
                             ),
                         ) {
@@ -338,9 +363,10 @@ fun LoadingPlaceholder(
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val padding = PaddingValues(
-        start = contentPadding.calculateStartPadding(layoutDirection),
+        // + the cards' own margin, as in the loaded list
+        start = contentPadding.calculateStartPadding(layoutDirection) + Spacing4,
         top = contentPadding.calculateTopPadding(),
-        end = contentPadding.calculateEndPadding(layoutDirection),
+        end = contentPadding.calculateEndPadding(layoutDirection) + Spacing4,
         bottom = contentPadding.calculateBottomPadding() + Spacing8
     )
     if (isCompactScreen) {
@@ -359,12 +385,7 @@ fun LoadingPlaceholder(
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = MediaGridMinCellWidth),
             modifier = modifier,
-            contentPadding = PaddingValues(
-                start = padding.calculateStartPadding(layoutDirection) + Spacing4,
-                top = padding.calculateTopPadding(),
-                end = padding.calculateEndPadding(layoutDirection) + Spacing4,
-                bottom = padding.calculateBottomPadding()
-            ),
+            contentPadding = padding,
             verticalArrangement = Arrangement.spacedBy(Spacing8),
             userScrollEnabled = false
         ) {
