@@ -58,9 +58,10 @@ private data class InfoEntry(
 )
 
 /**
- * "More info": source / dates / season / broadcast / episode length (anime) or serialization /
+ * "More info": source / season / dates / broadcast / episode length (anime) or serialization /
  * volumes / dates (manga), as a 2-column grid of **connected tiles** (same style as the stat tiles: 2dp apart,
- * large outer corners, small inner corners). A last tile on its own takes the full width.
+ * large outer corners, small inner corners). A last tile on its own takes the full width, e.g. the
+ * length of an anime with no broadcast slot.
  * The studios / authors and the status aren't repeated here: the header has them.
  */
 @Composable
@@ -73,16 +74,21 @@ fun DetailsInfo(
 ) {
     val entries = if (isAnime) {
         val anime = details as? AnimeDetails
-        listOf(
+        val broadcast = anime?.broadcast
+        // Movies, OVAs, specials... have no weekly slot: no tile then, rather than "Unknown".
+        // Kept while loading, so the grid doesn't grow for most titles
+        val hasBroadcast = details == null ||
+                broadcast?.dayOfTheWeek != null || broadcast?.startTime != null
+        listOfNotNull(
             InfoEntry(stringResource(R.string.source), anime?.source?.localized(), Icons.Rounded.History),
+            InfoEntry(stringResource(R.string.season), anime?.startSeason?.seasonYearText(), Icons.Rounded.RssFeed),
             InfoEntry(stringResource(R.string.start_date), details?.startDate?.parseDateAndLocalize(), Icons.Rounded.CalendarToday),
             InfoEntry(stringResource(R.string.end_date), details?.endDate?.parseDateAndLocalize(), Icons.Rounded.Event),
-            InfoEntry(stringResource(R.string.season), anime?.startSeason?.seasonYearText(), Icons.Rounded.RssFeed),
-            InfoEntry(
+            if (hasBroadcast) InfoEntry(
                 stringResource(R.string.broadcast),
-                anime?.broadcast?.timeText(isAiring = false),
+                broadcast?.timeText(isAiring = false),
                 Icons.Rounded.LiveTv
-            ),
+            ) else null,
             InfoEntry(
                 stringResource(
                     if (details?.mediaFormat == MediaFormat.MOVIE) R.string.movie_length
