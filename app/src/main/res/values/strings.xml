@@ -713,4 +713,31 @@
     <string name="picture_position">Picture %1$d of %2$d</string>
     <string name="next_reminder">Next reminder: %1$s</string>
     <string name="reminder_deleted">Reminder deleted</string>
+    <string name="account_update_available">Account, update available</string>
+    <string name="app_update">App update</string>
+    <string name="app_version_name">YumeList %1$s</string>
+    <string name="update_available">Update available</string>
+    <string name="update_available_desc">YumeList %1$s is out. See what\'s new and download it from GitHub.</string>
+    <string name="update_view">View update</string>
+    <string name="update_later">Later</string>
+    <string name="update_installed_version">You have version %1$s</string>
+    <string name="update_download">Download from GitHub</string>
+    <string name="update_which_apk">The file for your phone is %1$s</string>
+    <string name="update_none">You\'re up to date</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_check_summary">See if a newer version is out</string>
+    <string name="update_check_again">Check again</string>
+    <string name="update_check_failed">Couldn\'t check for updates</string>
+    <string name="update_check_failed_desc">Check your connection and try again.</string>
+    <string name="whats_new">What\'s new</string>
+    <string name="whats_new_done">Got it</string>
+    <!-- What's new sheet: change these for every release (see WhatsNew.kt) -->
+    <string name="whats_new_updates">Update notices</string>
+    <string name="whats_new_updates_desc">YumeList now tells you when a new version is out and what changed in it.</string>
+    <string name="whats_new_nav_bar">New navigation bar</string>
+    <string name="whats_new_nav_bar_desc">Home, Anime and Manga now have a standard bar with a label under each icon.</string>
+    <string name="whats_new_undo">Undo for +1</string>
+    <string name="whats_new_undo_desc">When +1 moves a title to another status, you can put it back with one tap.</string>
+    <string name="whats_new_zoom">Zoom in on posters</string>
+    <string name="whats_new_zoom_desc">Pinch or double-tap a full-size poster to see it up close.</string>
 </resources>

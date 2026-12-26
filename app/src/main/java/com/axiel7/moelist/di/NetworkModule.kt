@@ -1,6 +1,7 @@
 package com.axiel7.moelist.di
 
 import com.axiel7.moelist.data.network.Api
+import com.axiel7.moelist.data.network.GitHubService
 import com.axiel7.moelist.data.network.JikanApi
 import com.axiel7.moelist.data.network.JikanService
 import com.axiel7.moelist.data.network.MalAuthService
@@ -12,6 +13,7 @@ import com.axiel7.moelist.data.network.createImageOkHttpClient
 import com.axiel7.moelist.data.network.createJikanOkHttpClient
 import com.axiel7.moelist.data.network.createMalOkHttpClient
 import com.axiel7.moelist.data.network.createRetrofit
+import com.axiel7.moelist.utils.GITHUB_API_URL
 import com.axiel7.moelist.utils.JIKAN_API_URL
 import com.axiel7.moelist.utils.MAL_API_URL
 import com.axiel7.moelist.utils.MAL_OAUTH2_URL
@@ -54,6 +56,10 @@ val networkModule = module {
     }
     single<JikanService> {
         createRetrofit(get(named(JIKAN_CLIENT)), JIKAN_API_URL).create(JikanService::class.java)
+    }
+    single<GitHubService> {
+        // Jikan's client suits it too: no MAL headers, and a short limit for a call that can wait
+        createRetrofit(get(named(JIKAN_CLIENT)), GITHUB_API_URL).create(GitHubService::class.java)
     }
 
     singleOf(::Api)

@@ -88,6 +88,10 @@ class NavActionManager(
         navigator.navigate(Route.Credits)
     }
 
+    fun toAppUpdate() {
+        navigator.navigate(Route.AppUpdate)
+    }
+
     fun toProfile() {
         navigator.navigate(Route.Profile)
     }

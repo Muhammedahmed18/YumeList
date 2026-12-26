@@ -65,6 +65,7 @@ import com.axiel7.moelist.ui.main.composables.MainBottomNavBar
 import com.axiel7.moelist.ui.main.composables.MainNavigationRail
 import com.axiel7.moelist.ui.onboarding.OnboardingView
 import com.axiel7.moelist.ui.theme.MoeListTheme
+import com.axiel7.moelist.ui.update.UpdatePrompts
 import com.axiel7.moelist.utils.ContextExtensions.openLink
 import com.axiel7.moelist.utils.ContextExtensions.showToast
 import com.axiel7.moelist.utils.MOELIST_PAGELINK
@@ -172,6 +173,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val profilePicture by viewModel.profilePicture.collectAsStateWithLifecycle()
+        val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
+        val isOnTab by remember(navigationState) {
+            derivedStateOf { navigationState.currentRoute is Route.Tab }
+        }
         val pinnedNavBar by viewModel.pinnedNavBar.collectAsStateWithLifecycle(false)
 
         MoeListTheme(
@@ -204,10 +209,17 @@ class MainActivity : AppCompatActivity() {
                         saveLastTab = viewModel::saveLastTab,
                         pinnedNavBar = pinnedNavBar,
                         profilePicture = profilePicture,
+                        updateAvailable = availableUpdate != null,
                         pendingDetails = linkedMedia.takeUnless { linkOpened },
                         onDetailsOpened = { linkOpened = true },
                     )
-                    if (sessionExpired && !isLoggedIn) {
+                    val askToSignIn = sessionExpired && !isLoggedIn
+                    UpdatePrompts(
+                        viewModel = viewModel,
+                        canShow = isOnTab && !askToSignIn,
+                        onViewUpdate = navActionManager::toAppUpdate,
+                    )
+                    if (askToSignIn) {
                         SignInSheet(
                             onDismiss = { viewModel.dismissSessionExpired() },
                             title = stringResource(R.string.session_expired),
@@ -299,6 +311,7 @@ fun MainView(
     saveLastTab: (Int) -> Unit,
     pinnedNavBar: Boolean,
     profilePicture: String?,
+    updateAvailable: Boolean,
     pendingDetails: Pair<Int, String>?,
     onDetailsOpened: () -> Unit,
 ) {
@@ -393,6 +406,7 @@ fun MainView(
                     onSearchActiveChange = { searchActive = it },
                     // Was missing on tablets, so Home showed the default avatar there
                     profilePicture = profilePicture,
+                    updateAvailable = updateAvailable,
                     onAccountClick = { showAccountSheet = true },
                     pendingDetails = pendingDetails,
                     onDetailsOpened = onDetailsOpened,
@@ -423,6 +437,7 @@ fun MainView(
                 searchActive = searchActive,
                 onSearchActiveChange = { searchActive = it },
                 profilePicture = profilePicture,
+                updateAvailable = updateAvailable,
                 onAccountClick = { showAccountSheet = true },
                 pendingDetails = pendingDetails,
                 onDetailsOpened = onDetailsOpened,

@@ -158,6 +158,7 @@ import org.koin.androidx.compose.koinViewModel
 // Today section states
 private val LoginSectionMinHeight = 120.dp
 private val SectionStateHeight = 140.dp
+private val UpdateDotSize = 12.dp
 
 // Shortcut tiles
 private val TileMinHeight = 72.dp
@@ -174,6 +175,7 @@ fun HomeView(
     searchActive: Boolean,
     onSearchActiveChange: (Boolean) -> Unit,
     profilePicture: String?,
+    updateAvailable: Boolean,
     onAccountClick: () -> Unit,
 ) {
     val viewModel: HomeViewModel = koinViewModel()
@@ -331,21 +333,38 @@ fun HomeView(
                     .clickable(role = Role.Button, onClick = onAccountClick)
                     .padding(Spacing4)
                     .clip(CircleShape)
-                if (isLoggedIn && profilePicture != null) {
-                    AsyncImage(
-                        model = profilePicture,
-                        contentDescription = stringResource(R.string.account),
-                        placeholder = painterResource(R.drawable.ic_round_account_circle_24),
-                        error = painterResource(R.drawable.ic_round_account_circle_24),
-                        modifier = avatarModifier
-                    )
-                } else {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_round_account_circle_24),
-                        contentDescription = stringResource(R.string.account),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = avatarModifier
-                    )
+                val avatarDescription = stringResource(
+                    if (updateAvailable) R.string.account_update_available else R.string.account
+                )
+                Box {
+                    if (isLoggedIn && profilePicture != null) {
+                        AsyncImage(
+                            model = profilePicture,
+                            contentDescription = avatarDescription,
+                            placeholder = painterResource(R.drawable.ic_round_account_circle_24),
+                            error = painterResource(R.drawable.ic_round_account_circle_24),
+                            modifier = avatarModifier
+                        )
+                    } else {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_round_account_circle_24),
+                            contentDescription = avatarDescription,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = avatarModifier
+                        )
+                    }
+                    if (updateAvailable) {
+                        // On the avatar's edge, with a ring that sets it apart from the picture
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(Spacing4)
+                                .size(UpdateDotSize)
+                                .background(MaterialTheme.colorScheme.surface, CircleShape)
+                                .padding(Spacing2)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape)
+                        )
+                    }
                 }
             }
         }

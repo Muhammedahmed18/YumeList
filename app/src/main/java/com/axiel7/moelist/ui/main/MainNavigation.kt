@@ -80,6 +80,7 @@ import com.axiel7.moelist.ui.ranking.MediaRankingView
 import com.axiel7.moelist.ui.recommendations.RecommendationsView
 import com.axiel7.moelist.ui.season.SeasonChartView
 import com.axiel7.moelist.ui.theme.Motion
+import com.axiel7.moelist.ui.update.UpdateView
 import com.axiel7.moelist.ui.userlist.UserMediaListWithTabsView
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -100,6 +101,8 @@ fun MainNavigation(
     searchActive: Boolean = false,
     onSearchActiveChange: (Boolean) -> Unit = {},
     profilePicture: String? = null,
+    // Marks the avatar on Home while a newer version of the app is out
+    updateAvailable: Boolean = false,
     // Opens the Account sheet (tapping the avatar on Home)
     onAccountClick: () -> Unit = {},
     // Media id and type from a link, widget or notification that still has to be opened
@@ -121,6 +124,7 @@ fun MainNavigation(
     val pinnedBar by rememberUpdatedState(barOnAllScreens)
     val isSearchActive by rememberUpdatedState(searchActive)
     val avatar by rememberUpdatedState(profilePicture)
+    val hasUpdate by rememberUpdatedState(updateAvailable)
 
     // Shared element (hero) transitions, e.g. a poster flying from a list into details.
     // Destinations that take part provide their animation scope via ProvideNavAnimatedScope.
@@ -144,6 +148,7 @@ fun MainNavigation(
                             searchActive = isSearchActive,
                             onSearchActiveChange = onSearchActiveChange,
                             profilePicture = avatar,
+                            updateAvailable = hasUpdate,
                             onAccountClick = onAccountClick,
                         )
                     }
@@ -291,6 +296,14 @@ fun MainNavigation(
                 entry<Route.Credits> {
                     NavScreen {
                         CreditsView(
+                            navActionManager = navActionManager
+                        )
+                    }
+                }
+
+                entry<Route.AppUpdate> {
+                    NavScreen {
+                        UpdateView(
                             navActionManager = navActionManager
                         )
                     }

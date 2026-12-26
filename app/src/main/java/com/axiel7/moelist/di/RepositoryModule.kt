@@ -7,6 +7,7 @@ import com.axiel7.moelist.data.repository.LoginRepository
 import com.axiel7.moelist.data.repository.MangaRepository
 import com.axiel7.moelist.data.repository.RecommendationRepository
 import com.axiel7.moelist.data.repository.SessionCleaner
+import com.axiel7.moelist.data.repository.UpdateRepository
 import com.axiel7.moelist.data.repository.UserRepository
 import com.axiel7.moelist.ui.widget.AiringWidget
 import okhttp3.OkHttpClient
@@ -27,6 +28,7 @@ val repositoryModule = module {
     singleOf(::LoginRepository)
     singleOf(::UserRepository)
     singleOf(::RecommendationRepository)
+    singleOf(::UpdateRepository)
     single {
         val context = androidContext()
         SessionCleaner(

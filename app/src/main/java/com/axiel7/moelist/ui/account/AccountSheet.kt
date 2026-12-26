@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -80,7 +81,8 @@ private val GuestAvatarSize = 48.dp
 /**
  * The Account sheet, opened from the avatar on Home. It replaces the old "More" tab:
  *
- * - Header: "Account" title, and a logout button (asks first) on the right
+ * - Header: "Account" title, and a logout button (asks first) on the right. While an update is
+ *   available, a button to the update screen sits before it
  * - Profile card (avatar, name, "View profile") that opens the Profile screen. A guest gets a
  *   sign-in card here instead, and no logout button
  * - Discover: MAL news and announcements
@@ -100,6 +102,7 @@ fun AccountSheet(
     val viewModel = koinViewModel<MainViewModel>()
     val username by viewModel.username.collectAsStateWithLifecycle()
     val profilePicture by viewModel.profilePicture.collectAsStateWithLifecycle()
+    val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
 
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
@@ -149,8 +152,19 @@ fun AccountSheet(
                 modifier = Modifier.heightIn(min = MinTouchTarget),
                 contentPadding = PaddingValues(start = Spacing8, bottom = Spacing12),
                 style = MaterialTheme.typography.headlineSmallEmphasized,
-                action = if (isLoggedIn) {
-                    {
+                action = {
+                    if (availableUpdate != null) {
+                        FilledIconButton(
+                            onClick = { closeThen { navActionManager.toAppUpdate() } },
+                            shapes = IconButtonDefaults.shapes(),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_system_update),
+                                contentDescription = stringResource(R.string.update_available),
+                            )
+                        }
+                    }
+                    if (isLoggedIn) {
                         FilledTonalIconButton(
                             onClick = { showLogoutDialog = true },
                             shapes = IconButtonDefaults.shapes(),
@@ -165,7 +179,7 @@ fun AccountSheet(
                             )
                         }
                     }
-                } else null,
+                },
             )
 
             if (isLoggedIn) {

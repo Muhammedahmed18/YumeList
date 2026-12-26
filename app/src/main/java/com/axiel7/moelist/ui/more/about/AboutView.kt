@@ -107,7 +107,7 @@ private data class Highlight(
  * About:
  *
  * - Hero: logo (dynamic color), name, version label and a one-line description
- * - Support & feedback: report a bug (pre-filled with device info) and GitHub
+ * - Support & feedback: check for updates, report a bug (pre-filled with device info) and GitHub
  * - Explore YumeList: four informational tiles, one tonal color each
  * - Credits & legal: MoeList, the MAL API, the people behind the app, open-source licenses
  * - Copy debug info button and a one-line footer
@@ -230,6 +230,14 @@ fun AboutView(
 
         // ── Support & feedback ────────────────────────────────
         SettingsSection(title = stringResource(R.string.about_support)) {
+            item {
+                SettingsNavItem(
+                    title = stringResource(R.string.update_check),
+                    subtitle = stringResource(R.string.update_check_summary),
+                    icon = painterResource(R.drawable.ic_system_update),
+                    onClick = { navActionManager.toAppUpdate() },
+                )
+            }
             item {
                 SettingsNavItem(
                     title = stringResource(R.string.report_bug),

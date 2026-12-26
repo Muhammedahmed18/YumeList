@@ -73,4 +73,7 @@ sealed interface Route : NavKey {
 
     @Serializable
     data object Credits : Route
+
+    @Serializable
+    data object AppUpdate : Route
 }

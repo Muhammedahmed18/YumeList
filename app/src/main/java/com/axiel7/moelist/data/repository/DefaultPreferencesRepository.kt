@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.axiel7.moelist.App
@@ -308,6 +309,28 @@ class DefaultPreferencesRepository(
         dataStore.setValue(PINNED_NAV_BAR_KEY, value)
     }
 
+    /** The latest release found on GitHub, as JSON (see UpdateRepository). */
+    val latestRelease = dataStore.distinctValue(LATEST_RELEASE_KEY)
+    val lastUpdateCheck = dataStore.distinctValue(LAST_UPDATE_CHECK_KEY, 0L)
+    suspend fun saveUpdateCheck(release: String, time: Long) {
+        dataStore.edit {
+            it[LATEST_RELEASE_KEY] = release
+            it[LAST_UPDATE_CHECK_KEY] = time
+        }
+    }
+
+    /** The version whose update dialog has been answered. */
+    val announcedUpdate = dataStore.distinctValue(ANNOUNCED_UPDATE_KEY)
+    suspend fun setAnnouncedUpdate(value: String) {
+        dataStore.setValue(ANNOUNCED_UPDATE_KEY, value)
+    }
+
+    /** The version whose What's new sheet has been seen; null before 3.6.0 and on a new install. */
+    val lastSeenVersion = dataStore.distinctValue(LAST_SEEN_VERSION_KEY)
+    suspend fun setLastSeenVersion(value: String) {
+        dataStore.setValue(LAST_SEEN_VERSION_KEY, value)
+    }
+
     val profilePicture = accountStore.distinctValue(PROFILE_PICTURE_KEY)
     val username = accountStore.distinctValue(USERNAME_KEY)
 
@@ -523,6 +546,10 @@ class DefaultPreferencesRepository(
         private val LAST_TAB_KEY = intPreferencesKey("last_tab")
         private val WELCOME_PENDING_KEY = booleanPreferencesKey("welcome_pending")
         private val PINNED_NAV_BAR_KEY = booleanPreferencesKey("pinned_nav_bar")
+        private val LATEST_RELEASE_KEY = stringPreferencesKey("latest_release")
+        private val LAST_UPDATE_CHECK_KEY = longPreferencesKey("last_update_check")
+        private val ANNOUNCED_UPDATE_KEY = stringPreferencesKey("announced_update")
+        private val LAST_SEEN_VERSION_KEY = stringPreferencesKey("last_seen_version")
         private val PURE_BLACK_KEY = booleanPreferencesKey("pure_black")
 
         /** The removed AMOLED theme as older versions saved it (now DARK + pure black). */

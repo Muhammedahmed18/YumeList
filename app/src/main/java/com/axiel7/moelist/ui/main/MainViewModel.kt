@@ -4,15 +4,21 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.axiel7.moelist.App
+import com.axiel7.moelist.BuildConfig
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.repository.DefaultPreferencesRepository
 import com.axiel7.moelist.data.repository.LoginRepository
 import com.axiel7.moelist.data.repository.LoginResult
+import com.axiel7.moelist.data.repository.UpdateRepository
 import com.axiel7.moelist.data.repository.UserRepository
 import com.axiel7.moelist.ui.base.ColorPalette
 import com.axiel7.moelist.ui.base.StartTab
 import com.axiel7.moelist.ui.base.TabletMode
 import com.axiel7.moelist.ui.base.ThemeStyle
+import com.axiel7.moelist.ui.update.WHATS_NEW_VERSION
+import com.axiel7.moelist.ui.update.WhatsNew
+import com.axiel7.moelist.ui.update.whatsNewHighlights
+import com.axiel7.moelist.utils.parseReleaseNotes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -49,7 +55,8 @@ data class StartupState(
 class MainViewModel(
     private val loginRepository: LoginRepository,
     private val userRepository: UserRepository,
-    private val defaultPreferencesRepository: DefaultPreferencesRepository
+    private val defaultPreferencesRepository: DefaultPreferencesRepository,
+    private val updateRepository: UpdateRepository,
 ) : ViewModel() {
 
     val titleLanguage = defaultPreferencesRepository.titleLang
@@ -114,7 +121,54 @@ class MainViewModel(
             startTab = prefs.startTab.first(),
             lastTab = prefs.lastTab.first(),
             isLoggedIn = !prefs.accessToken.first().isNullOrEmpty(),
-        ).also { cachedStartupState = it }
+        ).also {
+            cachedStartupState = it
+            // Apart from the rest: the first frame doesn't wait for it
+            viewModelScope.launch { prepareWhatsNew(isExistingUser = it.isOnboardingCompleted) }
+        }
+    }
+
+    /** A newer version of the app than the installed one. */
+    val availableUpdate = updateRepository.availableUpdate
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** [availableUpdate], while its dialog still has to be shown. */
+    val updateToAnnounce = updateRepository.updateToAnnounce
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun checkForUpdate() = viewModelScope.launch {
+        updateRepository.checkForUpdate()
+    }
+
+    fun onUpdateAnnounced(version: String) = viewModelScope.launch {
+        updateRepository.setAnnounced(version)
+    }
+
+    private val _whatsNew = MutableStateFlow<WhatsNew?>(null)
+
+    /** What the last update changed, until the sheet with it has been closed. */
+    val whatsNew = _whatsNew.asStateFlow()
+
+    fun onWhatsNewSeen() {
+        _whatsNew.value = null
+        viewModelScope.launch { updateRepository.setVersionSeen() }
+    }
+
+    private suspend fun prepareWhatsNew(isExistingUser: Boolean) {
+        val whatsNew = if (updateRepository.wasJustUpdated(isExistingUser)) loadWhatsNew() else null
+        if (whatsNew != null) _whatsNew.value = whatsNew
+        else updateRepository.setVersionSeen()
+    }
+
+    private suspend fun loadWhatsNew(): WhatsNew? {
+        // Without the "-DEBUG" of debug builds
+        val version = BuildConfig.VERSION_NAME.substringBefore('-')
+        if (version == WHATS_NEW_VERSION) {
+            return WhatsNew(version, highlights = whatsNewHighlights(), notes = emptyList())
+        }
+        val notes = updateRepository.savedNotes(version)?.let(::parseReleaseNotes).orEmpty()
+        return if (notes.isEmpty()) null
+        else WhatsNew(version, highlights = emptyList(), notes = notes)
     }
 
     private val isParsingIntent = MutableStateFlow(false)
