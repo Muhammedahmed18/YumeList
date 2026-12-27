@@ -1,13 +1,6 @@
 package com.axiel7.moelist.ui.composables
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,23 +9,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarVisuals
-import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -43,11 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.dismiss
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
@@ -56,7 +46,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
@@ -66,15 +55,12 @@ import com.axiel7.moelist.ui.icons.rounded.Check
 import com.axiel7.moelist.ui.icons.rounded.Info
 import com.axiel7.moelist.ui.icons.rounded.PriorityHigh
 import com.axiel7.moelist.ui.theme.ContentMaxWidth
-import com.axiel7.moelist.ui.theme.ElevationOverlay
 import com.axiel7.moelist.ui.theme.IconSizeCompact
 import com.axiel7.moelist.ui.theme.LocalPureBlack
 import com.axiel7.moelist.ui.theme.ScreenPadding
-import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Motion
-import kotlinx.coroutines.delay
 import com.axiel7.moelist.ui.theme.ShapeLargeIncreased
 
 private val TypeBadgeSize = 28.dp
@@ -168,8 +154,8 @@ fun ProvideSnackbarOffset(bottom: Dp) {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Replaces Material's SnackbarHost: handles the timeout (with the accessibility multiplier),
- * and slides the snackbar up on the expressive spring, fading out on dismiss.
+ * Material's [SnackbarHost] showing [AppSnackbar]. The host handles the timeout (with the
+ * accessibility multiplier), the fade and scale, and announcing it to screen readers.
  *
  * @param bottomOffset extra space below the snackbar (see [ProvideSnackbarOffset]); changes to it
  * are animated here
@@ -186,50 +172,14 @@ fun AppSnackbarHost(
         animationSpec = Motion.fastEffects(),
         label = "snackbarLift"
     )
-    val current = hostState.currentSnackbarData
-    val accessibilityManager = LocalAccessibilityManager.current
 
-    LaunchedEffect(current) {
-        if (current != null) {
-            val millis = when (current.visuals.duration) {
-                SnackbarDuration.Short -> 4_000L
-                SnackbarDuration.Long -> 10_000L
-                SnackbarDuration.Indefinite -> null
-            }
-            if (millis != null) {
-                val timeout = accessibilityManager?.calculateRecommendedTimeoutMillis(
-                    originalTimeoutMillis = millis,
-                    containsIcons = true,
-                    containsText = true,
-                    containsControls = current.visuals.actionLabel != null,
-                ) ?: millis
-                delay(timeout)
-                current.dismiss()
-            }
-        }
-    }
-
-    val slideIn = Motion.spatial<IntOffset>()
-    val fade = Motion.fastEffects<Float>()
-
-    AnimatedContent(
-        targetState = current,
+    SnackbarHost(
+        hostState = hostState,
         modifier = modifier
             .bottomSpace { lift }
             .fillMaxWidth(),
-        contentAlignment = Alignment.BottomCenter,
-        transitionSpec = {
-            (slideInVertically(slideIn) { it } + fadeIn(fade)) togetherWith
-                (slideOutVertically { it / 2 } + fadeOut(fade)) using
-                SizeTransform(clip = false)
-        },
-        label = "appSnackbar"
     ) { data ->
-        if (data != null) {
-            SwipeableSnackbar(data)
-        } else {
-            Box(Modifier.fillMaxWidth())
-        }
+        SwipeableSnackbar(data)
     }
 }
 
@@ -259,7 +209,7 @@ private fun SwipeableSnackbar(data: SnackbarData) {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * M3 Expressive snackbar: inverse surface (dark tonal on AMOLED, so it isn't a bright slab),
+ * M3 [Snackbar]: inverse surface (dark tonal on AMOLED, so it isn't a bright slab),
  * type badge, message with optional highlight, optional action. Rounded 20dp corners still look
  * right when the text wraps.
  */
@@ -295,32 +245,34 @@ fun AppSnackbar(
         }
     }
 
-    Surface(
+    Snackbar(
         modifier = modifier
             .fillMaxWidth()
+            // Centred, and without a minimum width: M3's row would give that to the action too
+            .wrapContentWidth()
             .padding(horizontal = ScreenPadding, vertical = Spacing8)
             .widthIn(max = ContentMaxWidth)
             .semantics {
-                liveRegion = LiveRegionMode.Polite
                 // The badge icon/colour alone say "error"; spell it out for screen readers
                 if (type == SnackbarType.ERROR) stateDescription = errorLabel
-                dismiss {
-                    data.dismiss()
-                    true
-                }
             },
+        action = data.visuals.actionLabel?.let { label ->
+            {
+                TextButton(
+                    onClick = { data.performAction() },
+                    shapes = ButtonDefaults.shapes(),
+                    colors = ButtonDefaults.textButtonColors(contentColor = accent),
+                ) {
+                    Text(text = label)
+                }
+            }
+        },
         shape = ShapeLargeIncreased,
-        color = container,
+        containerColor = container,
         contentColor = content,
-        shadowElevation = ElevationOverlay,
+        actionContentColor = accent,
     ) {
         Row(
-            modifier = Modifier.padding(
-                start = Spacing12,
-                end = if (data.visuals.actionLabel != null) Spacing8 else Spacing16,
-                top = Spacing8,
-                bottom = Spacing8
-            ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing12)
         ) {
@@ -330,19 +282,8 @@ fun AppSnackbar(
                 style = MaterialTheme.typography.bodyMediumEmphasized,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(vertical = Spacing8)
+                modifier = Modifier.weight(1f)
             )
-            data.visuals.actionLabel?.let { label ->
-                TextButton(
-                    onClick = { data.performAction() },
-                    shapes = ButtonDefaults.shapes(),
-                    colors = ButtonDefaults.textButtonColors(contentColor = accent),
-                ) {
-                    Text(text = label)
-                }
-            }
         }
     }
 }

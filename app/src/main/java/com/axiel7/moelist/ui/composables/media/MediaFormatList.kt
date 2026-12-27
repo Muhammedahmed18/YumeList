@@ -6,11 +6,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Badge
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -38,7 +37,6 @@ import com.axiel7.moelist.ui.icons.rounded.ViewDay
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
-import com.axiel7.moelist.ui.theme.Spacing4
 
 /*
  * Format picker shared by the season chart and the anime / manga lists, so both sheets look
@@ -155,15 +153,10 @@ private fun CountBadge(
 ) {
     val colors = MaterialTheme.colorScheme
 
-    Surface(
-        shape = CircleShape,
-        color = if (selected) colors.primary else colors.surfaceContainerHighest,
+    Badge(
+        containerColor = if (selected) colors.primary else colors.surfaceContainerHighest,
         contentColor = if (selected) colors.onPrimary else colors.onSurfaceVariant,
     ) {
-        Text(
-            text = count.toString(),
-            style = MaterialTheme.typography.labelMediumEmphasized,
-            modifier = Modifier.padding(horizontal = Spacing12, vertical = Spacing4),
-        )
+        Text(text = count.toString())
     }
 }

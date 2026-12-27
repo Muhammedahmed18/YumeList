@@ -12,11 +12,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -139,10 +140,12 @@ private fun SummaryCard(
     metrics: List<ProfileMetric>,
     isLoading: Boolean,
 ) {
-    Surface(
+    Card(
         shape = ShapeCardLarge,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -266,14 +269,19 @@ private fun StatsError(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    Card(
         shape = ShapeCardLarge,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = ErrorMinHeight),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
+        modifier = modifier.fillMaxWidth(),
     ) {
-        Box(contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = ErrorMinHeight),
+            contentAlignment = Alignment.Center,
+        ) {
             ErrorState(
                 icon = Icons.Outlined.CloudOff,
                 onAction = onRetry,

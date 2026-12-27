@@ -46,8 +46,6 @@ import com.axiel7.moelist.ui.composables.SkeletonBox
 import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_MEDIUM_HEIGHT
 import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_MEDIUM_WIDTH
 import com.axiel7.moelist.ui.composables.media.MediaPoster
-import com.axiel7.moelist.ui.theme.Spacing16
-import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
@@ -55,9 +53,6 @@ import com.axiel7.moelist.ui.theme.ShapeFull
 import com.axiel7.moelist.ui.theme.ShapePoster
 import com.axiel7.moelist.ui.theme.tabular
 import com.axiel7.moelist.utils.NumExtensions.toStringPositiveValueOrUnknown
-
-/** Gap between the poster and the info column; the placeholder row mirrors it. */
-private val InfoColumnStartPadding = Spacing16
 
 /** The app's shared medium poster size (2:3). */
 private val PosterWidth = MEDIA_POSTER_MEDIUM_WIDTH.dp
@@ -164,7 +159,7 @@ fun StandardUserMediaListItem(
         else -> null
     }
 
-    // Segmented row: grouped corners, pressed-shape morph and a ripple clipped to the shape.
+    // Segmented row: grouped corners and the pressed-shape morph come from M3's list item.
     // Inner clickables (the +1 button) still receive their own taps first.
     ListSegment(
         index = index,
@@ -176,12 +171,7 @@ fun StandardUserMediaListItem(
             onLongClick()
         },
         onLongClickLabel = stringResource(R.string.edit),
-    ) {
-        Row(
-            modifier = Modifier.padding(Spacing12),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // --- Poster Column ---
+        leadingContent = {
             Box {
                 // MediaPoster clips itself (ShapePoster), so the corners stay rounded in the transition
                 MediaPoster(
@@ -199,117 +189,116 @@ fun StandardUserMediaListItem(
                         .padding(Spacing4)
                 )
             }
+        },
+    ) {
+        // --- Info Column ---
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                // At least as tall as the poster, so the progress sits at its bottom
+                .heightIn(min = PosterHeight),
+        ) {
+            Text(
+                text = title,
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                overflow = TextOverflow.Ellipsis,
+                maxLines = 2
+            )
 
-            // --- Info Column ---
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = InfoColumnStartPadding)
-                    // At least as tall as the poster, so the progress sits at its bottom
-                    .heightIn(min = PosterHeight),
-            ) {
-                Text(
-                    text = title,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 2
-                )
-
-                if (formatText != null || statusText != null) {
-                    Spacer(modifier = Modifier.height(Spacing8))
-                    // Wraps rather than cutting off the countdown with large fonts
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(Spacing8),
-                        verticalArrangement = Arrangement.spacedBy(Spacing4),
-                        itemVerticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        formatText?.let {
+            if (formatText != null || statusText != null) {
+                Spacer(modifier = Modifier.height(Spacing8))
+                // Wraps rather than cutting off the countdown with large fonts
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing8),
+                    verticalArrangement = Arrangement.spacedBy(Spacing4),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    formatText?.let {
+                        Text(
+                            text = it,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    statusText?.let {
+                        Surface(
+                            shape = ShapeFull,
+                            color = if (isOngoing) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = if (isOngoing) MaterialTheme.colorScheme.onPrimaryContainer
+                            else MaterialTheme.colorScheme.onSecondaryContainer,
+                        ) {
                             Text(
                                 text = it,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        statusText?.let {
-                            Surface(
-                                shape = ShapeFull,
-                                color = if (isOngoing) MaterialTheme.colorScheme.primaryContainer
-                                else MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = if (isOngoing) MaterialTheme.colorScheme.onPrimaryContainer
-                                else MaterialTheme.colorScheme.onSecondaryContainer,
-                            ) {
-                                Text(
-                                    text = it,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(
-                                        horizontal = Spacing8,
-                                        vertical = Spacing4
-                                    )
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(
+                                    horizontal = Spacing8,
+                                    vertical = Spacing4
                                 )
-                            }
+                            )
                         }
                     }
                 }
+            }
 
-                Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.weight(1f))
 
-                // Count with +1 beside it, over a full-width bar, at the foot of the column
-                Column(
-                    modifier = Modifier.padding(top = Spacing8),
-                    verticalArrangement = Arrangement.spacedBy(Spacing4)
+            // Count with +1 beside it, over a full-width bar, at the foot of the column
+            Column(
+                modifier = Modifier.padding(top = Spacing8),
+                verticalArrangement = Arrangement.spacedBy(Spacing4)
+            ) {
+                // The minimum height keeps every card's rhythm the same when there's no +1
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = MinTouchTarget),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing8)
                 ) {
-                    // The minimum height keeps every card's rhythm the same when there's no +1
                     Row(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = MinTouchTarget),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing8)
+                            .weight(1f)
+                            .clearAndSetSemantics { contentDescription = progressDescription },
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clearAndSetSemantics { contentDescription = progressDescription },
-                        ) {
-                            RollingNumberText(
-                                targetValue = userProgress ?: 0,
-                                modifier = Modifier.alignByBaseline(),
-                                style = MaterialTheme.typography.titleLargeEmphasized,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                // Only the unit may wrap to a second line, when a long count
-                                // leaves no room for it (the other spaces are non-breaking)
-                                text = buildString {
-                                    append("\u00A0/\u00A0${totalProgress.toStringPositiveValueOrUnknown()}")
-                                    if (progressUnit != null) append(" $progressUnit")
-                                },
-                                modifier = Modifier.alignByBaseline(),
-                                style = MaterialTheme.typography.labelLarge.tabular(),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        if (showQuickAdd && !stackQuickAdd) quickAddButton()
-                    }
-                    if (showQuickAdd && stackQuickAdd) quickAddButton()
-
-                    // Only when the total is known, so unknown-progress entries don't keep
-                    // an empty gap. Always the primary colour (not the status colour), so a
-                    // dropped item isn't drawn in the error colour.
-                    if ((totalProgress ?: 0) > 0) {
-                        ListProgressBar(
-                            progress = item.calculateProgressBarValue(),
-                            height = ListItemProgressBarHeight,
+                        RollingNumberText(
+                            targetValue = userProgress ?: 0,
+                            modifier = Modifier.alignByBaseline(),
+                            style = MaterialTheme.typography.titleLargeEmphasized,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            // Only the unit may wrap to a second line, when a long count
+                            // leaves no room for it (the other spaces are non-breaking)
+                            text = buildString {
+                                append("\u00A0/\u00A0${totalProgress.toStringPositiveValueOrUnknown()}")
+                                if (progressUnit != null) append(" $progressUnit")
+                            },
+                            modifier = Modifier.alignByBaseline(),
+                            style = MaterialTheme.typography.labelLarge.tabular(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
+
+                    if (showQuickAdd && !stackQuickAdd) quickAddButton()
+                }
+                if (showQuickAdd && stackQuickAdd) quickAddButton()
+
+                // Only when the total is known, so unknown-progress entries don't keep
+                // an empty gap. Always the primary colour (not the status colour), so a
+                // dropped item isn't drawn in the error colour.
+                if ((totalProgress ?: 0) > 0) {
+                    ListProgressBar(
+                        progress = item.calculateProgressBarValue(),
+                        height = ListItemProgressBarHeight,
+                    )
                 }
             }
         }
@@ -322,79 +311,77 @@ fun StandardUserMediaListItemPlaceholder(
     count: Int = 1,
 ) {
     // Same segmented container as the real row, so loading -> loaded doesn't jump
-    ListSegment(index = index, count = count) {
-        Row(
-            modifier = Modifier.padding(Spacing12),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    ListSegment(
+        index = index,
+        count = count,
+        leadingContent = {
             // Poster placeholder
             SkeletonBox(
                 modifier = Modifier.size(width = PosterWidth, height = PosterHeight),
                 shape = ShapePoster,
             )
-
-            // Info column placeholder — mirrors real item structure
-            Column(
+        },
+    ) {
+        // Info column placeholder — mirrors real item structure
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = PosterHeight)
+        ) {
+            // Title line
+            SkeletonBox(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(start = InfoColumnStartPadding)
-                    .heightIn(min = PosterHeight)
+                    .fillMaxWidth()
+                    .height(20.dp)
+            )
+
+            Spacer(modifier = Modifier.height(Spacing4))
+
+            // Second title line (short)
+            SkeletonBox(
+                modifier = Modifier
+                    .fillMaxWidth(0.6f)
+                    .height(20.dp)
+            )
+
+            Spacer(modifier = Modifier.height(Spacing8))
+
+            // Metadata line placeholder
+            SkeletonBox(
+                modifier = Modifier
+                    .width(120.dp)
+                    .height(16.dp)
+            )
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            // Count, +1 and bar placeholders
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MinTouchTarget),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // Title line
                 SkeletonBox(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .width(64.dp)
                         .height(20.dp)
                 )
-
-                Spacer(modifier = Modifier.height(Spacing4))
-
-                // Second title line (short)
                 SkeletonBox(
                     modifier = Modifier
-                        .fillMaxWidth(0.6f)
-                        .height(20.dp)
-                )
-
-                Spacer(modifier = Modifier.height(Spacing8))
-
-                // Metadata line placeholder
-                SkeletonBox(
-                    modifier = Modifier
-                        .width(120.dp)
-                        .height(16.dp)
-                )
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                // Count, +1 and bar placeholders
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = MinTouchTarget),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    SkeletonBox(
-                        modifier = Modifier
-                            .width(64.dp)
-                            .height(20.dp)
-                    )
-                    SkeletonBox(
-                        modifier = Modifier
-                            .width(PlusOneButtonMinWidth)
-                            .height(PlusOneButtonHeight),
-                        shape = ShapeFull,
-                    )
-                }
-                Spacer(modifier = Modifier.height(Spacing4))
-                SkeletonBox(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(ListItemProgressBarHeight),
+                        .width(PlusOneButtonMinWidth)
+                        .height(PlusOneButtonHeight),
                     shape = ShapeFull,
                 )
             }
+            Spacer(modifier = Modifier.height(Spacing4))
+            SkeletonBox(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(ListItemProgressBarHeight),
+                shape = ShapeFull,
+            )
         }
     }
 }

@@ -1,7 +1,6 @@
 package com.axiel7.moelist.ui.search
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -35,6 +34,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.dropUnlessResumed
@@ -75,7 +75,6 @@ import com.axiel7.moelist.utils.NumExtensions.toStringPositiveValueOrUnknown
  * Recent searches. While something is typed, only the ones containing it are listed, as
  * suggestions.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SearchHistoryList(
     history: List<SearchHistory>,
@@ -120,20 +119,17 @@ private fun SearchHistoryList(
         // Keyed, so removing an entry animates instead of making the rows below jump
         items(matches, key = { it.keyword }) { item ->
             val haptic = LocalHapticFeedback.current
-            // A plain ListItem (not the onClick overload) so the long-press shortcut still works
             ListItem(
+                onClick = { onHistoryItemClick(item.keyword) },
                 modifier = Modifier
                     .animateItem()
-                    .combinedClickable(
-                        role = Role.Button,
-                        onClick = { onHistoryItemClick(item.keyword) },
-                        // Long-press still works as a shortcut; the ✕ button makes removal visible
-                        onLongClickLabel = removeLabel,
-                        onLongClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onHistoryItemRemove(item)
-                        }
-                    ),
+                    .semantics { role = Role.Button },
+                // Long-press still works as a shortcut; the ✕ button makes removal visible
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onHistoryItemRemove(item)
+                },
+                onLongClickLabel = removeLabel,
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 leadingContent = {
                     Icon(

@@ -26,8 +26,6 @@ import com.axiel7.moelist.ui.composables.PosterSection
 import com.axiel7.moelist.ui.composables.media.MediaItemVertical
 import com.axiel7.moelist.ui.composables.media.RelationTag
 import com.axiel7.moelist.ui.composables.posterSharedKey
-import com.axiel7.moelist.ui.icons.Icons
-import com.axiel7.moelist.ui.icons.rounded.Check
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
 
@@ -47,7 +45,7 @@ private data class RelatedRow(
 
 /**
  * Franchise timeline (sequels / prequels) and the other related entries, filterable by relation
- * with rounded filter pills. Each group sits in a rounded section card. Each poster is a shared
+ * with filter chips. Each group sits in a rounded section card. Each poster is a shared
  * element scoped to this details screen (see [PosterSection.details]).
  *
  * @param showTimeline / showOthers which of the two parts to show, so the details screen can
@@ -142,7 +140,7 @@ fun DetailsRelated(
             val filtered = if (selectedCategory == null) others
             else others.filter { it.relation == selectedCategory }
 
-            // Reset by the filter pills, not by an effect: an effect would also run (and
+            // Reset by the filter chips, not by an effect: an effect would also run (and
             // collapse the list) every time the section scrolls back into view
             var showAll by rememberSaveable { mutableStateOf(false) }
             val displayItems = if (showAll || filtered.size <= 5) filtered else filtered.take(5)
@@ -153,7 +151,7 @@ fun DetailsRelated(
                     horizontalArrangement = Arrangement.spacedBy(Spacing8),
                 ) {
                     items(categories) { category ->
-                        DetailsFilterPill(
+                        DetailsFilterChip(
                             text = category ?: stringResource(R.string.all),
                             selected = selectedCategory == category,
                             onClick = {
@@ -162,7 +160,6 @@ fun DetailsRelated(
                                     showAll = false
                                 }
                             },
-                            selectedIcon = Icons.Rounded.Check,
                         )
                     }
                 }

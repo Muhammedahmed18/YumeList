@@ -63,8 +63,6 @@ import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.automirrored.rounded.KeyboardArrowRight
 import com.axiel7.moelist.ui.icons.rounded.Check
 import com.axiel7.moelist.ui.icons.rounded.Close
-import com.axiel7.moelist.ui.theme.ConnectedOuterCorner
-import com.axiel7.moelist.ui.theme.ConnectedInnerCorner
 import com.axiel7.moelist.ui.theme.IconContainerSize
 import com.axiel7.moelist.ui.theme.IconSizeEmphasized
 import com.axiel7.moelist.ui.theme.IconSizeMedium
@@ -74,7 +72,6 @@ import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Motion
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material3.ListItem
 import com.axiel7.moelist.ui.icons.automirrored.rounded.OpenInNew
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -417,19 +414,11 @@ fun SettingsInfoItem(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
 ) {
-    val isFirst = index == 0
-    val isLast = index == count - 1
-    // Matches the segmented items: large outer corners, small inner ones
-    val shape = RoundedCornerShape(
-        topStart = if (isFirst) ConnectedOuterCorner else ConnectedInnerCorner,
-        topEnd = if (isFirst) ConnectedOuterCorner else ConnectedInnerCorner,
-        bottomStart = if (isLast) ConnectedOuterCorner else ConnectedInnerCorner,
-        bottomEnd = if (isLast) ConnectedOuterCorner else ConnectedInnerCorner,
-    )
-    ListItem(
+    SegmentedListItem(
+        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+        modifier = modifier,
         supportingContent = subtitle?.let { { Text(text = it) } },
         colors = settingsItemColors(),
-        modifier = modifier.clip(shape),
     ) {
         Text(text = title)
     }

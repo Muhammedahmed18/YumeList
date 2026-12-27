@@ -14,7 +14,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,12 +38,12 @@ import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.MediaStatus
 import com.axiel7.moelist.ui.composables.SectionHeader
 import com.axiel7.moelist.ui.icons.Icons
+import com.axiel7.moelist.ui.icons.rounded.Check
 import com.axiel7.moelist.ui.icons.rounded.KeyboardArrowDown
 import com.axiel7.moelist.ui.theme.ConnectedOuterCorner
 import com.axiel7.moelist.ui.theme.ShapeCard
 import com.axiel7.moelist.ui.theme.IconSizeCompact
 import com.axiel7.moelist.ui.theme.IconSizeInline
-import com.axiel7.moelist.ui.theme.IconSizeSmall
 import com.axiel7.moelist.ui.theme.SectionSpacing
 import com.axiel7.moelist.ui.theme.CardPadding
 import com.axiel7.moelist.ui.theme.ScreenPadding
@@ -54,9 +58,7 @@ import com.axiel7.moelist.ui.theme.connectedRowShape
 
 private val ExpandButtonMinHeight = 36.dp
 
-// Filter, information and connected pills
-private val FilterPillMinHeight = 32.dp
-private val FilterPillHorizontalPadding = Spacing16
+// Information and connected pills
 private val PillHorizontalPadding = Spacing16
 private val PillVerticalPadding = Spacing8
 private val ConnectedPillMinHeight = 32.dp
@@ -133,9 +135,11 @@ internal fun DetailsSectionCard(
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(
+    Card(
         shape = ShapeCard,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = DetailsHorizontalPadding)
@@ -184,52 +188,35 @@ internal fun DetailsExpandButton(
     }
 }
 
-/**
- * Selectable filter pill (fully rounded). The selected one takes the accent color and a check,
- * like the accent segment of the header's connected pills.
- */
+/** M3 filter chip that shows a check while selected. */
 @Composable
-internal fun DetailsFilterPill(
+internal fun DetailsFilterChip(
     text: String,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    selectedIcon: ImageVector? = null,
 ) {
-    Surface(
+    FilterChip(
         selected = selected,
         onClick = onClick,
-        modifier = modifier,
-        shape = CircleShape,
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer
-        else MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-        else MaterialTheme.colorScheme.onSurfaceVariant,
-    ) {
-        Row(
-            modifier = Modifier
-                // Minimum, not fixed, so the label doesn't clip at large font sizes
-                .heightIn(min = FilterPillMinHeight)
-                .padding(start = if (selected && selectedIcon != null) Spacing12 else FilterPillHorizontalPadding, end = FilterPillHorizontalPadding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing8)
-        ) {
-            if (selected && selectedIcon != null) {
-                Icon(
-                    imageVector = selectedIcon,
-                    contentDescription = null,
-                    modifier = Modifier.size(IconSizeSmall)
-                )
-            }
+        label = {
             Text(
                 text = text,
-                style = if (selected) MaterialTheme.typography.labelLargeEmphasized
-                else MaterialTheme.typography.labelLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-        }
-    }
+        },
+        modifier = modifier,
+        leadingIcon = if (selected) {
+            {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(FilterChipDefaults.IconSize)
+                )
+            }
+        } else null,
+    )
 }
 
 /** Color that represents a media's airing / publishing status. */

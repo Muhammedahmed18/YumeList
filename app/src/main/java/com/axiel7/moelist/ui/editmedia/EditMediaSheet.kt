@@ -28,6 +28,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
@@ -359,15 +361,17 @@ private fun EditMediaSheetContent(
 /** Why the last save or delete didn't work. Stays until the next attempt. */
 @Composable
 private fun SheetError(message: String) {
-    Surface(
+    Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = SheetPadding, top = Spacing12, end = SheetPadding)
             // Read out by screen readers when it appears
             .semantics { liveRegion = LiveRegionMode.Polite },
         shape = ShapeMedium,
-        color = MaterialTheme.colorScheme.errorContainer,
-        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        ),
     ) {
         Text(
             text = message,
@@ -715,14 +719,16 @@ private fun DateTile(
     val isSet = dateText != null
     val notSet = stringResource(R.string.not_set)
 
-    Surface(
+    Card(
         onClick = onClick,
         enabled = enabled,
         // Said in words: the dash alone means nothing to a screen reader
         modifier = modifier.semantics { if (!isSet) stateDescription = notSet },
         shape = MaterialTheme.shapes.large,
-        color = if (isSet) colors.primaryContainer else colors.surfaceContainerHigh,
-        contentColor = if (isSet) colors.onPrimaryContainer else colors.onSurfaceVariant,
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSet) colors.primaryContainer else colors.surfaceContainerHigh,
+            contentColor = if (isSet) colors.onPrimaryContainer else colors.onSurfaceVariant,
+        ),
     ) {
         Column(
             modifier = Modifier.padding(horizontal = Spacing12, vertical = Spacing12),
@@ -743,7 +749,6 @@ private fun DateTile(
             Text(
                 text = dateText ?: "—",
                 style = MaterialTheme.typography.titleSmallEmphasized,
-                color = if (isSet) colors.onPrimaryContainer else colors.onSurfaceVariant,
                 maxLines = 1,
                 softWrap = false,
                 modifier = if (isSet) Modifier else Modifier.clearAndSetSemantics {},

@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -172,16 +174,17 @@ fun AboutView(
         largeTopBar = false,
     ) {
         // ── Hero ──────────────────────────────────────────────
-        Box(
+        Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = Spacing4, bottom = Spacing8)
-                .clip(RoundedCornerShape(HeroCorner))
-                .background(colors.surfaceContainerHigh)
-                .padding(horizontal = Spacing24, vertical = Spacing24),
+                .padding(top = Spacing4, bottom = Spacing8),
+            shape = RoundedCornerShape(HeroCorner),
+            colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh),
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(Spacing24),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // Logo in an M3 Expressive scalloped shape, following the dynamic color scheme
@@ -359,11 +362,13 @@ private fun AboutHighlightTile(
     highlight: Highlight,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    Card(
         modifier = modifier,
         shape = ShapeCardLarge,
-        color = highlight.containerColor,
-        contentColor = highlight.contentColor,
+        colors = CardDefaults.cardColors(
+            containerColor = highlight.containerColor,
+            contentColor = highlight.contentColor,
+        ),
     ) {
         Column(
             modifier = Modifier

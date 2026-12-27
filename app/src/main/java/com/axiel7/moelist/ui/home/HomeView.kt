@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,10 +12,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -32,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -48,12 +45,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
@@ -76,10 +79,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -87,7 +88,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -141,7 +141,6 @@ import com.axiel7.moelist.ui.search.SearchViewModel
 import com.axiel7.moelist.ui.theme.ContentMaxWidth
 import com.axiel7.moelist.ui.theme.IconContainerSize
 import com.axiel7.moelist.ui.theme.IconSizeEmphasized
-import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.ScreenPadding
 import com.axiel7.moelist.ui.theme.ShapeCardLarge
 import com.axiel7.moelist.ui.theme.Spacing20
@@ -158,7 +157,6 @@ import org.koin.androidx.compose.koinViewModel
 // Today section states
 private val LoginSectionMinHeight = 120.dp
 private val SectionStateHeight = 140.dp
-private val UpdateDotSize = 12.dp
 
 // Shortcut tiles
 private val TileMinHeight = 72.dp
@@ -325,45 +323,44 @@ fun HomeView(
                 exit = fadeOut(Motion.fastEffects()) + scaleOut(Motion.fastSpatial()) +
                     shrinkHorizontally(Motion.fastSpatial()),
             ) {
-                // 40dp avatar inside a 48dp circular touch target
-                val avatarModifier = Modifier
-                    .padding(start = Spacing8)
-                    .size(MinTouchTarget)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = onAccountClick)
-                    .padding(Spacing4)
-                    .clip(CircleShape)
                 val avatarDescription = stringResource(
                     if (updateAvailable) R.string.account_update_available else R.string.account
                 )
-                Box {
-                    if (isLoggedIn && profilePicture != null) {
-                        AsyncImage(
-                            model = profilePicture,
-                            contentDescription = avatarDescription,
-                            placeholder = painterResource(R.drawable.ic_round_account_circle_24),
-                            error = painterResource(R.drawable.ic_round_account_circle_24),
-                            modifier = avatarModifier
-                        )
-                    } else {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_round_account_circle_24),
-                            contentDescription = avatarDescription,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = avatarModifier
-                        )
-                    }
-                    if (updateAvailable) {
-                        // On the avatar's edge, with a ring that sets it apart from the picture
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(Spacing4)
-                                .size(UpdateDotSize)
-                                .background(MaterialTheme.colorScheme.surface, CircleShape)
-                                .padding(Spacing2)
-                                .background(MaterialTheme.colorScheme.primary, CircleShape)
-                        )
+                BadgedBox(
+                    badge = {
+                        if (updateAvailable) {
+                            Badge(
+                                // Onto the avatar's edge: the 48dp touch target is wider than it
+                                modifier = Modifier.offset(x = -Spacing4, y = Spacing4),
+                                containerColor = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    },
+                    modifier = Modifier.padding(start = Spacing8),
+                ) {
+                    // The picture fills the 40dp button, inside its 48dp touch target
+                    IconButton(
+                        onClick = onAccountClick,
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
+                        if (isLoggedIn && profilePicture != null) {
+                            AsyncImage(
+                                model = profilePicture,
+                                contentDescription = avatarDescription,
+                                placeholder = painterResource(R.drawable.ic_round_account_circle_24),
+                                error = painterResource(R.drawable.ic_round_account_circle_24),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape)
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_round_account_circle_24),
+                                contentDescription = avatarDescription,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                     }
                 }
             }
@@ -993,37 +990,13 @@ private fun HomeNavTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val corner = animateDpAsState(
-        targetValue = if (isPressed) TilePressedCorner else TileCorner,
-        animationSpec = Motion.fastSpatial(),
-        label = "tileCorner"
-    )
-
-    Surface(
+    ListItem(
         onClick = onClick,
         // Minimum, not fixed: two lines of text must not clip at large font sizes
         modifier = modifier
             .heightIn(min = TileMinHeight)
-            .fillMaxHeight()
-            // Clipped here rather than by the Surface's shape, so the corner animation
-            // doesn't recompose the tile
-            .graphicsLayer {
-                shape = RoundedCornerShape(corner.value)
-                clip = true
-            },
-        shape = RectangleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        interactionSource = interactionSource,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = Spacing12, vertical = Spacing12),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing12)
-        ) {
+            .fillMaxHeight(),
+        leadingContent = {
             Box(
                 modifier = Modifier
                     .size(TileIconContainerSize)
@@ -1038,23 +1011,31 @@ private fun HomeNavTile(
                     modifier = Modifier.size(IconSizeEmphasized)
                 )
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelLargeEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
+        },
+        supportingContent = {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        verticalAlignment = Alignment.CenterVertically,
+        shapes = ListItemDefaults.shapes(
+            shape = RoundedCornerShape(TileCorner),
+            pressedShape = RoundedCornerShape(TilePressedCorner),
+        ),
+        colors = ListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
+        contentPadding = PaddingValues(Spacing12),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLargeEmphasized,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -1091,10 +1072,12 @@ private fun LoginPrompt(
 ) {
     // Not clickable itself: the Sign in button is the single target for this action, so screen
     // readers don't get two stops that do the same thing
-    Surface(
+    Card(
         modifier = modifier.fillMaxSize(),
         shape = ShapeCardLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
     ) {
         Row(
             modifier = Modifier

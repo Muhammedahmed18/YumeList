@@ -6,9 +6,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,7 +26,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Badge
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -46,12 +43,11 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
-import androidx.compose.material3.ripple
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberFloatingToolbarState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
@@ -67,13 +63,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -114,18 +108,14 @@ import com.axiel7.moelist.ui.login.SignInSheet
 import com.axiel7.moelist.ui.season.composables.SeasonChartFilterSheet
 import com.axiel7.moelist.ui.season.composables.SeasonChartFormatSheet
 import com.axiel7.moelist.ui.season.composables.SeasonChartSeasonSheet
-import com.axiel7.moelist.ui.theme.MinTouchTarget
-import com.axiel7.moelist.ui.theme.IconSizeSmall
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
-import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.Motion
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
-import com.axiel7.moelist.ui.theme.ShapeMedium
 
 @Composable
 fun SeasonChartView(
@@ -566,71 +556,58 @@ private fun QuickAddButton(
     val pop = Motion.fastSpatial<Float>()
     val fade = Motion.fastEffects<Float>()
 
-    val interactionSource = remember { MutableInteractionSource() }
+    val colors = MaterialTheme.colorScheme
 
-    // The button looks 24dp, but the tap area is the full 48dp corner square around it, so a
-    // near miss adds the entry instead of opening the poster underneath
-    Box(
+    // M3's extra small icon button: 32dp to look at, centred in its own 48dp tap area
+    FilledIconButton(
+        onClick = onClick,
+        shapes = IconButtonDefaults.shapes(
+            shape = IconButtonDefaults.extraSmallRoundShape,
+            pressedShape = IconButtonDefaults.extraSmallPressedShape,
+        ),
         modifier = modifier
-            .size(QuickAddTouchSize)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                enabled = state == null,
-                role = Role.Button,
-                onClick = onClick,
-            )
             .semantics {
                 contentDescription = addLabel
                 if (state == QuickAddState.ADDING) stateDescription = busyLabel
-            },
+            }
+            .minimumInteractiveComponentSize()
+            .size(IconButtonDefaults.extraSmallContainerSize()),
+        enabled = state == null,
+        // Same colours while it adds: it's busy, not unavailable
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = colors.primary,
+            contentColor = colors.onPrimary,
+            disabledContainerColor = colors.primary,
+            disabledContentColor = colors.onPrimary,
+        ),
     ) {
-        Surface(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(QuickAddInset)
-                .size(QuickAddButtonSize)
-                .clip(ShapeMedium)
-                .indication(interactionSource, ripple()),
-            shape = ShapeMedium,
-            color = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-        ) {
-            AnimatedContent(
-                targetState = state,
-                transitionSpec = {
-                    (scaleIn(pop, initialScale = 0.4f) + fadeIn(fade)) togetherWith fadeOut(fade)
-                },
-                contentAlignment = Alignment.Center,
-                label = "quickAdd"
-            ) { current ->
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    when (current) {
-                        null -> Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(IconSizeSmall)
-                        )
-                        QuickAddState.ADDING -> LoadingIndicator(
-                            modifier = Modifier.size(QuickAddSpinnerSize),
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                    }
+        AnimatedContent(
+            targetState = state,
+            transitionSpec = {
+                (scaleIn(pop, initialScale = 0.4f) + fadeIn(fade)) togetherWith fadeOut(fade)
+            },
+            contentAlignment = Alignment.Center,
+            label = "quickAdd"
+        ) { current ->
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                when (current) {
+                    null -> Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(IconButtonDefaults.extraSmallIconSize)
+                    )
+                    QuickAddState.ADDING -> LoadingIndicator(
+                        modifier = Modifier.size(QuickAddSpinnerSize),
+                        color = colors.onPrimary
+                    )
                 }
             }
         }
     }
 }
 
-/** Tap area of the quick-add button (the 48dp accessibility minimum), anchored in the corner. */
-private val QuickAddTouchSize = MinTouchTarget
-
-/** Gap between the poster corner and the visible 24dp button inside the tap area. */
-private val QuickAddInset = Spacing8
-
-/** The visible quick-add button, and the spinner shown in it while adding. */
-private val QuickAddButtonSize = 24.dp
-private val QuickAddSpinnerSize = 20.dp
+/** The spinner shown in the quick-add button while adding. */
+private val QuickAddSpinnerSize = 24.dp
 
 // Toolbar labels are capped so long names don't push the other controls off screen
 private val SeasonLabelMaxWidth = 120.dp
@@ -719,16 +696,11 @@ private fun SeasonChartToolbar(
             )
             if (showCount) {
                 Spacer(Modifier.width(Spacing8))
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary,
+                Badge(
+                    containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 ) {
-                    Text(
-                        text = count.toString(),
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(horizontal = Spacing8, vertical = Spacing2)
-                    )
+                    Text(text = count.toString())
                 }
             }
         }

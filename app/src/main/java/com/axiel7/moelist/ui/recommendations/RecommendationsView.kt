@@ -23,10 +23,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -474,6 +475,9 @@ private fun HintCard(
     val modifier = Modifier
         .fillMaxWidth()
         .padding(horizontal = ScreenPadding, vertical = Spacing4)
+    val colors = CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+    )
     val content = @Composable {
         Text(
             text = text,
@@ -483,19 +487,17 @@ private fun HintCard(
         )
     }
     if (onClick != null) {
-        Surface(
+        Card(
             onClick = onClick,
             modifier = modifier,
             shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            content = content,
-        )
+            colors = colors,
+        ) { content() }
     } else {
-        Surface(
+        Card(
             modifier = modifier,
             shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            content = content,
-        )
+            colors = colors,
+        ) { content() }
     }
 }
