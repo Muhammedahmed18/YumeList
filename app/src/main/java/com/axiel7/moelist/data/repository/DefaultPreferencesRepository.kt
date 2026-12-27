@@ -174,6 +174,11 @@ class DefaultPreferencesRepository(
         // Recommendations belong to the account that was logged in
         remove(FOR_YOU_ANIME_CACHE_KEY)
         remove(FOR_YOU_MANGA_CACHE_KEY)
+        // So do the list sizes
+        ListStatus.entries.forEach {
+            remove(listCountKey(MediaType.ANIME, it))
+            remove(listCountKey(MediaType.MANGA, it))
+        }
     }
 
     /** Remembers the login that's about to open in the browser, replacing any earlier one. */
@@ -440,6 +445,20 @@ class DefaultPreferencesRepository(
         dataStore.setValue(MANGA_DROPPED_SORT_KEY, value.value)
     }
 
+    /** How many entries a list status had when it last loaded, null if it never did. */
+    fun listCount(mediaType: MediaType, status: ListStatus) =
+        accountStore.distinctValue(listCountKey(mediaType, status))
+
+    /** Saves the size of a list loaded during [sessionId]. */
+    suspend fun setListCount(
+        sessionId: String?,
+        mediaType: MediaType,
+        status: ListStatus,
+        count: Int,
+    ) {
+        editInSession(sessionId) { it[listCountKey(mediaType, status)] = count }
+    }
+
     val startTab = dataStore.distinctValue(START_TAB_KEY, StartTab.LAST_USED.value)
         .map { StartTab.valueOf(tabName = it) }
     suspend fun setStartTab(value: StartTab) {
@@ -522,6 +541,9 @@ class DefaultPreferencesRepository(
 
         private fun forYouCacheKey(mediaType: MediaType) =
             if (mediaType == MediaType.ANIME) FOR_YOU_ANIME_CACHE_KEY else FOR_YOU_MANGA_CACHE_KEY
+
+        private fun listCountKey(mediaType: MediaType, status: ListStatus) =
+            intPreferencesKey("list_count_${mediaType.name}_${status.name}")
 
         private fun hiddenRecommendationsKey(mediaType: MediaType) =
             if (mediaType == MediaType.ANIME) HIDDEN_ANIME_RECOMMENDATIONS_KEY

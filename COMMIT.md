@@ -1,4 +1,4 @@
-fix(details): hide unknown broadcast, show season next to source
+fix(list): match loading rows to the size of the list
 
-- Anime Details section: no Broadcast tile when the title has no weekly slot (movies, OVAs, specials...); the length takes the full row
-- Order: Source and Season, Start Date and End Date, then Broadcast and Episode length
+- The loading screen shows as many rows as the tab had last time (at least 1, at most 8) instead of always 8
+- Sizes are saved per tab and removed on logout

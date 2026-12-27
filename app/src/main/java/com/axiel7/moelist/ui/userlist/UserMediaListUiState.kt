@@ -36,6 +36,8 @@ data class UserMediaListUiState(
     /** Narrows [filteredMediaList] by title; empty while search is closed. */
     val searchQuery: String = "",
     val isLoadingMore: Boolean = false,
+    /** Rows to show while the list loads; null until the last known list size is read. */
+    val placeholderCount: Int? = null,
     val loadedStatuses: Set<ListStatus> = emptySet(),
     val openSortDialog: Boolean = false,
     val openFormatSheet: Boolean = false,

@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
@@ -37,6 +38,9 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** Most placeholder rows shown while the list loads, and how many if its size isn't known yet. */
+private const val MAX_LOADING_PLACEHOLDERS = 8
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class UserMediaListViewModel(
@@ -536,6 +540,39 @@ class UserMediaListViewModel(
                 state.copy(listSort = sort)
             }
         }
+
+        // The loading screen shows as many rows as the list had last time. An empty list still
+        // gets one, so the screen isn't blank while it loads
+        mutableUiState
+            .map { it.listStatus }
+            .distinctUntilChanged()
+            .filterNotNull()
+            .flatMapLatest { defaultPreferencesRepository.listCount(mediaType, it) }
+            .onEach { count ->
+                val rows = (count ?: MAX_LOADING_PLACEHOLDERS)
+                    .coerceIn(1, MAX_LOADING_PLACEHOLDERS)
+                mutableUiState.update { state -> state.copy(placeholderCount = rows) }
+            }
+            .launchIn(viewModelScope)
+
+        // Only a fully loaded list has a size worth saving; later changes to it are saved too
+        mutableUiState
+            .map { state ->
+                state.listStatus
+                    ?.takeIf { !state.isLoading && state.isStatusLoaded(it) }
+                    ?.let { it to state.mediaList.size }
+            }
+            .distinctUntilChanged()
+            .filterNotNull()
+            .onEach { (status, count) ->
+                defaultPreferencesRepository.setListCount(
+                    sessionId = defaultPreferencesRepository.currentSessionId(),
+                    mediaType = mediaType,
+                    status = status,
+                    count = count,
+                )
+            }
+            .launchIn(viewModelScope)
 
         defaultPreferencesRepository.randomListEntryEnabled
             .onEach { value ->

@@ -69,9 +69,6 @@ import kotlinx.coroutines.launch
 /** Placeholder rows shown below the list while more items load. */
 private const val LOAD_MORE_PLACEHOLDERS = 5
 
-/** Placeholder rows shown while the list loads for the first time. */
-private const val LOADING_PLACEHOLDERS = 8
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UserMediaListView(
@@ -335,7 +332,12 @@ fun UserMediaListView(
                     scrollable = true,
                 )
 
-                else -> LoadingPlaceholder(isCompactScreen, contentPadding)
+                else -> LoadingPlaceholder(
+                    // Nothing for the moment it takes to read the count, so rows don't vanish
+                    count = uiState.placeholderCount ?: 0,
+                    isCompactScreen = isCompactScreen,
+                    contentPadding = contentPadding,
+                )
             }
         }
     }
@@ -357,6 +359,7 @@ fun UserMediaListView(
 
 @Composable
 fun LoadingPlaceholder(
+    count: Int,
     isCompactScreen: Boolean,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
@@ -375,9 +378,9 @@ fun LoadingPlaceholder(
             contentPadding = padding,
             userScrollEnabled = false
         ) {
-            items(LOADING_PLACEHOLDERS) { index ->
+            items(count) { index ->
                 // Same segmented group as the loaded list
-                StandardUserMediaListItemPlaceholder(index, LOADING_PLACEHOLDERS)
+                StandardUserMediaListItemPlaceholder(index, count)
             }
         }
     } else {
@@ -389,7 +392,7 @@ fun LoadingPlaceholder(
             verticalArrangement = Arrangement.spacedBy(Spacing8),
             userScrollEnabled = false
         ) {
-            items(LOADING_PLACEHOLDERS) {
+            items(count) {
                 StandardUserMediaListItemPlaceholder()
             }
         }
