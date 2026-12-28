@@ -6,7 +6,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class JikanMangaStatisticsResponse(
+data class TenraiMangaStatisticsResponse(
     val data: MangaStatisticsData? = null
 )
 

@@ -17,7 +17,7 @@ import retrofit2.Response as HttpResponse
  * from a 5xx and the real reason reaches the UI instead of a blank error.
  */
 
-/** Error body of MAL ({"error","message"}) and Jikan ({"status","type","message","error"}). */
+/** Error body of MAL ({"error","message"}) and Tenrai ({"status","type","message","error"}). */
 @Serializable
 internal data class ApiErrorBody(
     val error: String? = null,

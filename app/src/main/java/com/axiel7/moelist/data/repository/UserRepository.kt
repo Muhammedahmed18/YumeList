@@ -6,7 +6,6 @@ import com.axiel7.moelist.data.model.UserStats
 import com.axiel7.moelist.data.model.manga.UserMangaList
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.network.Api
-import com.axiel7.moelist.data.network.JikanApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -14,7 +13,6 @@ import kotlin.math.roundToInt
 
 class UserRepository(
     private val api: Api,
-    private val jikanApi: JikanApi,
     private val mangaRepository: MangaRepository,
     private val defaultPreferencesRepository: DefaultPreferencesRepository,
 ) {
@@ -29,7 +27,7 @@ class UserRepository(
     private var userAnswers = 0
 
     companion object {
-        private const val USER_FIELDS = "id,name,gender,location,joined_at,anime_statistics,manga_statistics"
+        private const val USER_FIELDS = "id,name,gender,birthday,location,joined_at,anime_statistics,manga_statistics"
     }
 
     /**
@@ -61,24 +59,12 @@ class UserRepository(
         }
     }
 
-    suspend fun getUserStats(
-        username: String
-    ): Response<UserStats> {
-        return try {
-            jikanApi.getUserStats(username)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Response(message = e.message)
-        }
-    }
-
     /**
      * Manga statistics of the logged-in user, counted from their own MAL manga list (every
      * status, NSFW included, like MAL's profile page). MAL's official API has no manga
-     * statistics, so this replaces depending on Jikan for them.
+     * statistics, so they are counted here.
      *
-     * `days` is left `null`: MAL doesn't return it per entry. The caller fills it from Jikan.
+     * `days` is left `null`: MAL doesn't return it per entry.
      * On failure the [Response] carries the real error (HTTP code / network message).
      */
     suspend fun getMyMangaStats(forceRefresh: Boolean = false): Response<UserStats.MangaStats> {

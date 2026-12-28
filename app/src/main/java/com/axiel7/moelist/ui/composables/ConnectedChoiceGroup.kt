@@ -59,6 +59,7 @@ fun <T> ConnectedChoiceGroup(
     selected: T,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     minButtonHeight: Dp = MinTouchTarget,
     icon: (@Composable (T) -> Unit)? = null,
     contentPadding: PaddingValues = ToggleButtonDefaults.contentPaddingFor(
@@ -79,6 +80,7 @@ fun <T> ConnectedChoiceGroup(
             ToggleButton(
                 checked = selected == option,
                 onCheckedChange = { onSelect(option) },
+                enabled = enabled,
                 shapes = connectedButtonShapes(index, options.size),
                 icon = if (icon != null) {
                     { icon(option) }

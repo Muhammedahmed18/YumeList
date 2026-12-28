@@ -29,7 +29,14 @@ data class Character(
         val mainPicture: MainPicture? = null,
         @SerialName("biography")
         val biography: String? = null,
-    )
+    ) {
+        fun fullName(): String {
+            // MAL API returns special characters escaped
+            val firstNameUnescaped = StringEscapeUtils.unescapeHtml4(firstName.orEmpty())
+            val lastNameUnescaped = StringEscapeUtils.unescapeHtml4(lastName.orEmpty())
+            return "$firstNameUnescaped $lastNameUnescaped".trim()
+        }
+    }
 
     @Serializable
     data class VoiceActor(
@@ -52,17 +59,10 @@ data class Character(
         }
     }
 
-    fun fullName(): String {
-        // MAL API returns special characters escaped
-        val firstNameUnescaped = StringEscapeUtils.unescapeHtml4(node.firstName.orEmpty())
-        val lastNameUnescaped = StringEscapeUtils.unescapeHtml4(node.lastName.orEmpty())
-        return "$firstNameUnescaped $lastNameUnescaped"
-    }
+    fun fullName() = node.fullName()
 
-    fun vaFullName(index: Int = 0): String {
-        val vaNode = voiceActors.getOrNull(index)?.node ?: return ""
-        val firstNameUnescaped = StringEscapeUtils.unescapeHtml4(vaNode.firstName.orEmpty())
-        val lastNameUnescaped = StringEscapeUtils.unescapeHtml4(vaNode.lastName.orEmpty())
-        return "$firstNameUnescaped $lastNameUnescaped"
-    }
+    /** The Japanese voice actor, or the first one listed when there's none (or no language). */
+    fun mainVoiceActor(): VoiceActor? =
+        voiceActors.find { it.language.equals("Japanese", ignoreCase = true) }
+            ?: voiceActors.firstOrNull()
 }

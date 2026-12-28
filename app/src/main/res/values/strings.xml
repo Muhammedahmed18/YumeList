@@ -36,6 +36,10 @@
         <item quantity="one">%d volume</item>
         <item quantity="other">%d volumes</item>
     </plurals>
+    <plurals name="num_times">
+        <item quantity="one">%d time</item>
+        <item quantity="other">%d times</item>
+    </plurals>
     <plurals name="num_chapters">
         <item quantity="one">%d chapter</item>
         <item quantity="other">%d chapters</item>
@@ -335,6 +339,19 @@
     <string name="mixed_media">Mixed Media</string>
     <string name="role_main">Main</string>
     <string name="role_supporting">Supporting</string>
+    <string name="more_options_summary">Notes, priority and repeats</string>
+    <string name="notes_placeholder">Add a note</string>
+    <string name="priority">Priority</string>
+    <string name="priority_low">Low</string>
+    <string name="priority_medium">Medium</string>
+    <string name="priority_high">High</string>
+    <string name="rereading">Rereading</string>
+    <string name="times_rewatched">Times rewatched</string>
+    <string name="times_reread">Times reread</string>
+    <string name="add_one_rewatch">Add one rewatch</string>
+    <string name="remove_one_rewatch">Remove one rewatch</string>
+    <string name="add_one_reread">Add one reread</string>
+    <string name="remove_one_reread">Remove one reread</string>
     <string name="view_characters">View Characters (Beta)</string>
     <string name="characters">Characters</string>
     <string name="genres">Genres</string>

@@ -20,11 +20,11 @@ import java.util.concurrent.TimeUnit
  * - auth:  base with its own dispatcher, for the OAuth token endpoint (a refresh runs while
  *          the failed MAL call still holds a dispatcher slot, so it must not wait for one).
  * - MAL:   base + MAL headers (client id, bearer) + token refresh on 401 + debug logging.
- * - Jikan: base + debug logging (no MAL headers, so no token is ever sent to Jikan).
+ * - Tenrai: base + debug logging (no MAL headers, so no token is ever sent to Tenrai).
  * - image: base without the HTTP cache (Coil keeps its own disk cache for pictures).
  */
 
-/** Same leniency as the old Ktor client: MAL and Jikan change or omit fields now and then. */
+/** Same leniency as the old Ktor client: MAL and Tenrai change or omit fields now and then. */
 val NetworkJson = Json {
     coerceInputValues = true
     isLenient = true
@@ -41,8 +41,8 @@ private const val HTTP_CACHE_SIZE = 10L * 1024 * 1024 // 10 MB
 private const val MAL_CALL_TIMEOUT_SECONDS = 60L
 /** Generous: giving up on a token request MAL is still answering could lose the new tokens. */
 private const val AUTH_CALL_TIMEOUT_SECONDS = 45L
-/** Jikan only adds extra data, so it isn't worth a long wait. */
-private const val JIKAN_CALL_TIMEOUT_SECONDS = 20L
+/** Tenrai only adds extra data, so it isn't worth a long wait. */
+private const val TENRAI_CALL_TIMEOUT_SECONDS = 20L
 
 fun createBaseOkHttpClient(context: Context): OkHttpClient =
     OkHttpClient.Builder()
@@ -71,9 +71,9 @@ fun createMalOkHttpClient(
         .addDebugLogging(HttpLoggingInterceptor.Level.BASIC)
         .build()
 
-fun createJikanOkHttpClient(base: OkHttpClient): OkHttpClient =
+fun createTenraiOkHttpClient(base: OkHttpClient): OkHttpClient =
     base.newBuilder()
-        .callTimeout(JIKAN_CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .callTimeout(TENRAI_CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .addDebugLogging(HttpLoggingInterceptor.Level.BODY)
         .build()
 

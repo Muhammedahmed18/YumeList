@@ -17,6 +17,7 @@ import com.axiel7.moelist.data.model.media.MediaStatus
 import com.axiel7.moelist.data.model.media.RankingType
 import com.axiel7.moelist.data.network.Api
 import com.axiel7.moelist.data.network.ApiException
+import com.axiel7.moelist.data.network.TenraiApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +30,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 class AnimeRepository(
     private val api: Api,
+    private val tenraiApi: TenraiApi,
     private val defaultPreferencesRepository: DefaultPreferencesRepository
 ) {
 
@@ -526,6 +528,22 @@ class AnimeRepository(
             throw e
         } catch (e: Exception) {
             Response(message = e.message)
+        }
+    }
+
+    /**
+     * Voice actors by character id, which MAL's own API doesn't send. Empty when they can't be
+     * loaded: the characters are still worth showing without them.
+     */
+    suspend fun getVoiceActors(animeId: Int): Map<Int, List<Character.VoiceActor>> {
+        return try {
+            tenraiApi.getAnimeCharacters(animeId).data.associate { item ->
+                item.character.malId to item.voiceActors.map { it.toVoiceActor() }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyMap()
         }
     }
 

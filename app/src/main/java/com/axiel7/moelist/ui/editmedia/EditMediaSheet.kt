@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -34,12 +36,14 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -51,9 +55,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.State
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -62,6 +68,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -76,6 +83,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -87,8 +95,10 @@ import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.model.media.ListStatus.Companion.listStatusValues
 import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.ui.composables.ConfirmationDialog
+import com.axiel7.moelist.ui.composables.ConnectedChoiceGroup
 import com.axiel7.moelist.ui.composables.connectedButtonShapes
 import com.axiel7.moelist.ui.composables.media.MediaPoster
+import com.axiel7.moelist.ui.composables.preferences.SettingsSwitch
 import com.axiel7.moelist.ui.composables.score.ScoreSlider
 import com.axiel7.moelist.ui.editmedia.composables.DeleteMediaEntryDialog
 import com.axiel7.moelist.ui.editmedia.composables.EditMediaDatePicker
@@ -96,6 +106,8 @@ import com.axiel7.moelist.ui.editmedia.composables.ProgressStepper
 import com.axiel7.moelist.ui.editmedia.composables.ProgressUnit
 import com.axiel7.moelist.ui.editmedia.composables.SectionCard
 import com.axiel7.moelist.ui.icons.Icons
+import com.axiel7.moelist.ui.icons.automirrored.rounded.ArrowBack
+import com.axiel7.moelist.ui.icons.automirrored.rounded.KeyboardArrowRight
 import com.axiel7.moelist.ui.icons.rounded.CalendarToday
 import com.axiel7.moelist.ui.icons.rounded.Check
 import com.axiel7.moelist.ui.icons.rounded.Close
@@ -203,6 +215,11 @@ private fun EditMediaSheetContent(
     // Set once closing is decided (saved, deleted or discarded), so nothing holds it back
     var allowHide by remember { mutableStateOf(false) }
 
+    // The extra fields take the place of the main ones, so the sheet doesn't grow
+    var showOptions by rememberSaveable(uiState.mediaInfo?.id) { mutableStateOf(false) }
+    // Height of the main fields, kept while the extra ones show
+    var mainFieldsHeight by remember { mutableIntStateOf(0) }
+
     // One instance: a new lambda would make rememberBottomSheetState build a new state
     val confirmSheetValue: (SheetValue) -> Boolean = remember {
         { value ->
@@ -227,7 +244,7 @@ private fun EditMediaSheetContent(
 
     // Back has to be intercepted only while there's something to lose. Otherwise the sheet
     // handles it itself, with its predictive back animation
-    val holdsBack = uiState.isSaving || uiState.hasUnsavedChanges
+    val holdsBack = uiState.isSaving || uiState.hasUnsavedChanges || showOptions
 
     fun close(then: () -> Unit) {
         allowHide = true
@@ -259,14 +276,32 @@ private fun EditMediaSheetContent(
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !holdsBack),
     ) {
         BackHandler(enabled = holdsBack) {
-            if (!uiState.isSaving) showDiscardDialog = true
+            when {
+                uiState.isSaving -> {}
+                showOptions -> showOptions = false
+                else -> showDiscardDialog = true
+            }
         }
 
         // Scrollable cards: take the space they need, scroll only if the screen is too short
-        Column(
+        if (showOptions && !uiState.isEntryUnknown) Column(
             modifier = Modifier
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
+                .heightIn(min = with(LocalDensity.current) { mainFieldsHeight.toDp() })
+                .padding(horizontal = SheetPadding),
+            verticalArrangement = Arrangement.spacedBy(Spacing8)
+        ) {
+            OptionsHeader(onBack = { showOptions = false })
+            NotesSection(uiState = uiState, event = event)
+            PrioritySection(uiState = uiState, event = event)
+            RepeatSection(uiState = uiState, event = event)
+        } else Column(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                // After the scroll: the full height of the fields, not just what's visible
+                .onSizeChanged { mainFieldsHeight = it.height }
                 .padding(horizontal = SheetPadding),
             verticalArrangement = Arrangement.spacedBy(Spacing8)
         ) {
@@ -292,6 +327,10 @@ private fun EditMediaSheetContent(
                         datePickerState.displayedMonthMillis = millis
                         event?.openFinishDatePicker()
                     },
+                )
+                MoreOptionsRow(
+                    onClick = { showOptions = true },
+                    enabled = uiState.isEditable,
                 )
             }
         }
@@ -758,6 +797,181 @@ private fun DateTile(
                 )
             )
         }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// More options
+// ---------------------------------------------------------------------------------------------
+
+/** Opens the extra fields, in place of the main ones. */
+@Composable
+private fun MoreOptionsRow(
+    onClick: () -> Unit,
+    enabled: Boolean,
+) {
+    val colors = MaterialTheme.colorScheme
+
+    Card(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = colors.surfaceContainer,
+            contentColor = colors.onSurface,
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .heightIn(min = MinTouchTarget)
+                .padding(horizontal = Spacing16, vertical = Spacing8),
+            horizontalArrangement = Arrangement.spacedBy(Spacing12),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.more_options),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Text(
+                    text = stringResource(R.string.more_options_summary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun OptionsHeader(onBack: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Spacing8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = stringResource(R.string.back),
+            )
+        }
+        Text(
+            text = stringResource(R.string.more_options),
+            style = MaterialTheme.typography.titleLargeEmphasized,
+            modifier = Modifier.semantics { heading() },
+        )
+    }
+}
+
+@Composable
+private fun NotesSection(
+    uiState: EditMediaUiState,
+    event: EditMediaEvent?,
+) {
+    // Held here while typing: state that comes back through the ViewModel can lag behind the
+    // keyboard and move the cursor
+    var text by remember(uiState.mediaInfo?.id) { mutableStateOf(uiState.comments.orEmpty()) }
+
+    OutlinedTextField(
+        value = text,
+        onValueChange = {
+            text = it
+            event?.onChangeComments(it)
+        },
+        modifier = Modifier.fillMaxWidth(),
+        enabled = uiState.isEditable,
+        label = { Text(text = stringResource(R.string.notes)) },
+        placeholder = { Text(text = stringResource(R.string.notes_placeholder)) },
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        minLines = 3,
+        maxLines = 5,
+        shape = MaterialTheme.shapes.large,
+    )
+}
+
+/** Names of MAL's priorities, which are 0, 1 and 2. */
+private val PriorityNames =
+    listOf(R.string.priority_low, R.string.priority_medium, R.string.priority_high)
+
+@Composable
+private fun PrioritySection(
+    uiState: EditMediaUiState,
+    event: EditMediaEvent?,
+) {
+    SectionCard {
+        Text(
+            text = stringResource(R.string.priority),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        ConnectedChoiceGroup(
+            options = PriorityNames.indices.toList(),
+            selected = uiState.priority,
+            onSelect = { event?.onChangePriority(it) },
+            enabled = uiState.isEditable,
+        ) { priority ->
+            Text(
+                text = stringResource(PriorityNames[priority]),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/**
+ * How often the title was watched or read again. The switch is for a completed title being
+ * repeated right now; it also shows if it's already on, so it can always be turned off.
+ */
+@Composable
+private fun RepeatSection(
+    uiState: EditMediaUiState,
+    event: EditMediaEvent?,
+) {
+    val isManga = uiState.mediaType == MediaType.MANGA
+
+    SectionCard {
+        if (uiState.status == ListStatus.COMPLETED || uiState.isRepeating) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.medium)
+                    .toggleable(
+                        value = uiState.isRepeating,
+                        enabled = uiState.isEditable,
+                        role = Role.Switch,
+                        onValueChange = { event?.onChangeIsRepeating(it) },
+                    )
+                    .heightIn(min = MinTouchTarget)
+                    .padding(horizontal = Spacing4),
+                horizontalArrangement = Arrangement.spacedBy(Spacing12),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(
+                        if (isManga) R.string.rereading else R.string.rewatching
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                // Display only: the row toggles it
+                SettingsSwitch(checked = uiState.isRepeating, enabled = uiState.isEditable)
+            }
+        }
+        ProgressStepper(
+            unit = if (isManga) ProgressUnit.REREADS else ProgressUnit.REWATCHES,
+            current = uiState.repeatCount ?: 0,
+            total = null,
+            onChange = { event?.onChangeRepeatCount(it) },
+            enabled = uiState.isEditable,
+        )
     }
 }
 

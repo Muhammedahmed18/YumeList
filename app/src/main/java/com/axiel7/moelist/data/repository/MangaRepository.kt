@@ -14,7 +14,7 @@ import com.axiel7.moelist.data.model.media.MediaSort
 import com.axiel7.moelist.data.model.media.RankingType
 import com.axiel7.moelist.data.network.Api
 import com.axiel7.moelist.data.network.ApiException
-import com.axiel7.moelist.data.network.JikanApi
+import com.axiel7.moelist.data.network.TenraiApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 class MangaRepository(
     private val api: Api,
-    private val jikanApi: JikanApi,
+    private val tenraiApi: TenraiApi,
     private val defaultPreferencesRepository: DefaultPreferencesRepository
 ) {
 
@@ -121,7 +121,7 @@ class MangaRepository(
         mangaId: Int
     ): MangaStatisticsData? {
         return try {
-            jikanApi.getMangaStatistics(mangaId).data
+            tenraiApi.getMangaStatistics(mangaId).data
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

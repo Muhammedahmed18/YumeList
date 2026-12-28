@@ -17,6 +17,7 @@ import com.axiel7.moelist.utils.ApiErrorMapper
 import com.axiel7.moelist.utils.toUiMessage
 import com.axiel7.moelist.worker.NotificationWorkerManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
@@ -212,6 +213,8 @@ class MediaDetailsViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             mutableUiState.update { it.copy(isLoadingCharacters = true) }
 
+            // Asked at the same time, but the characters don't wait for them
+            val voiceActorsRequest = async { animeRepository.getVoiceActors(mediaId) }
             val result = animeRepository.getAnimeCharacters(
                 animeId = mediaId,
                 limit = 40,
@@ -220,6 +223,7 @@ class MediaDetailsViewModel(
             )
 
             if (result.wasError) {
+                voiceActorsRequest.cancel()
                 mutableUiState.update {
                     it.copy(
                         isLoadingCharacters = false,
@@ -229,9 +233,22 @@ class MediaDetailsViewModel(
             } else {
                 mutableUiState.update {
                     it.copy(
-                        characters = result.data.orEmpty().sortedBy { it.role },
+                        // distinctBy: a repeated id would crash a keyed list
+                        characters = result.data.orEmpty()
+                            .distinctBy { it.node.id }
+                            .sortedBy { it.role },
                         hasLoadedCharacters = true,
                         isLoadingCharacters = false
+                    )
+                }
+                val voiceActors = voiceActorsRequest.await()
+                mutableUiState.update { state ->
+                    state.copy(
+                        characters = state.characters.map { character ->
+                            voiceActors[character.node.id]?.takeIf { it.isNotEmpty() }
+                                ?.let { character.copy(voiceActors = it) }
+                                ?: character
+                        }
                     )
                 }
             }

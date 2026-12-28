@@ -10,8 +10,10 @@ const val MAL_NEWS_URL = "https://myanimelist.net/news"
 const val MAL_ANNOUNCEMENTS_URL = "https://myanimelist.net/forum/?board=5"
 const val MAL_PROFILE_URL = "https://myanimelist.net/profile/"
 const val CHARACTER_URL = "https://myanimelist.net/character/"
+const val PEOPLE_URL = "https://myanimelist.net/people/"
 
-const val JIKAN_API_URL = "https://api.jikan.moe/v4/"
+// Tenrai: same format as Jikan, whose public API shut down on 2026-10-01
+const val TENRAI_API_URL = "https://api.tenrai.org/v1/"
 
 const val GITHUB_API_URL = "https://api.github.com/"
 

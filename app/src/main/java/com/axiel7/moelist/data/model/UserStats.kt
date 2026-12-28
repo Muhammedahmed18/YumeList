@@ -4,12 +4,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Jikan's user statistics. Every field has a default, so a missing or `null` value (Jikan is
- * unofficial and not always complete) no longer fails the whole response.
- *
- * [MangaStats] is also built locally from the user's MAL manga list (MAL's official API has no
- * manga statistics); then only [MangaStats.days] comes from Jikan, and stays `null` if Jikan is
- * unavailable.
+ * User statistics. [MangaStats] is built from the user's MAL manga list, as MAL's official API has
+ * no manga statistics.
  */
 @Serializable
 data class UserStats(
@@ -43,7 +39,7 @@ data class UserStats(
 
     @Serializable
     data class MangaStats(
-        /** `null` when unknown (only Jikan provides it). */
+        /** `null` when unknown (MAL's official API doesn't provide it). */
         @SerialName("days_read")
         override val days: Float? = null,
         @SerialName("mean_score")

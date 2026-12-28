@@ -69,6 +69,8 @@ internal enum class ProgressUnit(
     @field:StringRes val removeRes: Int,
     @field:StringRes val descriptionRes: Int,
     @field:PluralsRes val countRes: Int,
+    /** False for a plain count, which never has a total to show. */
+    val hasTotal: Boolean = true,
 ) {
     EPISODES(
         R.string.episodes, R.string.add_one_episode, R.string.remove_one_episode,
@@ -81,6 +83,14 @@ internal enum class ProgressUnit(
     VOLUMES(
         R.string.volumes, R.string.add_one_volume, R.string.remove_one_volume,
         R.string.progress_volumes_description, R.plurals.num_volumes,
+    ),
+    REWATCHES(
+        R.string.times_rewatched, R.string.add_one_rewatch, R.string.remove_one_rewatch,
+        R.string.progress_unknown_total_description, R.plurals.num_times, hasTotal = false,
+    ),
+    REREADS(
+        R.string.times_reread, R.string.add_one_reread, R.string.remove_one_reread,
+        R.string.progress_unknown_total_description, R.plurals.num_times, hasTotal = false,
     ),
 }
 
@@ -107,6 +117,8 @@ internal fun ProgressStepper(
     // One sentence for screen readers instead of the separate rolling digits
     val description = title + ": " + if (knownTotal != null) {
         stringResource(unit.descriptionRes, current, knownTotal)
+    } else if (!unit.hasTotal) {
+        pluralStringResource(unit.countRes, current, current)
     } else {
         stringResource(
             R.string.progress_unknown_total_description,
@@ -177,12 +189,14 @@ internal fun ProgressStepper(
                             style = MaterialTheme.typography.titleLargeEmphasized,
                             color = MaterialTheme.colorScheme.primary
                         )
-                        Text(
-                            text = " / ${total.toStringPositiveValueOrUnknown()}",
-                            style = MaterialTheme.typography.labelLarge.tabular(),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                        )
+                        if (unit.hasTotal) {
+                            Text(
+                                text = " / ${total.toStringPositiveValueOrUnknown()}",
+                                style = MaterialTheme.typography.labelLarge.tabular(),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }

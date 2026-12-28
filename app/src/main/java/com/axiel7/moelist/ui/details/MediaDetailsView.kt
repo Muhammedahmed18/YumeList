@@ -52,6 +52,7 @@ import com.axiel7.moelist.ui.details.sections.DetailsStatTiles
 import com.axiel7.moelist.ui.details.sections.DetailsStatusDistribution
 import com.axiel7.moelist.ui.details.sections.DetailsSynopsis
 import com.axiel7.moelist.ui.details.sections.DetailsThemes
+import com.axiel7.moelist.ui.details.sections.CharactersSheet
 import com.axiel7.moelist.ui.details.sections.ThemesSheet
 import com.axiel7.moelist.ui.editmedia.EditMediaSheet
 import com.axiel7.moelist.ui.theme.Spacing24
@@ -124,6 +125,9 @@ private fun MediaDetailsContent(
     var themesSheetTitle by remember { mutableStateOf("") }
     var themesSheetItems by remember { mutableStateOf<List<String>>(emptyList()) }
 
+    // Every character with its voice actor
+    var showCharactersSheet by remember { mutableStateOf(false) }
+
     // Music streaming (per-song)
     var showMusicSheet by remember { mutableStateOf(false) }
     var selectedSong by remember { mutableStateOf<String?>(null) }
@@ -172,6 +176,13 @@ private fun MediaDetailsContent(
                 showMusicSheet = true
             },
             onDismiss = { showThemesSheet = false }
+        )
+    }
+
+    if (showCharactersSheet) {
+        CharactersSheet(
+            characters = uiState.characters,
+            onDismiss = { showCharactersSheet = false }
         )
     }
 
@@ -409,7 +420,8 @@ private fun MediaDetailsContent(
                                 characters = uiState.characters,
                                 isLoading = uiState.isLoadingCharacters,
                                 hasLoaded = uiState.hasLoadedCharacters,
-                                onLoadCharacters = { event?.getCharacters() }
+                                onLoadCharacters = { event?.getCharacters() },
+                                onShowAll = { showCharactersSheet = true }
                             )
                         }
                     }
