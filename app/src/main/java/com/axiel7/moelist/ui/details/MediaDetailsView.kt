@@ -29,6 +29,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.axiel7.moelist.R
@@ -277,7 +279,8 @@ private fun MediaDetailsContent(
     ) {
         // Behind the (transparent while expanded) top app bar and the hero
         DetailsBackdrop(
-            imageUrl = uiState.mediaDetails?.mainPicture?.medium ?: initialPosterUrl,
+            // The tapped poster stays: swapping it for another size would load and blur it again
+            imageUrl = initialPosterUrl ?: uiState.mediaDetails?.mainPicture?.medium,
             listState = listState,
         )
 
@@ -337,15 +340,13 @@ private fun MediaDetailsContent(
                 val endings = remember(uiState.mediaDetails) {
                     (uiState.mediaDetails as? AnimeDetails)?.endingThemes?.map { it.text }.orEmpty()
                 }
+                val listPadding = remember(padding, sidePadding) {
+                    DetailsListPadding(scaffold = padding, side = sidePadding)
+                }
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = sidePadding,
-                        top = padding.calculateTopPadding(),
-                        end = sidePadding,
-                        bottom = padding.calculateBottomPadding() + Spacing24
-                    ),
+                    contentPadding = listPadding,
                 ) {
                     item(key = "hero", contentType = "hero") {
                         val picturesUrls = uiState.picturesUrls
@@ -474,6 +475,20 @@ private fun MediaDetailsContent(
             }//:BoxWithConstraints
         }
     }
+}
+
+/**
+ * Padding of the details list. The top follows the collapsing app bar, so it changes on every
+ * frame of a scroll: the list asks for it while measuring, which keeps the page from recomposing.
+ */
+private class DetailsListPadding(
+    private val scaffold: PaddingValues,
+    private val side: Dp,
+) : PaddingValues {
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection) = side
+    override fun calculateTopPadding() = scaffold.calculateTopPadding()
+    override fun calculateRightPadding(layoutDirection: LayoutDirection) = side
+    override fun calculateBottomPadding() = scaffold.calculateBottomPadding() + Spacing24
 }
 
 /** Fires a system share sheet for the given text. */

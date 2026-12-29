@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +46,7 @@ import com.axiel7.moelist.ui.base.navigation.NavActionManager
 import com.axiel7.moelist.ui.composables.EmptyState
 import com.axiel7.moelist.ui.composables.ErrorState
 import com.axiel7.moelist.ui.composables.LoadingState
+import com.axiel7.moelist.ui.composables.NEXT_PAGE_BUFFER
 import com.axiel7.moelist.ui.composables.NEXT_PAGE_KEY
 import com.axiel7.moelist.ui.composables.NextPageFooter
 import com.axiel7.moelist.ui.composables.OnBottomReached
@@ -114,6 +116,12 @@ private fun MediaRankingListViewContent(
     fun ItemView(item: BaseRanking) {
         val status = item.node.myListStatus?.status
         val posterKey = posterSharedKey(PosterSection.RANKING, mediaType, item.node.id)
+        val format = item.node.mediaFormat?.localized()
+        val duration = if (item.node.totalDuration().toStringPositiveValueOrNull() != null) {
+            item.node.durationText()
+        } else null
+        // Remembered: a new list on every call would keep the row from skipping
+        val tags = remember(format, duration) { listOfNotNull(format, duration) }
         MediaItemRow(
             title = item.node.userPreferredTitle(),
             imageUrl = item.node.mainPicture?.large,
@@ -121,11 +129,7 @@ private fun MediaRankingListViewContent(
             topBadge = item.ranking?.rank?.let { rank ->
                 { RankBadge(rank = rank) }
             },
-            tags = listOfNotNull(
-                item.node.mediaFormat?.localized(),
-                if (item.node.totalDuration().toStringPositiveValueOrNull() != null) item.node.durationText()
-                else null,
-            ),
+            tags = tags,
             meanScore = if (!uiState.hideScore) item.node.mean.toStringPositiveValueOrUnknown() else null,
             members = item.node.numListUsers?.format() ?: UNKNOWN_CHAR,
             personalScore = item.node.myListStatus?.score ?: 0,
@@ -168,7 +172,7 @@ private fun MediaRankingListViewContent(
         else -> {
             if (!isCompactScreen) {
                 val listState = rememberLazyGridState()
-                listState.OnBottomReached(buffer = 3) {
+                listState.OnBottomReached(buffer = NEXT_PAGE_BUFFER) {
                     event?.loadMore()
                 }
                 LazyVerticalGrid(
@@ -203,7 +207,7 @@ private fun MediaRankingListViewContent(
                 }
             } else {
                 val listState = rememberLazyListState()
-                listState.OnBottomReached(buffer = 3) {
+                listState.OnBottomReached(buffer = NEXT_PAGE_BUFFER) {
                     event?.loadMore()
                 }
                 LazyColumn(

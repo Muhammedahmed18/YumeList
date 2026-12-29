@@ -68,7 +68,8 @@ fun MediaPoster(
             .sharedPoster(key = sharedKey, shape = shape, flyOnExit = flyOnExit)
             .clip(shape)
             // No skeleton when the low-res image is already covering the poster
-            .skeleton(visible = isLoading && !hasLowRes)
+            // A lambda, so an image starting or finishing doesn't recompose the poster
+            .skeleton(visible = { isLoading && !hasLowRes })
     ) {
         if (hasLowRes) {
             AsyncImage(

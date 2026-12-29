@@ -16,11 +16,13 @@ import com.axiel7.moelist.data.network.Api
 import com.axiel7.moelist.data.network.ApiException
 import com.axiel7.moelist.data.network.TenraiApi
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
@@ -47,6 +49,8 @@ class MangaRepository(
             removedIds.associateWith<Int, MyMangaListStatus?> { null } +
                     list.associate { it.node.id to it.listStatus }
         }
+            // Screens collect this on the main thread, and the list can be long
+            .flowOn(Dispatchers.Default)
 
     private val listEntries = ListEntries(_userMangaList, _removedIds) { it.node.id }
 

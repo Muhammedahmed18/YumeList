@@ -10,6 +10,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 
+/** How many items before the end the next page is asked for, so a fast scroll doesn't wait for it. */
+const val NEXT_PAGE_BUFFER = 10
+
 /**
  * Extension function to load more items when the bottom is reached
  * @param buffer Tells how many items before it reaches the bottom of the list to call `onLoadMore`. This value should be >= 0

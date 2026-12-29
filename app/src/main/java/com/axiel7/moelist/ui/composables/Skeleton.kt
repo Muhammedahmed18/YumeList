@@ -26,7 +26,9 @@ import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.ObserverModifierNode
 import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.node.observeReads
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
@@ -65,6 +67,16 @@ fun SkeletonBox(
 fun Modifier.skeleton(
     visible: Boolean = true,
     shape: Shape = RectangleShape,
+): Modifier = skeleton(visible = { visible }, shape = shape)
+
+/**
+ * Same, for a [visible] that is state and changes often (e.g. an image loading): it's read by the
+ * modifier itself, so a change only redraws the element instead of recomposing it.
+ */
+@Composable
+fun Modifier.skeleton(
+    visible: () -> Boolean,
+    shape: Shape = RectangleShape,
 ): Modifier = this then SkeletonElement(
     visible = visible,
     baseColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -73,7 +85,7 @@ fun Modifier.skeleton(
 )
 
 private data class SkeletonElement(
-    val visible: Boolean,
+    val visible: () -> Boolean,
     val baseColor: Color,
     val highlightColor: Color,
     val shape: Shape,
@@ -86,17 +98,22 @@ private data class SkeletonElement(
 }
 
 private class SkeletonNode(
-    private var visible: Boolean,
+    private var visible: () -> Boolean,
     private var baseColor: Color,
     private var highlightColor: Color,
     private var shape: Shape,
-) : Modifier.Node(), DrawModifierNode {
+) : Modifier.Node(), DrawModifierNode, ObserverModifierNode {
 
     private val pulse = Animatable(0f)
     private var pulseJob: Job? = null
+    private var isVisible = false
 
     override fun onAttach() {
-        if (visible) startPulse()
+        readVisible()
+    }
+
+    override fun onObservedReadsChanged() {
+        readVisible()
     }
 
     override fun onDetach() {
@@ -104,14 +121,20 @@ private class SkeletonNode(
         pulseJob = null
     }
 
-    fun update(visible: Boolean, baseColor: Color, highlightColor: Color, shape: Shape) {
-        val wasVisible = this.visible
+    fun update(visible: () -> Boolean, baseColor: Color, highlightColor: Color, shape: Shape) {
         this.visible = visible
         this.baseColor = baseColor
         this.highlightColor = highlightColor
         this.shape = shape
-        if (visible && !wasVisible) startPulse()
-        if (!visible) {
+        readVisible()
+    }
+
+    private fun readVisible() {
+        if (!isAttached) return
+        observeReads { isVisible = visible() }
+        if (isVisible) {
+            startPulse()
+        } else {
             pulseJob?.cancel()
             pulseJob = null
         }
@@ -119,7 +142,7 @@ private class SkeletonNode(
     }
 
     private fun startPulse() {
-        if (!isAttached || pulseJob?.isActive == true) return
+        if (pulseJob?.isActive == true) return
         pulseJob = coroutineScope.launch {
             pulse.animateTo(
                 targetValue = 1f,
@@ -132,7 +155,7 @@ private class SkeletonNode(
     }
 
     override fun ContentDrawScope.draw() {
-        if (!visible) {
+        if (!isVisible) {
             drawContent()
             return
         }

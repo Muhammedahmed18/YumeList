@@ -48,6 +48,7 @@ import com.axiel7.moelist.ui.base.navigation.NavActionManager
 import com.axiel7.moelist.ui.composables.EmptyState
 import com.axiel7.moelist.ui.composables.ErrorState
 import com.axiel7.moelist.ui.composables.LoadingState
+import com.axiel7.moelist.ui.composables.NEXT_PAGE_BUFFER
 import com.axiel7.moelist.ui.composables.NEXT_PAGE_KEY
 import com.axiel7.moelist.ui.composables.NextPageFooter
 import com.axiel7.moelist.ui.composables.OnBottomReached
@@ -191,6 +192,10 @@ fun SearchViewContent(
         if (uiState.isLoading) loadError.value = null
     }
 
+    // Read outside the click below: capturing the whole state there would recompose every row on
+    // each change to it
+    val mediaType = uiState.mediaType
+
     @Composable
     fun ItemView(item: BaseMediaList) {
         val userScore = item.node.myListStatus?.score ?: 0
@@ -203,22 +208,25 @@ fun SearchViewContent(
         } else null
         val date = when (item) {
             is AnimeList -> item.node.startSeason?.seasonYearText()
-            is MangaList -> item.node.startDate?.parseDateAndLocalize()
+            is MangaList -> remember(item.node.startDate) { item.node.startDate?.parseDateAndLocalize() }
             else -> null
         }
 
-        val posterKey = posterSharedKey(PosterSection.SEARCH, uiState.mediaType, item.node.id)
+        // Remembered: a new list on every call would keep the row from skipping
+        val tags = remember(format, episodes, date) { listOfNotNull(format, episodes, date) }
+
+        val posterKey = posterSharedKey(PosterSection.SEARCH, mediaType, item.node.id)
         MediaItemRow(
             title = item.node.userPreferredTitle(),
             imageUrl = item.node.mainPicture?.large,
             posterKey = posterKey,
-            tags = listOfNotNull(format, episodes, date),
+            tags = tags,
             meanScore = if (showScore) item.node.mean.toStringPositiveValueOrUnknown() else null,
             personalScore = userScore,
             status = status,
             onClick = dropUnlessResumed {
                 navActionManager.toMediaDetails(
-                    uiState.mediaType,
+                    mediaType,
                     item.node.id,
                     posterUrl = item.node.mainPicture?.large,
                     posterKey = posterKey,
@@ -279,7 +287,7 @@ fun SearchViewContent(
                 uiState.mediaList.isNotEmpty() -> {
                     if (!isCompactScreen) {
                         val gridState = rememberLazyGridState()
-                        gridState.OnBottomReached(buffer = 4) { event?.loadMore() }
+                        gridState.OnBottomReached(buffer = NEXT_PAGE_BUFFER) { event?.loadMore() }
                         LazyVerticalGrid(
                             // As many columns as fit: 2 on small tablets, more on large screens
                             columns = GridCells.Adaptive(minSize = MediaGridMinCellWidth),
@@ -309,7 +317,7 @@ fun SearchViewContent(
                         }
                     } else {
                         val listState = rememberLazyListState()
-                        listState.OnBottomReached(buffer = 3) { event?.loadMore() }
+                        listState.OnBottomReached(buffer = NEXT_PAGE_BUFFER) { event?.loadMore() }
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             state = listState,

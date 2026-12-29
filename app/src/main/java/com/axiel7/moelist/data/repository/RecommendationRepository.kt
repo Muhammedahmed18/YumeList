@@ -16,12 +16,14 @@ import com.axiel7.moelist.data.model.recommendation.RecommendedMedia
 import com.axiel7.moelist.data.network.Api
 import com.axiel7.moelist.data.network.NetworkJson
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -206,7 +208,8 @@ class RecommendationRepository(
                 list.mapNotNull { item -> item.listStatus?.status?.let { item.node.id to it } }.toMap()
             }
         }
-        return statuses.distinctUntilChanged()
+        // Screens collect this on the main thread, and the list can be long
+        return statuses.distinctUntilChanged().flowOn(Dispatchers.Default)
     }
 
     // ── Building ─────────────────────────────────────────────────────────────

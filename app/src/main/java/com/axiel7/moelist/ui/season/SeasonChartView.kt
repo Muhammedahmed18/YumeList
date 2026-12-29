@@ -1,9 +1,13 @@
 package com.axiel7.moelist.ui.season
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -516,7 +520,7 @@ private fun QuickAddCorner(
     val pop = Motion.fastSpatial<Float>()
     val fade = Motion.fastEffects<Float>()
 
-    AnimatedContent(
+    AnimatedOnceChanged(
         targetState = corner,
         modifier = modifier,
         transitionSpec = {
@@ -581,7 +585,7 @@ private fun QuickAddButton(
             disabledContentColor = colors.onPrimary,
         ),
     ) {
-        AnimatedContent(
+        AnimatedOnceChanged(
             targetState = state,
             transitionSpec = {
                 (scaleIn(pop, initialScale = 0.4f) + fadeIn(fade)) togetherWith fadeOut(fade)
@@ -604,6 +608,45 @@ private fun QuickAddButton(
             }
         }
     }
+}
+
+/**
+ * An [AnimatedContent] that costs nothing until there's something to animate: until [targetState]
+ * first changes (by [contentKey]) it's just [content] in a box. The grid shows dozens of posters,
+ * and most of them never change.
+ */
+@Composable
+private fun <S> AnimatedOnceChanged(
+    targetState: S,
+    transitionSpec: AnimatedContentTransitionScope<S>.() -> ContentTransform,
+    contentAlignment: Alignment,
+    label: String,
+    modifier: Modifier = Modifier,
+    contentKey: (S) -> Any? = { it },
+    content: @Composable (S) -> Unit,
+) {
+    val still = remember { StillContent(targetState) }
+    if (contentKey(targetState) != contentKey(still.state)) still.hasChanged = true
+    if (!still.hasChanged) {
+        still.state = targetState
+        Box(modifier = modifier, contentAlignment = contentAlignment) { content(targetState) }
+        return
+    }
+
+    // Starts from what was on screen, so the first change animates too
+    val transitionState = remember { MutableTransitionState(still.state) }
+    transitionState.targetState = targetState
+    rememberTransition(transitionState, label = label).AnimatedContent(
+        modifier = modifier,
+        transitionSpec = transitionSpec,
+        contentAlignment = contentAlignment,
+        contentKey = contentKey,
+    ) { content(it) }
+}
+
+/** What [AnimatedOnceChanged] shows before its first change. Not state: only it reads this. */
+private class StillContent<S>(var state: S) {
+    var hasChanged = false
 }
 
 /** The spinner shown in the quick-add button while adding. */

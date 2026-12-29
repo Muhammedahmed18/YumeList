@@ -150,6 +150,10 @@ fun UserMediaListView(
         }
     }
 
+    // Read outside the click below: capturing the whole state there would recompose every row on
+    // each change to it
+    val mediaType = uiState.mediaType
+
     @Composable
     fun StandardItemView(
         item: BaseUserMediaList<out BaseMediaNode>,
@@ -157,7 +161,7 @@ fun UserMediaListView(
         index: Int = 0,
         count: Int = 1,
     ) {
-        val posterKey = posterSharedKey(PosterSection.USER_LIST, uiState.mediaType, item.node.id)
+        val posterKey = posterSharedKey(PosterSection.USER_LIST, mediaType, item.node.id)
         StandardUserMediaListItem(
             item = item,
             listStatus = uiState.listStatus,
@@ -166,7 +170,7 @@ fun UserMediaListView(
             posterKey = posterKey,
             onClick = dropUnlessResumed {
                 navActionManager.toMediaDetails(
-                    uiState.mediaType,
+                    mediaType,
                     item.node.id,
                     posterUrl = item.node.mainPicture?.large,
                     posterKey = posterKey,
