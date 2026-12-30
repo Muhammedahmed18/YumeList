@@ -1,9 +1,14 @@
 package com.axiel7.moelist.ui.theme
 
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Typography
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import kotlin.math.min
 
 /**
  * Smallest size auto-sizing text may shrink to. M3's smallest role is 11sp (labelSmall); with
@@ -11,6 +16,20 @@ import androidx.compose.ui.unit.sp
  * fit at this size should wrap or truncate instead of shrinking further.
  */
 val MinAutoSizeFontSize = 12.sp
+
+/**
+ * For a word or date that can't wrap in a small space. A large font may shrink back towards the
+ * normal size, but never under what [style] is without font scaling (12sp at most).
+ */
+@Composable
+@ReadOnlyComposable
+fun labelAutoSize(style: TextStyle): TextAutoSize {
+    val unscaled = style.fontSize.value / LocalDensity.current.fontScale.coerceAtLeast(1f)
+    return TextAutoSize.StepBased(
+        minFontSize = min(unscaled, MinAutoSizeFontSize.value).sp,
+        maxFontSize = style.fontSize,
+    )
+}
 
 /**
  * Tabular (fixed-width) figures: every digit takes the same width, so scores, progress, ranks

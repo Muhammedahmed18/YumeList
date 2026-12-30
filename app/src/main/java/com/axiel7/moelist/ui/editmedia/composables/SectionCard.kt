@@ -10,7 +10,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.axiel7.moelist.ui.theme.ShapeCard
+import com.axiel7.moelist.ui.theme.ShapeLargeIncreased
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing16
 
@@ -23,10 +23,9 @@ internal fun SectionCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
-        // ShapeCard (16dp): the 16dp padding keeps inner content concentric with the corner
-        shape = ShapeCard
+        shape = ShapeLargeIncreased
     ) {
         Column(
             modifier = Modifier.padding(Spacing16),

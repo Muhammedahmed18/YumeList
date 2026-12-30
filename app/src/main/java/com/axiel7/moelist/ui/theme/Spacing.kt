@@ -21,8 +21,8 @@ val Spacing2 = 2.dp
 val ScreenPadding = Spacing16
 /** Inner padding of a content card. */
 val CardPadding = Spacing16
-/** Inner padding of bottom sheet content. */
-val SheetPadding = Spacing20
+/** Side margin of bottom sheet content. */
+val SheetPadding = Spacing16
 /** Gap above a section title, separating it from the previous section. */
 val SectionSpacing = Spacing20
 /** Gap between an icon and the text it labels. */

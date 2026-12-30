@@ -16,6 +16,7 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonColors
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
@@ -66,6 +67,10 @@ fun <T> ConnectedChoiceGroup(
         buttonSize = ToggleButtonDefaults.size,
         hasStartIcon = icon != null,
     ),
+    colors: ToggleButtonColors = ToggleButtonDefaults.colors(),
+    shapes: @Composable (index: Int, count: Int) -> ToggleButtonShapes = { index, count ->
+        connectedButtonShapes(index, count)
+    },
     content: @Composable RowScope.(T) -> Unit,
 ) {
     Row(
@@ -81,7 +86,8 @@ fun <T> ConnectedChoiceGroup(
                 checked = selected == option,
                 onCheckedChange = { onSelect(option) },
                 enabled = enabled,
-                shapes = connectedButtonShapes(index, options.size),
+                shapes = shapes(index, options.size),
+                colors = colors,
                 icon = if (icon != null) {
                     { icon(option) }
                 } else null,

@@ -1,27 +1,15 @@
 package com.axiel7.moelist.ui.details.composables
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -31,12 +19,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.base.Localizable
-import com.axiel7.moelist.ui.composables.SheetHeader
-import com.axiel7.moelist.ui.theme.Spacing24
-import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.composables.AppBottomSheet
+import com.axiel7.moelist.ui.composables.SheetGroup
+import com.axiel7.moelist.ui.composables.sheetRowColors
+import com.axiel7.moelist.ui.icons.Icons
+import com.axiel7.moelist.ui.icons.automirrored.rounded.OpenInNew
+import com.axiel7.moelist.ui.theme.IconSizeMedium
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.utils.ContextExtensions.openAction
 import com.axiel7.moelist.utils.StringExtensions.buildQueryFromThemeText
+import com.axiel7.moelist.utils.StringExtensions.splitThemeText
 
 private val ServiceIconSize = 32.dp
 
@@ -77,59 +69,48 @@ fun MusicStreamingSheet(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = remember { setOf(SheetValue.Hidden, SheetValue.Expanded) },
-        ),
+    val songName = remember(songTitle) { songTitle.splitThemeText().first }
+
+    AppBottomSheet(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.music_themes),
+        subtitle = songName,
     ) {
-        Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = Spacing24)
-        ) {
-            SheetHeader(
-                title = stringResource(R.string.music_themes),
-                contentPadding = PaddingValues(horizontal = Spacing24, vertical = Spacing16),
-                style = MaterialTheme.typography.titleLargeEmphasized,
-            )
-            
-            // Grouped rows with a small gap, like the other pickers (no dividers)
-            Column(
-                modifier = Modifier.padding(horizontal = Spacing16),
-                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-            ) {
-                MusicStreaming.entries.forEachIndexed { index, service ->
-                    SegmentedListItem(
-                        onClick = {
-                            context.openAction(
-                                service.searchUrl + songTitle.buildQueryFromThemeText()
-                            )
-                            onDismiss()
-                        },
-                        shapes = ListItemDefaults.segmentedShapes(
-                            index = index,
-                            count = MusicStreaming.entries.size,
-                        ),
-                        colors = ListItemDefaults.segmentedColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        ),
-                        leadingContent = {
-                            Icon(
-                                painter = painterResource(service.icon),
-                                // The name is right next to it
-                                contentDescription = null,
-                                modifier = Modifier.size(ServiceIconSize),
-                                tint = Color.Unspecified
-                            )
-                        },
-                    ) {
-                        Text(
-                            text = service.localized(),
-                            style = MaterialTheme.typography.bodyLargeEmphasized
+        SheetGroup {
+            MusicStreaming.entries.forEachIndexed { index, service ->
+                SegmentedListItem(
+                    onClick = {
+                        context.openAction(
+                            service.searchUrl + songTitle.buildQueryFromThemeText()
                         )
-                    }
+                        onDismiss()
+                    },
+                    shapes = ListItemDefaults.segmentedShapes(
+                        index = index,
+                        count = MusicStreaming.entries.size,
+                    ),
+                    colors = sheetRowColors(),
+                    leadingContent = {
+                        Icon(
+                            painter = painterResource(service.icon),
+                            // The name is right next to it
+                            contentDescription = null,
+                            modifier = Modifier.size(ServiceIconSize),
+                            tint = Color.Unspecified
+                        )
+                    },
+                    trailingContent = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                            contentDescription = null,
+                            modifier = Modifier.size(IconSizeMedium),
+                        )
+                    },
+                ) {
+                    Text(
+                        text = service.localized(),
+                        style = MaterialTheme.typography.bodyLargeEmphasized
+                    )
                 }
             }
         }

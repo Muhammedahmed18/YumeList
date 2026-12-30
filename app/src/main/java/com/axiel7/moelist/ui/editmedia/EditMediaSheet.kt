@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
@@ -36,21 +37,22 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -94,12 +96,16 @@ import com.axiel7.moelist.data.model.media.BaseMyListStatus
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.model.media.ListStatus.Companion.listStatusValues
 import com.axiel7.moelist.data.model.media.MediaType
+import com.axiel7.moelist.ui.composables.AppBottomSheet
 import com.axiel7.moelist.ui.composables.ConfirmationDialog
-import com.axiel7.moelist.ui.composables.ConnectedChoiceGroup
-import com.axiel7.moelist.ui.composables.connectedButtonShapes
+import com.axiel7.moelist.ui.composables.GroupLabel
+import com.axiel7.moelist.ui.composables.SheetChoiceGroup
+import com.axiel7.moelist.ui.composables.SheetGroup
 import com.axiel7.moelist.ui.composables.media.MediaPoster
 import com.axiel7.moelist.ui.composables.preferences.SettingsSwitch
-import com.axiel7.moelist.ui.composables.score.ScoreSlider
+import com.axiel7.moelist.ui.composables.score.LargeScoreSlider
+import com.axiel7.moelist.ui.composables.sheetButtonShapes
+import com.axiel7.moelist.ui.composables.sheetToggleColors
 import com.axiel7.moelist.ui.editmedia.composables.DeleteMediaEntryDialog
 import com.axiel7.moelist.ui.editmedia.composables.EditMediaDatePicker
 import com.axiel7.moelist.ui.editmedia.composables.ProgressStepper
@@ -114,12 +120,16 @@ import com.axiel7.moelist.ui.icons.rounded.Close
 import com.axiel7.moelist.ui.icons.rounded.Delete
 import com.axiel7.moelist.ui.icons.rounded.EventAvailable
 import com.axiel7.moelist.ui.icons.rounded.Refresh
+import com.axiel7.moelist.ui.icons.rounded.Tune
 import com.axiel7.moelist.ui.theme.ButtonHeightMedium
+import com.axiel7.moelist.ui.theme.ConnectedGap
+import com.axiel7.moelist.ui.theme.ConnectedInnerCorner
+import com.axiel7.moelist.ui.theme.IconSizeDefault
 import com.axiel7.moelist.ui.theme.IconSizeMedium
-import com.axiel7.moelist.ui.theme.IconSizeSmall
 import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.Motion
+import com.axiel7.moelist.ui.theme.ShapeLargeIncreased
 import com.axiel7.moelist.ui.theme.ShapeMedium
 import com.axiel7.moelist.ui.theme.SheetPadding
 import com.axiel7.moelist.ui.theme.Spacing12
@@ -127,6 +137,7 @@ import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.MinAutoSizeFontSize
+import com.axiel7.moelist.ui.theme.labelAutoSize
 import com.axiel7.moelist.utils.DateUtils
 import com.axiel7.moelist.utils.DateUtils.toEpochMillis
 import com.axiel7.moelist.utils.DateUtils.toLocalized
@@ -142,6 +153,9 @@ private val HeaderPosterHeight = 96.dp
 
 /** About the height of the cards, so the sheet barely resizes when the entry arrives. */
 private val EntryPlaceholderHeight = 320.dp
+
+/** The inside corners of the dates and "More options" group; its outside ones are larger. */
+private val ConnectedShape = RoundedCornerShape(ConnectedInnerCorner)
 
 /** Loading indicator that replaces the save button's content while saving. */
 private val SavingIndicatorSize = 32.dp
@@ -260,9 +274,11 @@ private fun EditMediaSheetContent(
         }
     }
 
-    ModalBottomSheet(
+    AppBottomSheet(
+        onDismiss = onDismissed,
         sheetState = sheetState,
-        onDismissRequest = onDismissed,
+        // Its two pages scroll on their own
+        scrollable = false,
         // Keep the sheet below the status bar with a *fixed* padding, and give the content only
         // the bottom insets (navigation bar / keyboard).
         // The default top inset is "status bar minus the sheet's current offset", so it grows
@@ -313,25 +329,28 @@ private fun EditMediaSheetContent(
                 StatusSection(uiState = uiState, event = event)
                 ProgressSection(uiState = uiState, event = event)
                 ScoreSection(uiState = uiState, event = event)
-                DatesSection(
-                    uiState = uiState,
-                    onStartDateClick = {
-                        val millis = (uiState.startDate ?: LocalDate.now()).toEpochMillis()
-                        datePickerState.selectedDateMillis = millis
-                        datePickerState.displayedMonthMillis = millis
-                        event?.openStartDatePicker()
-                    },
-                    onFinishDateClick = {
-                        val millis = (uiState.finishDate ?: LocalDate.now()).toEpochMillis()
-                        datePickerState.selectedDateMillis = millis
-                        datePickerState.displayedMonthMillis = millis
-                        event?.openFinishDatePicker()
-                    },
-                )
-                MoreOptionsRow(
-                    onClick = { showOptions = true },
-                    enabled = uiState.isEditable,
-                )
+                // One group: the dates on top, "More options" under them
+                SheetGroup {
+                    DatesSection(
+                        uiState = uiState,
+                        onStartDateClick = {
+                            val millis = (uiState.startDate ?: LocalDate.now()).toEpochMillis()
+                            datePickerState.selectedDateMillis = millis
+                            datePickerState.displayedMonthMillis = millis
+                            event?.openStartDatePicker()
+                        },
+                        onFinishDateClick = {
+                            val millis = (uiState.finishDate ?: LocalDate.now()).toEpochMillis()
+                            datePickerState.selectedDateMillis = millis
+                            datePickerState.displayedMonthMillis = millis
+                            event?.openFinishDatePicker()
+                        },
+                    )
+                    MoreOptionsRow(
+                        onClick = { showOptions = true },
+                        enabled = uiState.isEditable,
+                    )
+                }
             }
         }
 
@@ -473,7 +492,7 @@ private fun SheetHeader(uiState: EditMediaUiState) {
             Text(
                 text = uiState.mediaInfo?.userPreferredTitle()
                     ?: stringResource(R.string.edit_entry),
-                style = MaterialTheme.typography.titleLargeEmphasized,
+                style = MaterialTheme.typography.headlineSmallEmphasized,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() },
@@ -514,7 +533,7 @@ private fun StatusSection(
                 StatusNameMinWidth * density.fontScale
         val nameStyle = MaterialTheme.typography.labelSmall
         // Room for two lines, so a one-line name doesn't make its button shorter
-        val namedButtonHeight = IconSizeMedium + Spacing4 + Spacing8 * 2 +
+        val namedButtonHeight = IconSizeDefault + Spacing4 + Spacing8 * 2 +
                 with(density) { nameStyle.lineHeight.toDp() } * 2
 
         // On narrow screens the selected button widens less, so the others stay tappable
@@ -549,8 +568,11 @@ private fun StatusSection(
                     // An unaired anime can't be completed (kept enabled if it already is)
                     enabled = uiState.isEditable &&
                             (isSelected || status != ListStatus.COMPLETED || !uiState.isNotYetAired),
-                    shapes = connectedButtonShapes(index, statusValues.size),
-                    contentPadding = if (showAllNames) PaddingValues(vertical = Spacing8)
+                    shapes = sheetButtonShapes(index, statusValues.size),
+                    colors = sheetToggleColors(),
+                    // The 1dp keeps a name that just fits off the button's edges: it wraps instead
+                    contentPadding = if (showAllNames)
+                        PaddingValues(horizontal = 1.dp, vertical = Spacing8)
                     else PaddingValues(horizontal = Spacing4),
                     modifier = Modifier
                         .heightIn(min = if (showAllNames) namedButtonHeight else ButtonHeightMedium)
@@ -565,7 +587,7 @@ private fun StatusSection(
                             Icon(
                                 imageVector = status.icon,
                                 contentDescription = null,
-                                modifier = Modifier.size(IconSizeMedium),
+                                modifier = Modifier.size(IconSizeDefault),
                             )
                             Text(
                                 text = status.localized(),
@@ -684,15 +706,10 @@ private fun ScoreSection(
     event: EditMediaEvent?,
 ) {
     SectionCard {
-        Text(
-            text = stringResource(R.string.edit_rating),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        ScoreSlider(
+        LargeScoreSlider(
+            title = stringResource(R.string.edit_rating),
             score = uiState.score,
             onValueChange = { event?.onChangeScore(it) },
-            modifier = Modifier.fillMaxWidth(),
             enabled = uiState.isEditable
         )
     }
@@ -708,18 +725,19 @@ private fun DatesSection(
     onStartDateClick: () -> Unit,
     onFinishDateClick: () -> Unit,
 ) {
-    // Two tiles side by side. Each names itself, so there's no card or heading around them.
+    // Two tiles side by side. Each names itself, so there's no heading above them.
     // Clearing a date is done from the date picker ("Clear").
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(Spacing8)
+        horizontalArrangement = Arrangement.spacedBy(ConnectedGap)
     ) {
         DateTile(
             label = stringResource(R.string.start_date),
             date = uiState.startDate,
             icon = Icons.Rounded.CalendarToday,
+            shape = ConnectedShape.copy(topStart = ShapeLargeIncreased.topStart),
             onClick = onStartDateClick,
             enabled = uiState.isEditable,
             modifier = Modifier
@@ -730,6 +748,7 @@ private fun DatesSection(
             label = stringResource(R.string.end_date),
             date = uiState.finishDate,
             icon = Icons.Rounded.EventAvailable,
+            shape = ConnectedShape.copy(topEnd = ShapeLargeIncreased.topEnd),
             onClick = onFinishDateClick,
             enabled = uiState.isEditable,
             modifier = Modifier
@@ -740,7 +759,7 @@ private fun DatesSection(
 }
 
 /**
- * A date tile: icon + label on top, the date underneath in the phone's own format
+ * A date tile: an icon, then the label over the date in the phone's own format
  * ("Apr 23, 2025" in US English, "23 Apr 2025" in UK English). The text shrinks a little if a
  * language's format is long, so it's never cut off. Filled when a date is set.
  */
@@ -749,6 +768,7 @@ private fun DateTile(
     label: String,
     date: LocalDate?,
     icon: ImageVector,
+    shape: Shape,
     onClick: () -> Unit,
     enabled: Boolean,
     modifier: Modifier = Modifier,
@@ -763,39 +783,34 @@ private fun DateTile(
         enabled = enabled,
         // Said in words: the dash alone means nothing to a screen reader
         modifier = modifier.semantics { if (!isSet) stateDescription = notSet },
-        shape = MaterialTheme.shapes.large,
+        shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = if (isSet) colors.primaryContainer else colors.surfaceContainerHigh,
-            contentColor = if (isSet) colors.onPrimaryContainer else colors.onSurfaceVariant,
+            containerColor = if (isSet) colors.secondaryContainer else colors.surfaceContainerHigh,
+            contentColor = if (isSet) colors.onSecondaryContainer else colors.onSurfaceVariant,
         ),
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = Spacing12, vertical = Spacing12),
-            verticalArrangement = Arrangement.spacedBy(Spacing4)
+        Row(
+            modifier = Modifier.padding(horizontal = Spacing16, vertical = Spacing12),
+            horizontalArrangement = Arrangement.spacedBy(Spacing12),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing8)
-            ) {
-                Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(IconSizeSmall))
+            Icon(imageVector = icon, contentDescription = null)
+            Column {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-            }
-            Text(
-                text = dateText ?: "—",
-                style = MaterialTheme.typography.titleSmallEmphasized,
-                maxLines = 1,
-                softWrap = false,
-                modifier = if (isSet) Modifier else Modifier.clearAndSetSemantics {},
-                autoSize = TextAutoSize.StepBased(
-                    minFontSize = MinAutoSizeFontSize,
-                    maxFontSize = MaterialTheme.typography.titleSmallEmphasized.fontSize
+                Text(
+                    text = dateText ?: "—",
+                    style = MaterialTheme.typography.titleSmallEmphasized,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = if (isSet) Modifier else Modifier.clearAndSetSemantics {},
+                    autoSize = labelAutoSize(MaterialTheme.typography.titleSmallEmphasized)
                 )
-            )
+            }
         }
     }
 }
@@ -816,9 +831,12 @@ private fun MoreOptionsRow(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
+        shape = ConnectedShape.copy(
+            bottomStart = ShapeLargeIncreased.bottomStart,
+            bottomEnd = ShapeLargeIncreased.bottomEnd,
+        ),
         colors = CardDefaults.cardColors(
-            containerColor = colors.surfaceContainer,
+            containerColor = colors.surfaceContainerHigh,
             contentColor = colors.onSurface,
         ),
     ) {
@@ -829,6 +847,11 @@ private fun MoreOptionsRow(
             horizontalArrangement = Arrangement.spacedBy(Spacing12),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Icon(
+                imageVector = Icons.Rounded.Tune,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.more_options),
@@ -856,7 +879,15 @@ private fun OptionsHeader(onBack: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(Spacing8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+        FilledTonalIconButton(
+            onClick = onBack,
+            shapes = IconButtonDefaults.shapes(),
+            modifier = Modifier.size(MinTouchTarget),
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+        ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = stringResource(R.string.back),
@@ -864,7 +895,7 @@ private fun OptionsHeader(onBack: () -> Unit) {
         }
         Text(
             text = stringResource(R.string.more_options),
-            style = MaterialTheme.typography.titleLargeEmphasized,
+            style = MaterialTheme.typography.headlineSmallEmphasized,
             modifier = Modifier.semantics { heading() },
         )
     }
@@ -879,7 +910,8 @@ private fun NotesSection(
     // keyboard and move the cursor
     var text by remember(uiState.mediaInfo?.id) { mutableStateOf(uiState.comments.orEmpty()) }
 
-    OutlinedTextField(
+    val container = MaterialTheme.colorScheme.surfaceContainerHigh
+    TextField(
         value = text,
         onValueChange = {
             text = it
@@ -892,7 +924,16 @@ private fun NotesSection(
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         minLines = 3,
         maxLines = 5,
-        shape = MaterialTheme.shapes.large,
+        shape = ShapeLargeIncreased,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = container,
+            unfocusedContainerColor = container,
+            disabledContainerColor = container,
+            // A filled block like the cards below it, so no line along the bottom
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent,
+        ),
     )
 }
 
@@ -905,13 +946,12 @@ private fun PrioritySection(
     uiState: EditMediaUiState,
     event: EditMediaEvent?,
 ) {
-    SectionCard {
-        Text(
+    Column {
+        GroupLabel(
             text = stringResource(R.string.priority),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            contentPadding = PaddingValues(start = Spacing8, top = Spacing8, bottom = Spacing8),
         )
-        ConnectedChoiceGroup(
+        SheetChoiceGroup(
             options = PriorityNames.indices.toList(),
             selected = uiState.priority,
             onSelect = { event?.onChangePriority(it) },

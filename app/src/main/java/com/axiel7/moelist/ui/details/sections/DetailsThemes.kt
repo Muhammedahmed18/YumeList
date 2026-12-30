@@ -1,7 +1,6 @@
 package com.axiel7.moelist.ui.details.sections
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,36 +19,34 @@ import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.axiel7.moelist.R
-import com.axiel7.moelist.ui.composables.SheetHeader
+import com.axiel7.moelist.ui.composables.AppBottomSheet
+import com.axiel7.moelist.ui.composables.preferences.SettingsIcon
+import com.axiel7.moelist.ui.composables.rememberAppSheetState
+import com.axiel7.moelist.ui.composables.sheetRowColors
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.MusicNote
 import com.axiel7.moelist.ui.icons.rounded.PlayArrow
 import com.axiel7.moelist.ui.icons.rounded.PlayCircle
-import com.axiel7.moelist.ui.theme.IconContainerSize
 import com.axiel7.moelist.ui.theme.MinTouchTarget
-import com.axiel7.moelist.ui.theme.IconSizeMedium
+import com.axiel7.moelist.ui.theme.SheetPadding
 import com.axiel7.moelist.ui.theme.Spacing16
-import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.utils.StringExtensions.splitThemeText
 import kotlinx.coroutines.launch
 
 /** Height of the opening / ending buttons (same as the status split button). */
@@ -169,61 +166,49 @@ fun ThemesSheet(
     onDismiss: () -> Unit,
 ) {
     // Owned here (not hoisted), so every open starts from Hidden
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = remember { setOf(SheetValue.Hidden, SheetValue.Expanded) },
-    )
+    val sheetState = rememberAppSheetState()
     val scope = rememberCoroutineScope()
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    AppBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
+        title = title,
+        scrollable = false,
     ) {
-        Column(
-            modifier = Modifier.padding(bottom = Spacing16)
+        // Weighted so a long list scrolls under the header instead of overflowing the sheet
+        LazyColumn(
+            modifier = Modifier.weight(1f, fill = false),
+            contentPadding = PaddingValues(start = SheetPadding, end = SheetPadding, bottom = Spacing16),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
-            SheetHeader(
-                title = title,
-                contentPadding = PaddingValues(start = Spacing16, end = Spacing16, bottom = Spacing12),
-                style = MaterialTheme.typography.titleMediumEmphasized,
-            )
-            // Weighted so a long list scrolls under the header instead of overflowing the sheet
-            LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-                // Index in the key: the same song title can be listed twice
-                itemsIndexed(themes, key = { index, song -> "$index-$song" }) { _, song ->
-                    ListItem(
-                        // Slide this sheet away before the streaming sheet opens
-                        onClick = {
-                            scope.launch { sheetState.hide() }
-                                .invokeOnCompletion { onThemeClick(song) }
-                        },
-                        leadingContent = {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                modifier = Modifier.size(IconContainerSize)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.MusicNote,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.size(IconSizeMedium)
-                                    )
-                                }
-                            }
-                        },
-                        trailingContent = {
-                            Icon(
-                                imageVector = Icons.Rounded.PlayArrow,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    ) {
-                        Text(text = song, style = MaterialTheme.typography.bodyLarge)
-                    }
+            // Index in the key: the same song title can be listed twice
+            itemsIndexed(themes, key = { index, song -> "$index-$song" }) { index, song ->
+                val (name, credits) = remember(song) { song.splitThemeText() }
+                SegmentedListItem(
+                    // Slide this sheet away before the streaming sheet opens
+                    onClick = {
+                        scope.launch { sheetState.hide() }
+                            .invokeOnCompletion { onThemeClick(song) }
+                    },
+                    shapes = ListItemDefaults.segmentedShapes(index = index, count = themes.size),
+                    colors = sheetRowColors(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    leadingContent = {
+                        SettingsIcon(
+                            painter = rememberVectorPainter(Icons.Rounded.MusicNote),
+                            shape = CircleShape,
+                        )
+                    },
+                    supportingContent = credits?.let { { Text(text = it) } },
+                    trailingContent = {
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                ) {
+                    Text(text = name, style = MaterialTheme.typography.titleMediumEmphasized)
                 }
             }
         }

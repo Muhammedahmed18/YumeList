@@ -1,47 +1,43 @@
 package com.axiel7.moelist.ui.update
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.axiel7.moelist.R
+import com.axiel7.moelist.ui.composables.AppBottomSheet
 import com.axiel7.moelist.ui.composables.LargeActionButton
-import com.axiel7.moelist.ui.composables.SheetHeader
+import com.axiel7.moelist.ui.composables.SheetGroup
 import com.axiel7.moelist.ui.composables.preferences.SettingsIcon
+import com.axiel7.moelist.ui.composables.rememberAppSheetState
+import com.axiel7.moelist.ui.composables.sheetRowColors
 import com.axiel7.moelist.ui.main.MainViewModel
-import com.axiel7.moelist.ui.theme.SheetPadding
-import com.axiel7.moelist.ui.theme.Spacing16
-import com.axiel7.moelist.ui.theme.Spacing2
-import com.axiel7.moelist.ui.theme.Spacing20
 import kotlinx.coroutines.launch
 
 /**
@@ -131,65 +127,73 @@ private fun WhatsNewSheet(
     whatsNew: WhatsNew,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = remember { setOf(SheetValue.Hidden, SheetValue.Expanded) },
-    )
+    val sheetState = rememberAppSheetState()
     val scope = rememberCoroutineScope()
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    AppBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = SheetPadding, end = SheetPadding, bottom = Spacing16),
-        ) {
-            SheetHeader(
-                title = stringResource(R.string.whats_new),
-                subtitle = stringResource(R.string.app_version_name, whatsNew.version),
-                style = MaterialTheme.typography.headlineSmallEmphasized,
-            )
-            // Only the changes scroll, so the button always stays in view
-            Column(
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState())
-                    .padding(vertical = Spacing16),
-                verticalArrangement = Arrangement.spacedBy(Spacing20),
-            ) {
-                if (whatsNew.highlights.isEmpty()) {
-                    ReleaseNotesText(notes = whatsNew.notes)
-                } else {
-                    whatsNew.highlights.forEach { HighlightRow(it) }
-                }
-            }
+        title = stringResource(R.string.whats_new),
+        subtitle = stringResource(R.string.app_version_name, whatsNew.version),
+        bottomBar = {
             LargeActionButton(
                 text = stringResource(R.string.whats_new_done),
                 onClick = {
                     scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
                 },
             )
+        },
+    ) {
+        if (whatsNew.highlights.isEmpty()) {
+            ReleaseNotesText(notes = whatsNew.notes)
+        } else {
+            SheetGroup {
+                whatsNew.highlights.forEachIndexed { index, highlight ->
+                    HighlightRow(
+                        highlight = highlight,
+                        index = index,
+                        count = whatsNew.highlights.size,
+                    )
+                }
+            }
         }
     }
 }
 
+private val HighlightIconSize = 48.dp
+
+/** Shapes behind the highlight icons, in turn. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private val HighlightShapes = listOf(
+    MaterialShapes.Cookie9Sided,
+    MaterialShapes.Cookie4Sided,
+    MaterialShapes.Clover4Leaf,
+    MaterialShapes.Sunny,
+)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun HighlightRow(highlight: WhatsNewHighlight) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing16)) {
-        SettingsIcon(painter = rememberVectorPainter(highlight.icon))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(highlight.title),
-                style = MaterialTheme.typography.titleMediumEmphasized,
+private fun HighlightRow(
+    highlight: WhatsNewHighlight,
+    index: Int,
+    count: Int,
+) {
+    SegmentedListItem(
+        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+        colors = sheetRowColors(),
+        verticalAlignment = Alignment.CenterVertically,
+        leadingContent = {
+            SettingsIcon(
+                painter = rememberVectorPainter(highlight.icon),
+                shape = HighlightShapes[index % HighlightShapes.size].toShape(),
+                modifier = Modifier.size(HighlightIconSize),
             )
-            Text(
-                text = stringResource(highlight.description),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = Spacing2),
-            )
-        }
+        },
+        supportingContent = { Text(text = stringResource(highlight.description)) },
+    ) {
+        Text(
+            text = stringResource(highlight.title),
+            style = MaterialTheme.typography.titleMediumEmphasized,
+        )
     }
 }

@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -20,8 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -46,17 +45,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
+import com.axiel7.moelist.ui.composables.AppBottomSheet
 import com.axiel7.moelist.ui.composables.LargeActionButton
 import com.axiel7.moelist.ui.composables.preferences.SettingsGroup
 import com.axiel7.moelist.ui.composables.preferences.SettingsSwitchItem
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.OpenInBrowser
 import com.axiel7.moelist.ui.main.MainViewModel
+import com.axiel7.moelist.ui.theme.ButtonHeightMedium
+import com.axiel7.moelist.ui.theme.Spacing20
 import com.axiel7.moelist.ui.theme.Spacing32
 import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing8
-import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.utils.ContextExtensions.openCustomTab
 import com.axiel7.moelist.utils.ContextExtensions.showToast
@@ -69,8 +70,8 @@ private val LoginMaxWidth = 480.dp
 private val LogoContainerSize = 112.dp
 private val LogoSize = 60.dp
 private val HeaderIconSize = 52.dp
-private val CompactLogoContainerSize = 72.dp
-private val CompactLogoSize = 40.dp
+private val SheetLogoContainerSize = 112.dp
+private val SheetLogoSize = 56.dp
 
 /**
  * Shown on the Anime / Manga tabs and the profile while logged out (guest mode).
@@ -234,19 +235,16 @@ fun SignInSheet(
     val scope = rememberCoroutineScope()
     var isOpening by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    AppBottomSheet(onDismiss = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                // Landscape or large fonts: the buttons stay reachable
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(start = Spacing24, end = Spacing24, bottom = Spacing16),
+                .padding(horizontal = Spacing8),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
                 modifier = Modifier
-                    .size(CompactLogoContainerSize)
+                    .size(SheetLogoContainerSize)
                     .clip(MaterialShapes.Cookie9Sided.toShape())
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
@@ -254,45 +252,53 @@ fun SignInSheet(
                 Icon(
                     painter = painterResource(R.drawable.ic_yumelist_logo),
                     contentDescription = null,
-                    modifier = Modifier.size(CompactLogoSize),
+                    modifier = Modifier.size(SheetLogoSize),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
-            Spacer(modifier = Modifier.height(Spacing16))
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineSmallEmphasized,
+                style = MaterialTheme.typography.headlineMediumEmphasized,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = Spacing20, bottom = Spacing8),
             )
-            Spacer(modifier = Modifier.height(Spacing8))
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(Spacing24))
-            LoginButton(
-                text = stringResource(R.string.continue_with_mal),
-                isLoading = isOpening,
-                onClick = {
-                    isOpening = true
-                    scope.launch {
-                        try {
-                            context.openLoginUrl(
-                                loginUrl = viewModel.generateLoginUrl(),
-                                useExternalBrowser = false
-                            )
-                        } finally {
-                            isOpening = false
-                        }
+        }
+        Spacer(modifier = Modifier.height(Spacing24))
+        LoginButton(
+            text = stringResource(R.string.continue_with_mal),
+            isLoading = isOpening,
+            onClick = {
+                isOpening = true
+                scope.launch {
+                    try {
+                        context.openLoginUrl(
+                            loginUrl = viewModel.generateLoginUrl(),
+                            useExternalBrowser = false
+                        )
+                    } finally {
+                        isOpening = false
                     }
                 }
-            )
-            Spacer(modifier = Modifier.height(Spacing4))
-            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
-                Text(text = stringResource(R.string.not_now))
             }
+        )
+        Spacer(modifier = Modifier.height(Spacing8))
+        FilledTonalButton(
+            onClick = onDismiss,
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = ButtonHeightMedium),
+        ) {
+            Text(
+                text = stringResource(R.string.not_now),
+                style = ButtonDefaults.textStyleFor(ButtonHeightMedium),
+            )
         }
     }
 }

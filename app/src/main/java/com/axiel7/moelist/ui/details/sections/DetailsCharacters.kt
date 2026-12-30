@@ -1,5 +1,6 @@
 package com.axiel7.moelist.ui.details.sections
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,38 +16,46 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.Character
-import com.axiel7.moelist.ui.composables.SheetHeader
+import com.axiel7.moelist.ui.composables.AppBottomSheet
 import com.axiel7.moelist.ui.composables.SkeletonBox
 import com.axiel7.moelist.ui.composables.media.MediaPoster
+import com.axiel7.moelist.ui.theme.ConnectedGap
+import com.axiel7.moelist.ui.theme.ConnectedInnerCorner
 import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.ShapeExtraSmall
+import com.axiel7.moelist.ui.theme.ShapeLargeIncreased
 import com.axiel7.moelist.ui.theme.ShapeMedium
 import com.axiel7.moelist.ui.theme.ShapePoster
+import com.axiel7.moelist.ui.theme.SheetPadding
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.labelAutoSize
 import com.axiel7.moelist.utils.CHARACTER_URL
 import com.axiel7.moelist.utils.ContextExtensions.openLink
 import com.axiel7.moelist.utils.PEOPLE_URL
@@ -126,35 +135,58 @@ fun CharactersSheet(
     characters: List<Character>,
     onDismiss: () -> Unit,
 ) {
-    // Owned here (not hoisted), so every open starts from Hidden
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = remember { setOf(SheetValue.Hidden, SheetValue.Expanded) },
-    )
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
+    AppBottomSheet(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.characters),
+        scrollable = false,
     ) {
-        SheetHeader(
-            title = stringResource(R.string.characters),
-            contentPadding = PaddingValues(start = Spacing16, end = Spacing16, bottom = Spacing8),
-            style = MaterialTheme.typography.titleMediumEmphasized,
-        )
         // Weighted so a long list scrolls under the header instead of overflowing the sheet
         LazyColumn(
             modifier = Modifier.weight(1f, fill = false),
-            contentPadding = PaddingValues(start = Spacing8, end = Spacing8, bottom = Spacing16),
+            contentPadding = PaddingValues(start = SheetPadding, end = SheetPadding, bottom = Spacing16),
+            verticalArrangement = Arrangement.spacedBy(ConnectedGap),
         ) {
-            items(
+            itemsIndexed(
                 items = characters,
-                key = { it.node.id },
-                contentType = { "character" }
-            ) { character ->
-                CastRow(character = character)
+                key = { _, character -> character.node.id },
+                contentType = { _, _ -> "character" }
+            ) { index, character ->
+                CastTiles(
+                    character = character,
+                    isFirst = index == 0,
+                    isLast = index == characters.lastIndex,
+                )
             }
         }
     }
+}
+
+/** A [CastRow] as two tiles of a grid, as each half opens a page of its own. */
+@Composable
+private fun CastTiles(
+    character: Character,
+    isFirst: Boolean,
+    isLast: Boolean,
+) {
+    val outer = ShapeLargeIncreased.topStart
+    val inner = CornerSize(ConnectedInnerCorner)
+    CastRow(
+        character = character,
+        gap = ConnectedGap,
+        tileColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        startShape = RoundedCornerShape(
+            topStart = if (isFirst) outer else inner,
+            topEnd = inner,
+            bottomEnd = inner,
+            bottomStart = if (isLast) outer else inner,
+        ),
+        endShape = RoundedCornerShape(
+            topStart = inner,
+            topEnd = if (isFirst) outer else inner,
+            bottomEnd = if (isLast) outer else inner,
+            bottomStart = inner,
+        ),
+    )
 }
 
 /**
@@ -165,6 +197,10 @@ fun CharactersSheet(
 private fun CastRow(
     character: Character,
     modifier: Modifier = Modifier,
+    gap: Dp = 0.dp,
+    tileColor: Color = Color.Transparent,
+    startShape: Shape = ShapePoster,
+    endShape: Shape = ShapePoster,
 ) {
     val context = LocalContext.current
     val voiceActor = remember(character) { character.mainVoiceActor() }
@@ -174,11 +210,14 @@ private fun CastRow(
             .fillMaxWidth()
             // Both halves as tall as the taller one, so the whole row can be tapped
             .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(gap),
     ) {
         CastMember(
             name = character.fullName(),
             photoUrl = character.node.mainPicture?.medium,
             photoAtEnd = false,
+            shape = startShape,
+            color = tileColor,
             onClick = { context.openLink(CHARACTER_URL + character.node.id) },
             modifier = Modifier
                 .weight(1f)
@@ -194,6 +233,8 @@ private fun CastRow(
                 name = voiceActor.node.fullName(),
                 photoUrl = voiceActor.node.mainPicture?.medium,
                 photoAtEnd = true,
+                shape = endShape,
+                color = tileColor,
                 onClick = { context.openLink(PEOPLE_URL + voiceActor.node.id) },
                 modifier = Modifier
                     .weight(1f)
@@ -209,7 +250,12 @@ private fun CastRow(
                 }
             }
         } else {
-            Box(modifier = Modifier.weight(1f))
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .background(tileColor, endShape)
+            )
         }
     }
 }
@@ -220,6 +266,8 @@ private fun CastMember(
     name: String,
     photoUrl: String?,
     photoAtEnd: Boolean,
+    shape: Shape,
+    color: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     supporting: @Composable () -> Unit,
@@ -235,7 +283,8 @@ private fun CastMember(
 
     Row(
         modifier = modifier
-            .clip(ShapePoster)
+            .clip(shape)
+            .background(color)
             .clickable(onClick = onClick)
             .padding(Spacing8),
         horizontalArrangement = Arrangement.spacedBy(Spacing8),
@@ -309,6 +358,9 @@ private fun CharacterRolePill(
         Text(
             text = role,
             style = MaterialTheme.typography.labelSmallEmphasized,
+            maxLines = 1,
+            softWrap = false,
+            autoSize = labelAutoSize(MaterialTheme.typography.labelSmallEmphasized),
             modifier = Modifier.padding(horizontal = Spacing8, vertical = Spacing4)
         )
     }

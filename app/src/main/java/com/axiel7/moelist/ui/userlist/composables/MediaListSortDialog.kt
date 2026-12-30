@@ -1,13 +1,6 @@
 package com.axiel7.moelist.ui.userlist.composables
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -22,13 +15,10 @@ import com.axiel7.moelist.data.model.media.MediaSort
 import com.axiel7.moelist.data.model.media.MediaSort.Companion.animeListSortItems
 import com.axiel7.moelist.data.model.media.MediaSort.Companion.mangaListSortItems
 import com.axiel7.moelist.data.model.media.MediaType
-import com.axiel7.moelist.ui.composables.SheetHeader
-import com.axiel7.moelist.ui.composables.media.PickerCheck
+import com.axiel7.moelist.ui.composables.SheetGroup
 import com.axiel7.moelist.ui.composables.media.PickerOptionRow
 import com.axiel7.moelist.ui.composables.media.PickerSheet
 import com.axiel7.moelist.ui.theme.MoeListTheme
-import com.axiel7.moelist.ui.theme.Spacing16
-import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.userlist.UserMediaListEvent
 import com.axiel7.moelist.ui.userlist.UserMediaListUiState
 
@@ -42,60 +32,37 @@ fun MediaListSortDialog(
         else mangaListSortItems.toList()
     }
 
-    PickerSheet(onDismiss = { event?.toggleSortDialog(false) }) { choose ->
+    PickerSheet(
+        title = stringResource(R.string.sort_by),
+        subtitle = uiState.listStatus?.let { stringResource(R.string.sort_saved_for, it.localized()) },
+        onDismiss = { event?.toggleSortDialog(false) },
+    ) { choose ->
         MediaListSortContent(
             sortOptions = sortOptions,
             selectedSort = uiState.listSort,
-            context = uiState.listStatus?.localized(),
             onSortClick = { sort -> choose { event?.onChangeSort(sort) } },
         )
     }
 }
 
-/**
- * Header, then one row per sort option with the direction it sorts in.
- *
- * @param context optional list status the choice is saved for, shown under the title
- */
+/** One row per sort option, with the direction it sorts in. */
 @Composable
 fun MediaListSortContent(
     sortOptions: List<MediaSort>,
     selectedSort: MediaSort?,
     onSortClick: (MediaSort) -> Unit,
-    context: String? = null,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            // Landscape and large fonts: the options can be taller than the sheet
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing16)
-            .padding(bottom = Spacing16)
-    ) {
-        SheetHeader(
-            title = stringResource(R.string.sort_by),
-            subtitle = context?.let { stringResource(R.string.sort_saved_for, it) },
-        )
-
-        Column(
-            modifier = Modifier
-                .padding(top = Spacing8)
-                .selectableGroup(),
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-        ) {
-            sortOptions.forEachIndexed { index, sort ->
-                val isSelected = selectedSort == sort
-                PickerOptionRow(
-                    label = sort.localized(),
-                    supportingText = sort.directionLabel(),
-                    icon = sort.getIconPainter(),
-                    selected = isSelected,
-                    index = index,
-                    count = sortOptions.size,
-                    onClick = { onSortClick(sort) },
-                    trailingContent = { PickerCheck(selected = isSelected) },
-                )
-            }
+    SheetGroup(modifier = Modifier.selectableGroup()) {
+        sortOptions.forEachIndexed { index, sort ->
+            PickerOptionRow(
+                label = sort.localized(),
+                supportingText = sort.directionLabel(),
+                icon = sort.getIconPainter(),
+                selected = selectedSort == sort,
+                index = index,
+                count = sortOptions.size,
+                onClick = { onSortClick(sort) },
+            )
         }
     }
 }

@@ -1,6 +1,8 @@
 package com.axiel7.moelist.ui.userlist.composables
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.ui.composables.media.AnimeFormatOptions
 import com.axiel7.moelist.ui.composables.media.MangaFormatOptions
@@ -21,12 +23,15 @@ fun MediaListFormatSheet(
     uiState: UserMediaListUiState,
     event: UserMediaListEvent?,
 ) {
-    PickerSheet(onDismiss = { event?.toggleFormatSheet(false) }) { choose ->
+    PickerSheet(
+        title = stringResource(R.string.format),
+        subtitle = uiState.listStatus?.let { stringResource(R.string.format_counts_for, it.localized()) },
+        onDismiss = { event?.toggleFormatSheet(false) },
+    ) { choose ->
         MediaFormatSheetContent(
             options = if (uiState.mediaType == MediaType.ANIME) AnimeFormatOptions else MangaFormatOptions,
             selected = uiState.selectedFormat,
             counts = uiState.formatCounts,
-            context = uiState.listStatus?.localized(),
             onSelect = { format -> choose { event?.onChangeFormat(format) } },
         )
     }

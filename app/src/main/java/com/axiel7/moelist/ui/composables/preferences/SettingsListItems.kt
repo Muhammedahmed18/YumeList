@@ -330,6 +330,7 @@ fun SettingsNavItem(
     icon: Painter? = null,
     iconContainerColor: Color = MaterialTheme.colorScheme.primaryContainer,
     iconContentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    iconShape: Shape = SettingsIconShape,
     titleColor: Color = Color.Unspecified,
     showChevron: Boolean = true,
     // true when the row leaves the app (browser, store...): shows "open in new" instead of the chevron
@@ -364,6 +365,7 @@ fun SettingsNavItem(
                     painter = it,
                     containerColor = iconContainerColor,
                     contentColor = iconContentColor,
+                    shape = iconShape,
                 )
             }
         },

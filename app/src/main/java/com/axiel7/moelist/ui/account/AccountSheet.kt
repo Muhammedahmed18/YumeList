@@ -1,22 +1,18 @@
 package com.axiel7.moelist.ui.account
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,10 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,17 +46,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
+import com.axiel7.moelist.ui.composables.AppBottomSheet
 import com.axiel7.moelist.ui.composables.ConfirmationDialog
-import com.axiel7.moelist.ui.composables.SheetHeader
-import com.axiel7.moelist.ui.composables.preferences.SettingsGroup
+import com.axiel7.moelist.ui.composables.GroupLabel
+import com.axiel7.moelist.ui.composables.SheetGroup
 import com.axiel7.moelist.ui.composables.preferences.SettingsNavItem
-import com.axiel7.moelist.ui.composables.preferences.SettingsSectionHeader
-import com.axiel7.moelist.ui.composables.preferences.settingsItemColors
+import com.axiel7.moelist.ui.composables.rememberAppSheetState
+import com.axiel7.moelist.ui.composables.sheetRowColors
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.automirrored.rounded.KeyboardArrowRight
+import com.axiel7.moelist.ui.icons.rounded.Person
 import com.axiel7.moelist.ui.login.LoginButton
 import com.axiel7.moelist.ui.login.openLoginUrl
 import com.axiel7.moelist.ui.main.MainViewModel
+import com.axiel7.moelist.ui.theme.Spacing20
 import com.axiel7.moelist.utils.ContextExtensions.openCustomTab
 import com.axiel7.moelist.utils.MAL_ANNOUNCEMENTS_URL
 import com.axiel7.moelist.utils.MAL_NEWS_URL
@@ -76,8 +72,8 @@ import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.ShapeCardLarge
 
-private val SignedInAvatarSize = 56.dp
-private val GuestAvatarSize = 48.dp
+private val SignedInAvatarSize = 72.dp
+private val GuestAvatarSize = 56.dp
 
 /**
  * The Account sheet, opened from the avatar on Home. It replaces the old "More" tab:
@@ -105,10 +101,7 @@ fun AccountSheet(
     val profilePicture by viewModel.profilePicture.collectAsStateWithLifecycle()
     val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
 
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = remember { setOf(SheetValue.Hidden, SheetValue.Expanded) },
-    )
+    val sheetState = rememberAppSheetState()
     val scope = rememberCoroutineScope()
     var showLogoutDialog by rememberSaveable { mutableStateOf(false) }
     var isOpeningLogin by remember { mutableStateOf(false) }
@@ -132,138 +125,129 @@ fun AccountSheet(
         )
     }
 
-    val itemColors = settingsItemColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    )
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    AppBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing16)
-                .padding(bottom = Spacing16)
-        ) {
-            // Header: title on the left, logout on the right
-            SheetHeader(
-                title = stringResource(R.string.account),
-                modifier = Modifier.heightIn(min = MinTouchTarget),
-                contentPadding = PaddingValues(start = Spacing8, bottom = Spacing12),
-                style = MaterialTheme.typography.headlineSmallEmphasized,
-                action = {
-                    if (availableUpdate != null) {
-                        FilledIconButton(
-                            onClick = { closeThen { navActionManager.toAppUpdate() } },
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_system_update),
-                                contentDescription = stringResource(R.string.update_available),
-                            )
-                        }
-                    }
-                    if (isLoggedIn) {
-                        FilledTonalIconButton(
-                            onClick = { showLogoutDialog = true },
-                            shapes = IconButtonDefaults.shapes(),
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                            ),
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_round_power_settings_new_24),
-                                contentDescription = stringResource(R.string.logout),
-                            )
-                        }
-                    }
-                },
-            )
-
+        title = stringResource(R.string.account),
+        action = {
+            if (availableUpdate != null) {
+                FilledIconButton(
+                    onClick = { closeThen { navActionManager.toAppUpdate() } },
+                    shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.size(MinTouchTarget),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_system_update),
+                        contentDescription = stringResource(R.string.update_available),
+                    )
+                }
+                Spacer(modifier = Modifier.width(Spacing8))
+            }
             if (isLoggedIn) {
-                ProfileCard(
-                    username = username,
-                    pictureUrl = profilePicture,
-                    onClick = { closeThen { navActionManager.toProfile() } }
-                )
-            } else {
-                GuestCard(
-                    isLoading = isOpeningLogin,
-                    onSignIn = {
-                        isOpeningLogin = true
-                        scope.launch {
-                            try {
-                                context.openLoginUrl(
-                                    loginUrl = viewModel.generateLoginUrl(),
-                                    useExternalBrowser = false
-                                )
-                            } finally {
-                                isOpeningLogin = false
-                                onDismiss()
-                            }
+                FilledTonalIconButton(
+                    onClick = { showLogoutDialog = true },
+                    shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.size(MinTouchTarget),
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    ),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_round_power_settings_new_24),
+                        contentDescription = stringResource(R.string.logout),
+                    )
+                }
+            }
+        },
+    ) {
+        if (isLoggedIn) {
+            ProfileCard(
+                username = username,
+                pictureUrl = profilePicture,
+                onClick = { closeThen { navActionManager.toProfile() } }
+            )
+        } else {
+            GuestCard(
+                isLoading = isOpeningLogin,
+                onSignIn = {
+                    isOpeningLogin = true
+                    scope.launch {
+                        try {
+                            context.openLoginUrl(
+                                loginUrl = viewModel.generateLoginUrl(),
+                                useExternalBrowser = false
+                            )
+                        } finally {
+                            isOpeningLogin = false
+                            onDismiss()
                         }
                     }
-                )
-            }
+                }
+            )
+        }
 
-            // Discover: external MAL pages
-            SettingsSectionHeader(text = stringResource(R.string.discover))
-            SettingsGroup {
-                SettingsNavItem(
-                    title = stringResource(R.string.anime_manga_news),
-                    subtitle = stringResource(R.string.news_summary),
-                    icon = painterResource(R.drawable.ic_new_releases),
-                    iconContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    iconContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    colors = itemColors,
-                    index = 0,
-                    count = 2,
-                    onClick = { closeThen { context.openCustomTab(MAL_NEWS_URL) } }
-                )
-                SettingsNavItem(
-                    title = stringResource(R.string.mal_announcements),
-                    subtitle = stringResource(R.string.mal_announcements_summary),
-                    icon = painterResource(R.drawable.ic_campaign),
-                    iconContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    iconContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    colors = itemColors,
-                    index = 1,
-                    count = 2,
-                    onClick = { closeThen { context.openCustomTab(MAL_ANNOUNCEMENTS_URL) } }
-                )
-            }
+        // Discover: external MAL pages
+        GroupLabel(text = stringResource(R.string.discover))
+        SheetGroup {
+            SettingsNavItem(
+                title = stringResource(R.string.anime_manga_news),
+                subtitle = stringResource(R.string.news_summary),
+                icon = painterResource(R.drawable.ic_new_releases),
+                iconContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                iconContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                colors = sheetRowColors(),
+                iconShape = CircleShape,
+                index = 0,
+                count = 2,
+                opensExternally = true,
+                onClick = { closeThen { context.openCustomTab(MAL_NEWS_URL) } }
+            )
+            SettingsNavItem(
+                title = stringResource(R.string.mal_announcements),
+                subtitle = stringResource(R.string.mal_announcements_summary),
+                icon = painterResource(R.drawable.ic_campaign),
+                iconContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                iconContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                colors = sheetRowColors(),
+                iconShape = CircleShape,
+                index = 1,
+                count = 2,
+                opensExternally = true,
+                onClick = { closeThen { context.openCustomTab(MAL_ANNOUNCEMENTS_URL) } }
+            )
+        }
 
-            // More: the items from the old More tab
-            SettingsSectionHeader(text = stringResource(R.string.more))
-            SettingsGroup {
-                SettingsNavItem(
-                    title = stringResource(R.string.notifications),
-                    icon = painterResource(R.drawable.round_notifications_24),
-                    colors = itemColors,
-                    index = 0,
-                    count = 3,
-                    onClick = { closeThen { navActionManager.toNotifications() } }
-                )
-                SettingsNavItem(
-                    title = stringResource(R.string.settings),
-                    icon = painterResource(R.drawable.ic_round_settings_24),
-                    colors = itemColors,
-                    index = 1,
-                    count = 3,
-                    onClick = { closeThen { navActionManager.toSettings() } }
-                )
-                SettingsNavItem(
-                    title = stringResource(R.string.about),
-                    icon = painterResource(R.drawable.ic_info),
-                    colors = itemColors,
-                    index = 2,
-                    count = 3,
-                    onClick = { closeThen { navActionManager.toAbout() } }
-                )
-            }
+        // More: the items from the old More tab
+        GroupLabel(text = stringResource(R.string.more))
+        SheetGroup {
+            SettingsNavItem(
+                title = stringResource(R.string.notifications),
+                icon = painterResource(R.drawable.round_notifications_24),
+                colors = sheetRowColors(),
+                iconShape = CircleShape,
+                index = 0,
+                count = 3,
+                onClick = { closeThen { navActionManager.toNotifications() } }
+            )
+            SettingsNavItem(
+                title = stringResource(R.string.settings),
+                icon = painterResource(R.drawable.ic_round_settings_24),
+                colors = sheetRowColors(),
+                iconShape = CircleShape,
+                index = 1,
+                count = 3,
+                onClick = { closeThen { navActionManager.toSettings() } }
+            )
+            SettingsNavItem(
+                title = stringResource(R.string.about),
+                icon = painterResource(R.drawable.ic_info),
+                colors = sheetRowColors(),
+                iconShape = CircleShape,
+                index = 2,
+                count = 3,
+                onClick = { closeThen { navActionManager.toAbout() } }
+            )
         }
     }
 }
@@ -279,12 +263,13 @@ private fun ProfileCard(
         onClick = onClick,
         shape = ShapeCardLarge,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(Spacing16),
+            modifier = Modifier.padding(Spacing20),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AccountAvatar(url = pictureUrl, size = SignedInAvatarSize)
@@ -292,20 +277,18 @@ private fun ProfileCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = username ?: stringResource(R.string.title_profile),
-                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    style = MaterialTheme.typography.headlineSmallEmphasized,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = stringResource(R.string.view_profile),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
                 )
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -320,12 +303,13 @@ private fun GuestCard(
     Card(
         shape = ShapeCardLarge,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(Spacing16),
+            modifier = Modifier.padding(Spacing20),
             verticalArrangement = Arrangement.spacedBy(Spacing4)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -333,13 +317,12 @@ private fun GuestCard(
                 Spacer(modifier = Modifier.width(Spacing12))
                 Text(
                     text = stringResource(R.string.guest_profile_title),
-                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    style = MaterialTheme.typography.titleLargeEmphasized,
                 )
             }
             Text(
                 text = stringResource(R.string.guest_profile_desc),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = Spacing8)
             )
             Spacer(modifier = Modifier.height(Spacing12))
@@ -359,15 +342,15 @@ private fun AccountAvatar(url: String?, size: Dp) {
         modifier = Modifier
             .size(size)
             .clip(MaterialShapes.Cookie12Sided.toShape())
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            .background(MaterialTheme.colorScheme.primary),
         contentAlignment = Alignment.Center
     ) {
         if (url.isNullOrEmpty()) {
-            Image(
-                painter = painterResource(R.drawable.ic_round_account_circle_24),
+            Icon(
+                imageVector = Icons.Rounded.Person,
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(size / 2),
             )
         } else {
             AsyncImage(

@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -48,14 +49,18 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.composables.RollingNumberText
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Add
 import com.axiel7.moelist.ui.icons.rounded.Edit
 import com.axiel7.moelist.ui.icons.rounded.Remove
+import com.axiel7.moelist.ui.theme.ButtonHeightMedium
 import com.axiel7.moelist.ui.theme.IconSizeInline
 import com.axiel7.moelist.ui.theme.MinTouchTarget
+import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.tabular
@@ -94,9 +99,17 @@ internal enum class ProgressUnit(
     ),
 }
 
+private val AddButtonWidth = 72.dp
+
+private val StepButtonShapes
+    @Composable get() = IconButtonShapes(
+        shape = IconButtonDefaults.mediumRoundShape,
+        pressedShape = IconButtonDefaults.mediumPressedShape,
+    )
+
 /**
- * One counter: name and "current / total" on the left, − and + on the right, and a wavy bar
- * underneath when the total is known. Tapping the number lets it be typed, for long series.
+ * One counter: name and "current / total" between − and +, and a progress bar underneath when
+ * the total is known. Tapping the number lets it be typed, for long series.
  *
  * @param enabled false while the entry is loading or being saved
  * @param isLocked the count can't be edited at all (an anime that hasn't aired)
@@ -144,13 +157,25 @@ internal fun ProgressStepper(
         )
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing4)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing12)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(Spacing8),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(modifier = Modifier.weight(1f)) {
+            FilledTonalIconButton(
+                onClick = { change(current - 1) },
+                enabled = canEdit && current > 0,
+                shapes = StepButtonShapes,
+                modifier = Modifier.size(ButtonHeightMedium)
+            ) {
+                Icon(Icons.Rounded.Remove, contentDescription = stringResource(unit.removeRes))
+            }
+
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.Center,
+            ) {
                 Column(
                     modifier = Modifier
                         .clip(MaterialTheme.shapes.medium)
@@ -161,8 +186,9 @@ internal fun ProgressStepper(
                             onClick = { showInput = true }
                         )
                         .heightIn(min = MinTouchTarget)
-                        .padding(horizontal = Spacing4)
-                        .clearAndSetSemantics { contentDescription = description }
+                        .padding(horizontal = Spacing8)
+                        .clearAndSetSemantics { contentDescription = description },
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -172,6 +198,9 @@ internal fun ProgressStepper(
                             text = title,
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            // Leaves room for the icon when a large font fills the width
+                            modifier = Modifier.weight(1f, fill = false),
                         )
                         // Shows that the number can be typed
                         if (!isLocked) {
@@ -183,44 +212,33 @@ internal fun ProgressStepper(
                             )
                         }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Long counts in a large font: the total moves to a second line
+                    FlowRow(horizontalArrangement = Arrangement.Center) {
                         RollingNumberText(
                             targetValue = current,
-                            style = MaterialTheme.typography.titleLargeEmphasized,
-                            color = MaterialTheme.colorScheme.primary
+                            style = MaterialTheme.typography.headlineLargeEmphasized,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.alignByBaseline(),
                         )
                         if (unit.hasTotal) {
                             Text(
                                 text = " / ${total.toStringPositiveValueOrUnknown()}",
-                                style = MaterialTheme.typography.labelLarge.tabular(),
+                                style = MaterialTheme.typography.titleMedium.tabular(),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
+                                modifier = Modifier.alignByBaseline(),
                             )
                         }
                     }
                 }
             }
 
-            FilledTonalIconButton(
-                onClick = { change(current - 1) },
-                enabled = canEdit && current > 0,
-                shapes = IconButtonShapes(
-                    shape = IconButtonDefaults.mediumRoundShape,
-                    pressedShape = IconButtonDefaults.mediumPressedShape,
-                ),
-                modifier = Modifier.size(MinTouchTarget)
-            ) {
-                Icon(Icons.Rounded.Remove, contentDescription = stringResource(unit.removeRes))
-            }
-
             FilledIconButton(
                 onClick = { change(current + 1) },
                 enabled = canEdit && (knownTotal == null || current < knownTotal),
-                shapes = IconButtonShapes(
-                    shape = IconButtonDefaults.mediumRoundShape,
-                    pressedShape = IconButtonDefaults.mediumPressedShape,
-                ),
-                modifier = Modifier.size(MinTouchTarget)
+                shapes = StepButtonShapes,
+                // Wider than the other: adding one is the usual reason to open the sheet
+                modifier = Modifier.size(width = AddButtonWidth, height = ButtonHeightMedium)
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = stringResource(unit.addRes))
             }

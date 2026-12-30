@@ -26,4 +26,15 @@ object StringExtensions {
         .replace(Regex("\\(ep.*\\)"), "") // episodes
         .trim()
         .urlEncode()
+
+    private val ThemeSongRegex = Regex("""^(?:#?\w+:\s*)?"(.+)"(?:\s+by\s+(.+))?$""")
+
+    /**
+     * Splits an opening/ending text from MAL, such as `#1: "Title" by Artist (eps 1-12)`, into the
+     * title and the rest. A text in any other form is returned whole, with nothing after it.
+     */
+    fun String.splitThemeText(): Pair<String, String?> {
+        val match = ThemeSongRegex.find(trim()) ?: return this to null
+        return match.groupValues[1] to match.groupValues[2].ifEmpty { null }
+    }
 }
