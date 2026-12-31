@@ -198,6 +198,7 @@ fun AccountSheet(
                 iconContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                 colors = sheetRowColors(),
                 iconShape = CircleShape,
+                inSheet = true,
                 index = 0,
                 count = 2,
                 opensExternally = true,
@@ -211,6 +212,7 @@ fun AccountSheet(
                 iconContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                 colors = sheetRowColors(),
                 iconShape = CircleShape,
+                inSheet = true,
                 index = 1,
                 count = 2,
                 opensExternally = true,
@@ -226,6 +228,7 @@ fun AccountSheet(
                 icon = painterResource(R.drawable.round_notifications_24),
                 colors = sheetRowColors(),
                 iconShape = CircleShape,
+                inSheet = true,
                 index = 0,
                 count = 3,
                 onClick = { closeThen { navActionManager.toNotifications() } }
@@ -235,6 +238,7 @@ fun AccountSheet(
                 icon = painterResource(R.drawable.ic_round_settings_24),
                 colors = sheetRowColors(),
                 iconShape = CircleShape,
+                inSheet = true,
                 index = 1,
                 count = 3,
                 onClick = { closeThen { navActionManager.toSettings() } }
@@ -244,6 +248,7 @@ fun AccountSheet(
                 icon = painterResource(R.drawable.ic_info),
                 colors = sheetRowColors(),
                 iconShape = CircleShape,
+                inSheet = true,
                 index = 2,
                 count = 3,
                 onClick = { closeThen { navActionManager.toAbout() } }

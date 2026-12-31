@@ -40,8 +40,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -52,6 +50,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -63,7 +62,6 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -82,6 +80,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -97,6 +96,7 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.graphics.shapes.RoundedPolygon
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -109,18 +109,21 @@ import com.axiel7.moelist.data.model.recommendation.RecommendedMedia
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
 import com.axiel7.moelist.ui.composables.EmptyState
 import com.axiel7.moelist.ui.composables.ErrorState
+import com.axiel7.moelist.ui.composables.LargeActionButton
 import com.axiel7.moelist.ui.composables.PosterSection
 import com.axiel7.moelist.ui.composables.SectionHeader
+import com.axiel7.moelist.ui.composables.ShapedIcon
 import com.axiel7.moelist.ui.composables.YumeListPullToRefreshBox
 import com.axiel7.moelist.ui.composables.isSessionExpiredMessage
 import com.axiel7.moelist.ui.composables.media.MEDIA_ITEM_VERTICAL_HEIGHT
-import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_SMALL_HEIGHT
 import com.axiel7.moelist.ui.composables.media.MediaItemVertical
 import com.axiel7.moelist.ui.composables.media.MediaItemVerticalPlaceholder
+import com.axiel7.moelist.ui.composables.media.MediaRowPosterWidth
 import com.axiel7.moelist.ui.composables.posterSharedKey
 import com.axiel7.moelist.ui.composables.rememberLoadErrorState
 import com.axiel7.moelist.ui.home.composables.TodayCarousel
 import com.axiel7.moelist.ui.icons.rounded.AutoAwesome
+import com.axiel7.moelist.ui.icons.rounded.Person
 import com.axiel7.moelist.ui.login.SignInSheet
 import com.axiel7.moelist.ui.recommendations.composables.RECOMMENDATION_ROW_HEIGHT
 import com.axiel7.moelist.ui.recommendations.composables.RecommendationActionSnackbar
@@ -132,17 +135,16 @@ import com.axiel7.moelist.ui.icons.automirrored.rounded.TrendingUp
 import com.axiel7.moelist.ui.icons.outlined.CloudOff
 import com.axiel7.moelist.ui.icons.outlined.EventBusy
 import com.axiel7.moelist.ui.icons.outlined.LockReset
-import com.axiel7.moelist.ui.icons.rounded.AccountCircle
 import com.axiel7.moelist.ui.icons.rounded.CalendarMonth
 import com.axiel7.moelist.ui.icons.rounded.Close
 import com.axiel7.moelist.ui.icons.rounded.Search
 import com.axiel7.moelist.ui.search.SearchViewContent
 import com.axiel7.moelist.ui.search.SearchViewModel
+import com.axiel7.moelist.ui.theme.ConnectedGap
 import com.axiel7.moelist.ui.theme.ContentMaxWidth
-import com.axiel7.moelist.ui.theme.IconContainerSize
-import com.axiel7.moelist.ui.theme.IconSizeEmphasized
 import com.axiel7.moelist.ui.theme.ScreenPadding
-import com.axiel7.moelist.ui.theme.ShapeCardLarge
+import com.axiel7.moelist.ui.theme.ShapeExtraLargeIncreased
+import com.axiel7.moelist.ui.theme.ShapeMedium
 import com.axiel7.moelist.ui.theme.Spacing20
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
@@ -150,20 +152,24 @@ import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.Motion
+import com.axiel7.moelist.ui.theme.connectedGridShape
 import com.axiel7.moelist.utils.SeasonCalendar
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 // Today section states
-private val LoginSectionMinHeight = 120.dp
 private val SectionStateHeight = 140.dp
 
 // Shortcut tiles
-private val TileMinHeight = 72.dp
-private val TileIconContainerSize = 44.dp
+private val TileMinHeight = 88.dp
+private val TileIconContainerSize = 48.dp
 /** From this width the four shortcut tiles fit in one row. */
 private val FourTileMinWidth = 720.dp
 
+private val AvatarSize = 52.dp
+private val LoginIconSize = 64.dp
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomeView(
     isLoggedIn: Boolean,
@@ -253,9 +259,7 @@ fun HomeView(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                // End is 4dp tighter (and the gap below 4dp smaller) because the avatar's 48dp
-                // touch area has 4dp of invisible padding: the visible spacing is unchanged
-                .padding(start = Spacing16, end = Spacing12, top = Spacing8, bottom = Spacing8),
+                .padding(horizontal = ScreenPadding, vertical = Spacing8),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val barShape = MaterialTheme.shapes.extraLarge
@@ -285,7 +289,10 @@ fun HomeView(
                     placeholder = { Text(text = stringResource(R.string.search)) },
                     leadingIcon = {
                         if (expanded) {
-                            IconButton(onClick = { collapse() }, shapes = IconButtonDefaults.shapes(),) {
+                            FilledTonalIconButton(
+                                onClick = { collapse() },
+                                shapes = IconButtonDefaults.shapes(),
+                            ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                     contentDescription = stringResource(R.string.back),
@@ -330,18 +337,18 @@ fun HomeView(
                     badge = {
                         if (updateAvailable) {
                             Badge(
-                                // Onto the avatar's edge: the 48dp touch target is wider than it
+                                // Onto the edge of the avatar's shape
                                 modifier = Modifier.offset(x = -Spacing4, y = Spacing4),
                                 containerColor = MaterialTheme.colorScheme.primary,
                             )
                         }
                     },
-                    modifier = Modifier.padding(start = Spacing8),
+                    modifier = Modifier.padding(start = Spacing12),
                 ) {
-                    // The picture fills the 40dp button, inside its 48dp touch target
                     IconButton(
                         onClick = onAccountClick,
                         shapes = IconButtonDefaults.shapes(),
+                        modifier = Modifier.size(AvatarSize),
                     ) {
                         if (isLoggedIn && profilePicture != null) {
                             AsyncImage(
@@ -349,16 +356,20 @@ fun HomeView(
                                 contentDescription = avatarDescription,
                                 placeholder = painterResource(R.drawable.ic_round_account_circle_24),
                                 error = painterResource(R.drawable.ic_round_account_circle_24),
+                                contentScale = ContentScale.Crop,
+                                // The same shape as the avatar on the profile
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .clip(CircleShape)
+                                    .clip(MaterialShapes.Cookie12Sided.toShape())
                             )
                         } else {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_round_account_circle_24),
-                                contentDescription = avatarDescription,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.fillMaxSize()
+                            ShapedIcon(
+                                icon = Icons.Rounded.Person,
+                                shape = MaterialShapes.Cookie12Sided,
+                                size = AvatarSize,
+                                modifier = Modifier.semantics {
+                                    contentDescription = avatarDescription
+                                },
                             )
                         }
                     }
@@ -523,71 +534,83 @@ private fun HomeViewContent(
             item(key = "title", contentType = "title") {
                 Text(
                     text = stringResource(R.string.discover),
-                    style = MaterialTheme.typography.headlineSmallEmphasized,
+                    style = MaterialTheme.typography.headlineLargeEmphasized,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .padding(
                             start = ScreenPadding,
                             end = ScreenPadding,
-                            top = Spacing4,
-                            bottom = Spacing12,
+                            top = Spacing8,
+                            bottom = Spacing16,
                         )
                         .semantics { heading() }
                 )
             }
 
             item(key = "shortcuts", contentType = "shortcuts") {
-                val animeRankingTile: @Composable (Modifier) -> Unit = { modifier ->
+                val animeRankingTile: @Composable (Modifier, Shape) -> Unit = { modifier, shape ->
                     HomeNavTile(
                         title = stringResource(R.string.anime_ranking),
                         subtitle = stringResource(R.string.top_rated),
                         icon = Icons.AutoMirrored.Rounded.TrendingUp,
-                        iconShape = MaterialShapes.Sunny.toShape(),
-                        iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        iconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        iconShape = MaterialShapes.Sunny,
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        iconContainerColor = MaterialTheme.colorScheme.primary,
+                        iconContentColor = MaterialTheme.colorScheme.onPrimary,
                         modifier = modifier,
+                        shape = shape,
                         onClick = dropUnlessResumed {
                             navActionManager.toMediaRanking(MediaType.ANIME)
                         }
                     )
                 }
-                val seasonTile: @Composable (Modifier) -> Unit = { modifier ->
+                val seasonTile: @Composable (Modifier, Shape) -> Unit = { modifier, shape ->
                     HomeNavTile(
                         title = stringResource(R.string.seasonal_chart),
                         subtitle = SeasonCalendar.currentStartSeason.seasonYearText(),
                         icon = seasonalIcon,
-                        iconShape = MaterialShapes.Flower.toShape(),
-                        iconContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        iconContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                        iconShape = MaterialShapes.Flower,
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                        iconContainerColor = MaterialTheme.colorScheme.tertiary,
+                        iconContentColor = MaterialTheme.colorScheme.onTertiary,
                         modifier = modifier,
+                        shape = shape,
                         onClick = dropUnlessResumed {
                             navActionManager.toSeasonChart()
                         }
                     )
                 }
-                val calendarTile: @Composable (Modifier) -> Unit = { modifier ->
+                val calendarTile: @Composable (Modifier, Shape) -> Unit = { modifier, shape ->
                     HomeNavTile(
                         title = stringResource(R.string.calendar),
                         subtitle = stringResource(R.string.weekly_schedule),
                         icon = Icons.Rounded.CalendarMonth,
-                        iconShape = MaterialShapes.Cookie4Sided.toShape(),
+                        iconShape = MaterialShapes.Cookie4Sided,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
                         iconContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                         iconContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = modifier,
+                        shape = shape,
                         onClick = dropUnlessResumed {
                             navActionManager.toCalendar()
                         }
                     )
                 }
-                val mangaRankingTile: @Composable (Modifier) -> Unit = { modifier ->
+                val mangaRankingTile: @Composable (Modifier, Shape) -> Unit = { modifier, shape ->
                     HomeNavTile(
                         title = stringResource(R.string.manga_ranking),
                         subtitle = stringResource(R.string.top_manga),
                         icon = Icons.AutoMirrored.Rounded.MenuBook,
-                        iconShape = MaterialShapes.Clover4Leaf.toShape(),
+                        iconShape = MaterialShapes.Clover4Leaf,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
                         iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
                         iconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = modifier,
+                        shape = shape,
                         onClick = dropUnlessResumed {
                             navActionManager.toMediaRanking(MediaType.MANGA)
                         }
@@ -596,11 +619,21 @@ private fun HomeViewContent(
 
                 BoxWithConstraints(modifier = Modifier.padding(horizontal = ScreenPadding)) {
                     if (maxWidth >= FourTileMinWidth) {
-                        HomeNavTileRow(listOf(animeRankingTile, seasonTile, calendarTile, mangaRankingTile))
+                        HomeNavTileRow(
+                            tiles = listOf(animeRankingTile, seasonTile, calendarTile, mangaRankingTile),
+                        )
                     } else {
-                        Column(verticalArrangement = Arrangement.spacedBy(Spacing8)) {
-                            HomeNavTileRow(listOf(animeRankingTile, seasonTile))
-                            HomeNavTileRow(listOf(calendarTile, mangaRankingTile))
+                        Column(verticalArrangement = Arrangement.spacedBy(ConnectedGap)) {
+                            HomeNavTileRow(
+                                tiles = listOf(animeRankingTile, seasonTile),
+                                row = 0,
+                                rowCount = 2,
+                            )
+                            HomeNavTileRow(
+                                tiles = listOf(calendarTile, mangaRankingTile),
+                                row = 1,
+                                rowCount = 2,
+                            )
                         }
                     }
                 }
@@ -622,7 +655,7 @@ private fun HomeViewContent(
                     uiState.isLoadingToday && !uiState.todayLoaded -> TodaySectionState.LOADING
                     else -> TodaySectionState.EMPTY
                 }
-                // The states have different heights (carousel 260dp, empty / error 140dp), so the
+                // The states have different heights (carousel 280dp, empty / error 140dp), so the
                 // switch fades and resizes smoothly instead of snapping and jumping the list below
                 AnimatedContent(
                     targetState = todayState,
@@ -637,8 +670,7 @@ private fun HomeViewContent(
                             onClick = dropUnlessResumed { navActionManager.toLogin() },
                             modifier = Modifier
                                 .cappedWidth()
-                                .heightIn(min = LoginSectionMinHeight)
-                                .padding(horizontal = ScreenPadding, vertical = Spacing4)
+                                .padding(horizontal = ScreenPadding)
                         )
 
                         TodaySectionState.ERROR -> SectionError(
@@ -729,6 +761,7 @@ private fun HomeViewContent(
                                 status = it.node.myListStatus?.status,
                                 score = score.takeUnless { uiState.hideScore },
                                 minLines = 2,
+                                posterWidth = MediaRowPosterWidth,
                                 onClick = dropUnlessResumed {
                                     navActionManager.toMediaDetails(
                                         MediaType.ANIME,
@@ -826,16 +859,16 @@ private fun ForYouSection(
     Column {
         if (result != null && !result.isPersonal && picks.isNotEmpty()) {
             if (result.kind == ForYouResult.Kind.POPULAR) {
-                TextButton(
+                FilledTonalButton(
                     onClick = dropUnlessResumed { navActionManager.toLogin() },
                     shapes = ButtonDefaults.shapes(),
-                    // The button's own 12dp padding brings the text to the screen padding
-                    modifier = Modifier.padding(horizontal = Spacing4),
+                    modifier = Modifier.padding(
+                        start = ScreenPadding,
+                        end = ScreenPadding,
+                        bottom = Spacing8,
+                    ),
                 ) {
-                    Text(
-                        text = stringResource(R.string.for_you_login_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                    Text(text = stringResource(R.string.for_you_login_hint))
                 }
             } else {
                 Text(
@@ -936,7 +969,7 @@ private fun HomeMediaRow(
 
 private fun LazyListScope.mediaPlaceholders() {
     items(5, contentType = { "placeholder" }) {
-        MediaItemVerticalPlaceholder()
+        MediaItemVerticalPlaceholder(posterWidth = MediaRowPosterWidth)
     }
 }
 
@@ -949,12 +982,15 @@ private fun mediaRowHeight(withReason: Boolean = false): Dp {
     val typography = MaterialTheme.typography
     val textHeight = with(LocalDensity.current) {
         val title = typography.labelLargeEmphasized.lineHeight.toDp() * 2
-        if (withReason) title + typography.labelSmall.lineHeight.toDp() * 2 else title
+        if (withReason) title + typography.labelMedium.lineHeight.toDp() * 2 else title
     }
-    val needed = MEDIA_POSTER_SMALL_HEIGHT.dp + Spacing8 + Spacing2 + textHeight
+    val needed = RowPosterHeight + Spacing8 + Spacing2 + textHeight
     val usual = if (withReason) RECOMMENDATION_ROW_HEIGHT else MEDIA_ITEM_VERTICAL_HEIGHT
     return maxOf(needed, usual.dp)
 }
+
+/** The posters keep their 2:3 shape. */
+private val RowPosterHeight = MediaRowPosterWidth * 1.5f
 
 /** Full width up to [ContentMaxWidth], centred beyond that (cards on large screens). */
 private fun Modifier.cappedWidth() = fillMaxWidth()
@@ -962,56 +998,69 @@ private fun Modifier.cappedWidth() = fillMaxWidth()
     .widthIn(max = ContentMaxWidth)
     .fillMaxWidth()
 
-/** Shortcut tiles side by side, all as tall as the tallest when a large font wraps text. */
+/**
+ * Shortcut tiles side by side, all as tall as the tallest when a large font wraps text. The rows
+ * form one connected block.
+ */
 @Composable
-private fun HomeNavTileRow(tiles: List<@Composable (Modifier) -> Unit>) {
+private fun HomeNavTileRow(
+    tiles: List<@Composable (Modifier, Shape) -> Unit>,
+    row: Int = 0,
+    rowCount: Int = 1,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(Spacing8)
+        horizontalArrangement = Arrangement.spacedBy(ConnectedGap)
     ) {
-        tiles.forEach { tile -> tile(Modifier.weight(1f)) }
+        tiles.forEachIndexed { column, tile ->
+            tile(
+                Modifier.weight(1f),
+                connectedGridShape(row = row, column = column, rows = rowCount, columns = tiles.size),
+            )
+        }
     }
 }
 
 /**
  * Shortcut tile. The icon sits in an M3 Expressive shape (sunny, flower, cookie, clover), each
- * tile with its own, and the tile's corners tighten while pressed (Expressive pressed shape).
+ * tile with its own, and the tile's corners change while pressed (Expressive pressed shape).
  */
 @Composable
 private fun HomeNavTile(
     title: String,
     subtitle: String,
     icon: ImageVector,
-    iconShape: Shape,
+    iconShape: RoundedPolygon,
+    containerColor: Color,
+    contentColor: Color,
     iconContainerColor: Color,
     iconContentColor: Color,
+    shape: Shape,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    // A large font needs the whole width of the tile, so the icon goes over the text
+    val isStacked = LocalDensity.current.fontScale > STACKED_TILE_FONT_SCALE
+    val shapedIcon = @Composable {
+        ShapedIcon(
+            icon = icon,
+            shape = iconShape,
+            size = TileIconContainerSize,
+            containerColor = iconContainerColor,
+            contentColor = iconContentColor,
+        )
+    }
+
     ListItem(
         onClick = onClick,
         // Minimum, not fixed: two lines of text must not clip at large font sizes
         modifier = modifier
             .heightIn(min = TileMinHeight)
             .fillMaxHeight(),
-        leadingContent = {
-            Box(
-                modifier = Modifier
-                    .size(TileIconContainerSize)
-                    .clip(iconShape)
-                    .background(iconContainerColor),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconContentColor,
-                    modifier = Modifier.size(IconSizeEmphasized)
-                )
-            }
-        },
+        leadingContent = if (isStacked) null else shapedIcon,
+        overlineContent = if (isStacked) shapedIcon else null,
         supportingContent = {
             Text(
                 text = subtitle,
@@ -1022,26 +1071,27 @@ private fun HomeNavTile(
         },
         verticalAlignment = Alignment.CenterVertically,
         shapes = ListItemDefaults.shapes(
-            shape = RoundedCornerShape(TileCorner),
-            pressedShape = RoundedCornerShape(TilePressedCorner),
+            shape = shape,
+            pressedShape = ShapeMedium,
         ),
         colors = ListItemDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = containerColor,
+            contentColor = contentColor,
+            supportingContentColor = contentColor.copy(alpha = TILE_SUBTITLE_ALPHA),
         ),
         contentPadding = PaddingValues(Spacing12),
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.labelLargeEmphasized,
+            style = MaterialTheme.typography.titleSmallEmphasized,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
     }
 }
 
-/** Shortcut tile corners: 24dp (between M3 Large and Extra large), tightening to Medium (12dp) while pressed. */
-private val TileCorner = 24.dp
-private val TilePressedCorner = 12.dp
+private const val TILE_SUBTITLE_ALPHA = 0.8f
+private const val STACKED_TILE_FONT_SCALE = 1.3f
 
 @Composable
 private fun HomeSectionHeader(
@@ -1052,10 +1102,23 @@ private fun HomeSectionHeader(
     val seeAllDescription = stringResource(R.string.see_all_section, title)
     SectionHeader(
         title = title,
-        // 16dp: same start as the rows below and the other screens' sections
-        contentPadding = PaddingValues(start = Spacing16, top = Spacing12, end = Spacing8),
+        // The button's 48dp touch target already adds space above and below what is visible
+        contentPadding = PaddingValues(
+            start = ScreenPadding,
+            top = Spacing16,
+            end = ScreenPadding,
+            bottom = Spacing4,
+        ),
         action = {
-            TextButton(onClick = onSeeAll, shapes = ButtonDefaults.shapes()) {
+            FilledTonalButton(
+                onClick = onSeeAll,
+                shapes = ButtonDefaults.shapes(),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.primary,
+                ),
+                contentPadding = PaddingValues(horizontal = Spacing16),
+            ) {
                 Text(
                     text = stringResource(R.string.see_all),
                     modifier = Modifier.semantics { contentDescription = seeAllDescription },
@@ -1065,6 +1128,7 @@ private fun HomeSectionHeader(
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LoginPrompt(
     onClick: () -> Unit,
@@ -1073,47 +1137,38 @@ private fun LoginPrompt(
     // Not clickable itself: the Sign in button is the single target for this action, so screen
     // readers don't get two stops that do the same thing
     Card(
-        modifier = modifier.fillMaxSize(),
-        shape = ShapeCardLarge,
+        modifier = modifier,
+        shape = ShapeExtraLargeIncreased,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = Spacing20, vertical = Spacing12),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing16)
+        Column(
+            modifier = Modifier.padding(Spacing20),
+            verticalArrangement = Arrangement.spacedBy(Spacing16),
         ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(IconContainerSize)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing16)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.AccountCircle,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(IconSizeEmphasized)
-                    )
-                }
-            }
-            // The button sits under the text, so neither is squeezed on narrow screens
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(Spacing8),
-            ) {
+                ShapedIcon(
+                    icon = Icons.Rounded.Person,
+                    shape = MaterialShapes.Cookie9Sided,
+                    size = LoginIconSize,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                )
                 Text(
                     text = stringResource(R.string.please_login_to_use_this_feature),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    modifier = Modifier.weight(1f),
                 )
-                FilledTonalButton(onClick = onClick, shapes = ButtonDefaults.shapes()) {
-                    Text(text = stringResource(R.string.sign_in))
-                }
             }
+            LargeActionButton(
+                text = stringResource(R.string.sign_in),
+                onClick = onClick,
+            )
         }
     }
 }

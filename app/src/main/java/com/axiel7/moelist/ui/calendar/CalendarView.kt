@@ -24,8 +24,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -38,15 +38,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.axiel7.moelist.R
@@ -56,20 +57,23 @@ import com.axiel7.moelist.ui.base.navigation.NavActionManager
 import com.axiel7.moelist.ui.composables.EmptyState
 import com.axiel7.moelist.ui.composables.ErrorState
 import com.axiel7.moelist.ui.composables.YumeListPullToRefreshBox
-import com.axiel7.moelist.ui.composables.connectedButtonShapes
 import com.axiel7.moelist.ui.composables.DefaultScaffoldWithTopAppBar
 import com.axiel7.moelist.ui.composables.PosterSection
+import com.axiel7.moelist.ui.composables.media.AiringTimePill
 import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_SMALL_WIDTH
 import com.axiel7.moelist.ui.composables.media.MediaItemVertical
 import com.axiel7.moelist.ui.composables.media.MediaItemVerticalPlaceholder
 import com.axiel7.moelist.ui.composables.posterSharedKey
 import com.axiel7.moelist.ui.composables.rememberLoadErrorState
+import com.axiel7.moelist.ui.composables.sheetButtonShapes
+import com.axiel7.moelist.ui.composables.sheetToggleColors
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.outlined.CloudOff
 import com.axiel7.moelist.ui.icons.outlined.EventBusy
-import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.theme.ScreenPadding
+import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.MoeListTheme
@@ -131,6 +135,7 @@ private fun CalendarContent(
             if (loadError.value != null && !uiState.hasContent) {
                 ErrorState(
                     icon = Icons.Outlined.CloudOff,
+                    scrollable = true,
                     message = loadError.value,
                     onAction = {
                         loadError.value = null
@@ -161,59 +166,60 @@ private fun CalendarContent(
                             scrollable = true,
                         )
                     } else LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = MEDIA_POSTER_SMALL_WIDTH.dp),
+                        columns = GridCells.Adaptive(
+                            minSize = if (LocalDensity.current.fontScale > WIDE_POSTERS_FONT_SCALE) WidePosterWidth
+                            else MEDIA_POSTER_SMALL_WIDTH.dp
+                        ),
                         modifier = Modifier.fillMaxHeight(),
                         contentPadding = PaddingValues(
-                            start = Spacing8,
+                            start = ScreenPadding,
                             top = Spacing8,
-                            end = Spacing8,
+                            end = ScreenPadding,
                             bottom = WindowInsets.navigationBars.asPaddingValues()
                                 .calculateBottomPadding() + Spacing16
                         ),
                         verticalArrangement = Arrangement.spacedBy(Spacing16),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing8, Alignment.CenterHorizontally)
+                        horizontalArrangement = Arrangement.spacedBy(Spacing12)
                     ) {
                         items(
                             items = anime,
                             key = { it.node.id },
                             contentType = { "media" }
                         ) { item ->
-                            Box(
-                                modifier = Modifier.fillMaxWidth(),
-                                contentAlignment = Alignment.TopCenter
-                            ) {
-                                val posterKey = posterSharedKey(PosterSection.CALENDAR, MediaType.ANIME, item.node.id)
-                                val airTime = remember(item.node.broadcast) {
-                                    item.node.broadcast?.localStartTime()
-                                }
-                                MediaItemVertical(
-                                    imageUrl = item.node.mainPicture?.large,
-                                    posterKey = posterKey,
-                                    title = item.node.userPreferredTitle(),
-                                    status = item.node.myListStatus?.status,
-                                    subtitle = {
-                                        Text(
-                                            text = airTime ?: stringResource(R.string.time_unknown),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    },
-                                    minLines = 2,
-                                    onClick = dropUnlessResumed {
-                                        navActionManager.toMediaDetails(
-                                            MediaType.ANIME,
-                                            item.node.id,
-                                            posterUrl = item.node.mainPicture?.large,
-                                            posterKey = posterKey,
-                                        )
-                                    }
-                                )
+                            val posterKey = posterSharedKey(PosterSection.CALENDAR, MediaType.ANIME, item.node.id)
+                            val airTime = remember(item.node.broadcast) {
+                                item.node.broadcast?.localStartTime()
                             }
+                            MediaItemVertical(
+                                imageUrl = item.node.mainPicture?.large,
+                                posterKey = posterKey,
+                                title = item.node.userPreferredTitle(),
+                                status = item.node.myListStatus?.status,
+                                // Fills its column
+                                posterWidth = null,
+                                posterOverlay = {
+                                    AiringTimePill(
+                                        time = airTime ?: stringResource(R.string.time_unknown),
+                                        modifier = Modifier
+                                            .align(Alignment.BottomStart)
+                                            .padding(Spacing8)
+                                    )
+                                },
+                                minLines = 2,
+                                onClick = dropUnlessResumed {
+                                    navActionManager.toMediaDetails(
+                                        MediaType.ANIME,
+                                        item.node.id,
+                                        posterUrl = item.node.mainPicture?.large,
+                                        posterKey = posterKey,
+                                    )
+                                }
+                            )
                         }
                         // A refresh keeps the titles and has its own indicator
                         if (uiState.isLoading && !uiState.hasContent) {
                             items(10) {
-                                MediaItemVerticalPlaceholder()
+                                MediaItemVerticalPlaceholder(posterWidth = null)
                             }
                         }
                     }
@@ -226,7 +232,7 @@ private fun CalendarContent(
 /**
  * M3 Expressive day selector: the seven days as a connected button group (one row, no
  * scrolling). The selected day is filled and morphs into a pill; today keeps a tonal
- * container, an emphasized label and a dot, so it stands out even when another day is selected.
+ * container and a dot, so it stands out even when another day is selected.
  */
 @Composable
 private fun CalendarDaySelector(
@@ -256,13 +262,13 @@ private fun CalendarDaySelector(
             ToggleButton(
                 checked = selectedIndex == index,
                 onCheckedChange = { onSelect(index) },
-                shapes = connectedButtonShapes(index, days.size),
+                shapes = sheetButtonShapes(index, days.size),
                 colors = if (isToday) {
                     ToggleButtonDefaults.colors(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     )
-                } else ToggleButtonDefaults.colors(),
+                } else sheetToggleColors(),
                 contentPadding = PaddingValues(horizontal = Spacing2),
                 modifier = Modifier
                     .weight(1f)
@@ -275,16 +281,19 @@ private fun CalendarDaySelector(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = shortName,
-                        style = if (isToday) MaterialTheme.typography.labelLargeEmphasized
-                        else MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.titleSmallEmphasized,
                         maxLines = 1,
                         softWrap = false,
-                        overflow = TextOverflow.Clip
+                        // All seven days fit in one row: a large font gets smaller, not cut off
+                        autoSize = TextAutoSize.StepBased(
+                            minFontSize = DayMinFontSize,
+                            maxFontSize = MaterialTheme.typography.titleSmall.fontSize,
+                        ),
                     )
                     if (isToday) {
                         Box(
                             modifier = Modifier
-                                .padding(top = Spacing2)
+                                .padding(top = Spacing4)
                                 .size(TodayDotSize)
                                 .background(LocalContentColor.current, CircleShape)
                         )
@@ -295,10 +304,15 @@ private fun CalendarDaySelector(
     }
 }
 
-private val DaySelectorHeight = MinTouchTarget
+private val DaySelectorHeight = 64.dp
+private val DayMinFontSize = 6.sp
+
+/** Font scale above which the posters are wider, so that the time on them fits. */
+private const val WIDE_POSTERS_FONT_SCALE = 1.3f
+private val WidePosterWidth = 150.dp
 
 /** Dot under today's day in the selector. */
-private val TodayDotSize = 4.dp
+private val TodayDotSize = 6.dp
 
 @Preview
 @Composable

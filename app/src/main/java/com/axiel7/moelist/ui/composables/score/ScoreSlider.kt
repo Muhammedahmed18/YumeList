@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
@@ -44,49 +43,7 @@ private const val MAX_SCORE = 10f
 /** Converts a 0f..1f slider position to a whole 0..10 score. */
 private fun Float.toScore() = (this * MAX_SCORE).roundToInt()
 
-/** Score with its name on the left and the number on the right, over a slim slider. */
-@Composable
-fun ScoreSlider(
-    score: Int,
-    onValueChange: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    onValueChangeFinished: (() -> Unit)? = null,
-    enabled: Boolean = true,
-) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        // High-end Value Display (Compact Row)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = Spacing4),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Bottom
-        ) {
-            Text(
-                text = score.scoreText().ifEmpty { "-" },
-                style = MaterialTheme.typography.titleMediumEmphasized,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = if (score > 0) score.toString() else "-",
-                style = MaterialTheme.typography.headlineLargeEmphasized.tabular(),
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
-
-        ScoreTrack(
-            score = score,
-            onValueChange = onValueChange,
-            onValueChangeFinished = onValueChangeFinished,
-            enabled = enabled,
-        )
-    }
-}
-
-/** The prominent version: [title] over the score's name, the number in a badge, a thick slider. */
+/** [title] over the score's name, the number in a badge, a thick slider. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LargeScoreSlider(
@@ -151,7 +108,6 @@ private fun ScoreTrack(
     score: Int,
     onValueChange: (Int) -> Unit,
     enabled: Boolean,
-    onValueChangeFinished: (() -> Unit)? = null,
     isLarge: Boolean = false,
 ) {
     val haptic = LocalHapticFeedback.current
@@ -204,7 +160,6 @@ private fun ScoreTrack(
                 onValueChange(newValue)
             }
         },
-        onValueChangeFinished = onValueChangeFinished,
         colors = colors,
         interactionSource = interactionSource,
         thumb = {

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,17 +27,14 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Badge
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
@@ -67,6 +65,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -77,10 +76,11 @@ import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
-import com.axiel7.moelist.ui.composables.BackIconButton
-import com.axiel7.moelist.ui.composables.ConnectedChoiceGroup
 import com.axiel7.moelist.ui.composables.LocalSnackbarHostState
+import com.axiel7.moelist.ui.composables.SheetChoiceGroup
 import com.axiel7.moelist.ui.composables.SnackbarType
+import com.axiel7.moelist.ui.composables.TonalBackButton
+import com.axiel7.moelist.ui.composables.TonalBarButton
 import com.axiel7.moelist.ui.composables.YumeListPullToRefreshBox
 import com.axiel7.moelist.ui.composables.defaultPlaceholder
 import com.axiel7.moelist.ui.composables.showAppSnackbar
@@ -96,10 +96,9 @@ import com.axiel7.moelist.data.model.anime.UserAnimeStatistics
 import com.axiel7.moelist.ui.composables.revealOnEnter
 import com.axiel7.moelist.ui.profile.composables.ProfileMetric
 import com.axiel7.moelist.ui.profile.composables.ProfileStats
-import com.axiel7.moelist.ui.theme.CardPadding
-import com.axiel7.moelist.ui.theme.IconSizeSmall
-import com.axiel7.moelist.ui.theme.IconTextSpacing
-import com.axiel7.moelist.ui.theme.ShapeCardLarge
+import com.axiel7.moelist.ui.theme.IconSizeMedium
+import com.axiel7.moelist.ui.theme.ShapeChip
+import com.axiel7.moelist.ui.theme.Spacing12
 import java.text.NumberFormat
 import java.util.Locale
 import com.axiel7.moelist.ui.theme.IconSizeCompact
@@ -109,7 +108,6 @@ import com.axiel7.moelist.ui.theme.Spacing32
 import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing8
-import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.TwoPaneMaxWidth
@@ -139,18 +137,18 @@ fun ProfileView(
 private val TwoPaneMinWidth = 560.dp
 
 /** How far the page has to scroll before the name moves into the top bar. */
-private val TitleRevealOffset = 96.dp
+private val TitleRevealOffset = 190.dp
 
-private val AvatarSize = 88.dp
+private val AvatarSize = 128.dp
 
 /**
  * Profile, from the top:
  *
- * - Identity card: avatar beside the name, location, birthday and joined date
+ * - Identity: a large avatar over the name, then location, birthday and joined date as pills
  * - Anime / Manga tabs (tap or swipe the statistics), each showing its total
- * - Statistics: summary numbers, distribution bar and one row per status. A row opens that list.
+ * - Statistics: one big number and three smaller ones, distribution bar and one row per status. A row opens that list.
  *
- * On wide screens the identity card sits beside the rest. Pull to refresh works everywhere.
+ * On wide screens the identity sits beside the rest. Pull to refresh works everywhere.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -202,14 +200,13 @@ private fun ProfileViewContent(
                         )
                     }
                 },
-                navigationIcon = { BackIconButton(onClick = navActionManager::goBack) },
+                navigationIcon = { TonalBackButton(onClick = navActionManager::goBack) },
                 // Settings and Log out are in the Account sheet (avatar on Home)
                 actions = {
                     Box {
-                        IconButton(
+                        TonalBarButton(
                             onClick = { showOverflowMenu = true },
                             enabled = profileUrl != null,
-                            shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.MoreVert,
@@ -344,7 +341,8 @@ private fun ProfileViewContent(
     }
 }
 
-/** Avatar beside the name and the location / birthday / joined lines. */
+/** Large avatar over the name and the location / birthday / joined pills, all centred. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ProfileIdentity(
     uiState: ProfileUiState,
@@ -353,66 +351,65 @@ private fun ProfileIdentity(
 ) {
     val isLoadingUser = uiState.user == null && uiState.isLoading
 
-    Card(
-        shape = ShapeCardLarge,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        ),
+    Column(
         modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(Spacing12),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(
-            modifier = Modifier.padding(CardPadding),
-            horizontalArrangement = Arrangement.spacedBy(Spacing16),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ProfileAvatar(
-                url = uiState.profilePictureUrl,
-                size = AvatarSize,
-                onAvatarClick = onAvatarClick,
+        ProfileAvatar(
+            url = uiState.profilePictureUrl,
+            size = AvatarSize,
+            onAvatarClick = onAvatarClick,
+        )
+        if (isLoadingUser) {
+            Box(
+                modifier = Modifier
+                    .size(width = 184.dp, height = 40.dp)
+                    .defaultPlaceholder(visible = true)
             )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(Spacing4),
-            ) {
-                if (isLoadingUser) {
+        } else {
+            Text(
+                text = uiState.user?.name.orEmpty(),
+                style = MaterialTheme.typography.headlineLargeEmphasized,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(
+                Spacing8,
+                Alignment.CenterHorizontally,
+            ),
+            verticalArrangement = Arrangement.spacedBy(Spacing8),
+        ) {
+            if (isLoadingUser) {
+                repeat(3) {
                     Box(
                         modifier = Modifier
-                            .size(width = 160.dp, height = 28.dp)
+                            .size(width = 120.dp, height = 36.dp)
                             .defaultPlaceholder(visible = true)
                     )
-                    repeat(3) {
-                        Box(
-                            modifier = Modifier
-                                .size(width = 120.dp, height = 16.dp)
-                                .defaultPlaceholder(visible = true)
-                        )
-                    }
-                } else {
-                    Text(
-                        text = uiState.user?.name.orEmpty(),
-                        style = MaterialTheme.typography.titleLargeEmphasized,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    ProfileInfoLines(uiState = uiState)
                 }
+            } else {
+                ProfileInfoPills(uiState = uiState)
             }
         }
     }
 }
 
-/** Location, birthday and joined date, one line each. Empty ones are left out. */
+/** Location, birthday and joined date, one pill each. Empty ones are left out. */
 @Composable
-private fun ProfileInfoLines(uiState: ProfileUiState) {
+private fun ProfileInfoPills(uiState: ProfileUiState) {
     uiState.user?.location?.takeIf { it.isNotBlank() }?.let {
-        ProfileInfoLine(
+        ProfileInfoPill(
             icon = painterResource(R.drawable.ic_round_location_on_24),
             label = stringResource(R.string.profile_location),
             value = it,
         )
     }
     uiState.user?.birthday?.parseDateAndLocalize()?.takeIf { it.isNotBlank() }?.let {
-        ProfileInfoLine(
+        ProfileInfoPill(
             icon = painterResource(R.drawable.ic_round_cake_24),
             label = stringResource(R.string.profile_birthday),
             value = it,
@@ -422,7 +419,7 @@ private fun ProfileInfoLines(uiState: ProfileUiState) {
         inputFormat = DateTimeFormatter.ISO_DATE_TIME
     )?.takeIf { it.isNotBlank() }?.let {
         val label = stringResource(R.string.profile_joined)
-        ProfileInfoLine(
+        ProfileInfoPill(
             icon = rememberVectorPainter(Icons.Rounded.CalendarToday),
             label = null,
             // A calendar alone doesn't say what the date is
@@ -433,29 +430,35 @@ private fun ProfileInfoLines(uiState: ProfileUiState) {
 
 /** [label] is only read out: the icon stands for it on screen. */
 @Composable
-private fun ProfileInfoLine(
+private fun ProfileInfoPill(
     icon: Painter,
     label: String?,
     value: String,
 ) {
-    Row(
-        modifier = Modifier.semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(IconTextSpacing),
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        shape = ShapeChip,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
-        Icon(
-            painter = icon,
-            contentDescription = label,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(IconSizeSmall),
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(
+            modifier = Modifier
+                .semantics(mergeDescendants = true) {}
+                .padding(horizontal = Spacing12, vertical = Spacing8),
+            horizontalArrangement = Arrangement.spacedBy(Spacing8),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = icon,
+                contentDescription = label,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(IconSizeCompact),
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -551,10 +554,11 @@ private fun ProfileStatsPager(
 
 private const val NoValue = "—"
 
+// The first number of each list is the big one
 private fun animeMetrics(stats: UserAnimeStatistics?) = listOf(
-    ProfileMetric(R.string.mean_score, formatScore(stats?.meanScore)),
     ProfileMetric(R.string.days, formatNumber(stats?.numDays)),
     ProfileMetric(R.string.episodes, formatNumber(stats?.numEpisodes)),
+    ProfileMetric(R.string.mean_score, formatScore(stats?.meanScore)),
     ProfileMetric(
         R.string.finish_rate,
         formatFinishRate(stats?.numItemsCompleted, stats?.numItemsDropped),
@@ -562,9 +566,9 @@ private fun animeMetrics(stats: UserAnimeStatistics?) = listOf(
 )
 
 private fun mangaMetrics(stats: UserStats.MangaStats?) = listOf(
-    ProfileMetric(R.string.mean_score, formatScore(stats?.meanScore)),
     ProfileMetric(R.string.chapters, formatNumber(stats?.chaptersRead)),
     ProfileMetric(R.string.volumes, formatNumber(stats?.volumesRead)),
+    ProfileMetric(R.string.mean_score, formatScore(stats?.meanScore)),
     ProfileMetric(R.string.finish_rate, formatFinishRate(stats?.completed, stats?.dropped)),
 )
 
@@ -586,6 +590,7 @@ private fun formatNumber(number: Number?): String =
     else NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }.format(number)
 
 /** Anime / Manga as two connected toggle buttons, each with its total once loaded. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun StatsTypeButtonGroup(
     selectedIndex: Int,
@@ -596,7 +601,7 @@ private fun StatsTypeButtonGroup(
         stringResource(R.string.anime) to Icons.Rounded.Movie,
         stringResource(R.string.manga) to Icons.AutoMirrored.Rounded.MenuBook,
     )
-    ConnectedChoiceGroup(
+    SheetChoiceGroup(
         options = options.indices.toList(),
         selected = selectedIndex,
         onSelect = onSelected,
@@ -605,18 +610,25 @@ private fun StatsTypeButtonGroup(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            modifier = Modifier.size(IconSizeCompact)
+            modifier = Modifier.size(IconSizeMedium)
         )
         Spacer(modifier = Modifier.size(Spacing8))
-        Text(text = label, maxLines = 1)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            maxLines = 1,
+        )
         totals[index]?.let { total ->
             Spacer(modifier = Modifier.size(Spacing8))
-            Text(
-                text = total.toString(),
-                style = MaterialTheme.typography.labelLarge,
-                color = LocalContentColor.current.copy(alpha = 0.7f),
-                maxLines = 1,
-            )
+            val isSelected = index == selectedIndex
+            Badge(
+                containerColor = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                else MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = if (isSelected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSecondaryContainer,
+            ) {
+                Text(text = total.toString())
+            }
         }
     }
 }

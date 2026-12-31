@@ -1,6 +1,9 @@
 package com.axiel7.moelist.ui.more.settings.content
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
 import androidx.compose.ui.Modifier
 import com.axiel7.moelist.ui.composables.revealOnEnter
 import androidx.compose.runtime.Composable
@@ -33,6 +36,7 @@ fun ContentSettingsView(navActionManager: NavActionManager) {
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ContentSettingsViewContent(
     uiState: ContentUiState,
@@ -42,7 +46,6 @@ private fun ContentSettingsViewContent(
     SettingsScaffold(
         title = stringResource(R.string.content),
         onBack = navActionManager::goBack,
-        mediumTopBar = true,
     ) {
         // Wait for the saved values, so no switch shows a default and then flips
         if (uiState.isLoading) return@SettingsScaffold
@@ -55,6 +58,7 @@ private fun ContentSettingsViewContent(
                         title = stringResource(R.string.show_nsfw),
                         subtitle = stringResource(R.string.show_nsfw_summary),
                         icon = Icons.Rounded.PriorityHigh,
+                        iconShape = MaterialShapes.Sunny.toShape(),
                         checked = uiState.showNsfw,
                         onCheckedChange = { event?.setShowNsfw(it) },
                     )
@@ -79,6 +83,7 @@ private fun ContentSettingsViewContent(
                         title = stringResource(R.string.show_for_you),
                         subtitle = stringResource(R.string.show_for_you_summary),
                         icon = Icons.Rounded.AutoAwesome,
+                        iconShape = MaterialShapes.Clover4Leaf.toShape(),
                         checked = uiState.showForYou,
                         onCheckedChange = { event?.setShowForYou(it) },
                     )
@@ -94,6 +99,7 @@ private fun ContentSettingsViewContent(
                         title = stringResource(R.string.always_load_characters),
                         subtitle = stringResource(R.string.always_load_characters_summary),
                         icon = Icons.Rounded.Group,
+                        iconShape = MaterialShapes.Flower.toShape(),
                         checked = uiState.loadCharacters,
                         onCheckedChange = { event?.setLoadCharacters(it) },
                     )

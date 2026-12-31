@@ -10,13 +10,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
@@ -37,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -49,6 +52,7 @@ import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.filled.Info
 import com.axiel7.moelist.ui.icons.filled.Warning
+import com.axiel7.moelist.ui.theme.ButtonHeightMedium
 import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
@@ -57,13 +61,22 @@ import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.Motion
 
-private val LoadingIndicatorSize = 96.dp
+private val LoadingIndicatorSize = 144.dp
 
 // Icon and its tonal container in the full-screen and compact state layouts
-private val StateIconContainerSize = 96.dp
-private val StateIconSize = 48.dp
+private val StateIconContainerSize = 160.dp
+/** Both of the above in a short window (phones in landscape). */
+private val ShortWindowIconSize = 88.dp
+private val ShortWindowMaxHeight = 480.dp
+private val StateActionMinWidth = 200.dp
 private val CompactStateIconContainerSize = 56.dp
 private val CompactStateIconSize = 28.dp
+
+/** [size], or less where a big shape would push the text and the button off screen. */
+@Composable
+private fun stateIconSize(size: Dp): Dp =
+    if (LocalWindowInfo.current.containerDpSize.height < ShortWindowMaxHeight) ShortWindowIconSize
+    else size
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -84,15 +97,15 @@ fun LoadingState(
         ) {
             // M3 Expressive loading indicator: a morphing shape inside a tonal container
             ContainedLoadingIndicator(
-                modifier = Modifier.size(LoadingIndicatorSize),
+                modifier = Modifier.size(stateIconSize(LoadingIndicatorSize)),
             )
 
             Spacer(modifier = Modifier.height(Spacing24))
 
             Text(
                 text = stringResource(R.string.loading),
-                style = MaterialTheme.typography.titleMediumEmphasized,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.headlineSmallEmphasized,
+                color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
         }
@@ -247,13 +260,14 @@ private fun FullStateLayout(
     ) {
         Spacer(modifier = Modifier.weight(1f))
 
-        StateIconContainer(icon, StateIconContainerSize, StateIconSize)
+        val iconSize = stateIconSize(StateIconContainerSize)
+        StateIconContainer(icon, containerSize = iconSize, iconSize = iconSize / 2)
 
         Spacer(modifier = Modifier.height(Spacing24))
 
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineSmallEmphasized,
+            style = MaterialTheme.typography.headlineMediumEmphasized,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center
         )
@@ -262,7 +276,7 @@ private fun FullStateLayout(
             Spacer(modifier = Modifier.height(Spacing12))
             Text(
                 text = description,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
@@ -270,8 +284,19 @@ private fun FullStateLayout(
 
         if (actionLabel != null && onAction != null) {
             Spacer(modifier = Modifier.height(Spacing24))
-            FilledTonalButton(onClick = onAction, shapes = ButtonDefaults.shapes()) {
-                Text(text = actionLabel)
+            Button(
+                onClick = onAction,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeightMedium),
+                modifier = Modifier
+                    .widthIn(min = StateActionMinWidth)
+                    .heightIn(min = ButtonHeightMedium),
+            ) {
+                Text(
+                    text = actionLabel,
+                    style = ButtonDefaults.textStyleFor(ButtonHeightMedium),
+                    textAlign = TextAlign.Center,
+                )
             }
         }
 

@@ -7,15 +7,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.carousel.CarouselItemScope
 import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
@@ -31,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -40,22 +38,20 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.axiel7.moelist.data.model.anime.AnimeRanking
 import com.axiel7.moelist.ui.composables.LocalNavAnimatedVisibilityScope
 import com.axiel7.moelist.ui.composables.defaultPlaceholder
+import com.axiel7.moelist.ui.composables.media.AiringTimePill
 import com.axiel7.moelist.ui.composables.media.MediaPoster
 import com.axiel7.moelist.ui.composables.media.PosterStatusBadge
 import com.axiel7.moelist.ui.composables.score.PosterScoreChip
-import com.axiel7.moelist.ui.icons.Icons
-import com.axiel7.moelist.ui.icons.rounded.Schedule
-import com.axiel7.moelist.ui.theme.IconSizeInline
 import com.axiel7.moelist.ui.theme.ImageScrim
 import com.axiel7.moelist.ui.theme.OnImage
 import com.axiel7.moelist.ui.theme.ScreenPadding
-import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.ShapePoster
 
 /** Height of the Today carousel. */
-val TodayCarouselHeight: Dp = 260.dp
+val TodayCarouselHeight: Dp = 280.dp
 
 /** Width the carousel aims for its large (focused) item. */
 private val PreferredItemWidth: Dp = 184.dp
@@ -120,11 +116,19 @@ fun TodayCarousel(
 
 private const val SKELETON_COUNT = 4
 
-// Poster scrim: transparent until 45% of the height, then fading to a dark base so the title
+// Poster scrim: transparent until 40% of the height, then fading to a dark base so the title
 // stays readable on any artwork. Secondary text on the image is slightly softer than the title.
-private const val ScrimStart = 0.45f
-private const val ScrimEndAlpha = 0.78f
+private const val ScrimStart = 0.4f
+private const val ScrimEndAlpha = 0.8f
 private const val OnImageSecondaryAlpha = 0.9f
+
+/** The text starts to appear once a card is this close to its full size, so it's never cut. */
+private const val TextFadeStart = 0.7f
+
+/** Above this font scale the title is smaller, so that long words still fit. */
+private const val LARGE_TITLE_MAX_FONT_SCALE = 1.3f
+
+private val FocusedStatusSize = 32.dp
 
 @Composable
 private fun CarouselItemScope.TodayCard(
@@ -180,7 +184,10 @@ private fun CarouselItemScope.TodayCard(
         // Fades with the text as the card shrinks (draw phase only)
         val textAlpha: () -> Float = {
             val range = info.maxSize - info.minSize
-            if (range > 0f) ((info.size - info.minSize) / range).coerceIn(0f, 1f) else 1f
+            if (range > 0f) {
+                val grown = (info.size - info.minSize) / range
+                ((grown - TextFadeStart) / (1f - TextFadeStart)).coerceIn(0f, 1f)
+            } else 1f
         }
 
         // Local airing time ("5:25 PM") as a pill in the top corner: short, so it always fits
@@ -188,38 +195,19 @@ private fun CarouselItemScope.TodayCard(
             item.node.broadcast?.localStartTime()
         }
         startTime?.let { time ->
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            AiringTimePill(
+                time = time,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(Spacing8)
                     .graphicsLayer { alpha = textAlpha() }
-            ) {
-                Row(
-                    modifier = Modifier.padding(start = Spacing8, end = Spacing8, top = Spacing4, bottom = Spacing4),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing4)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Schedule,
-                        contentDescription = null,
-                        modifier = Modifier.size(IconSizeInline)
-                    )
-                    Text(
-                        text = time,
-                        style = MaterialTheme.typography.labelMediumEmphasized,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-            }
+            )
         }
 
         item.node.myListStatus?.status?.let { status ->
             PosterStatusBadge(
                 status = status,
+                size = FocusedStatusSize,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(Spacing8)
@@ -232,7 +220,7 @@ private fun CarouselItemScope.TodayCard(
                 .fillMaxWidth()
                 // Fade the text as the card shrinks (draw phase only)
                 .graphicsLayer { alpha = textAlpha() }
-                .padding(Spacing12),
+                .padding(Spacing16),
             verticalArrangement = Arrangement.spacedBy(Spacing4)
         ) {
             // "Airing in 6h" on its own line above the title, at full card width. It used to
@@ -242,7 +230,7 @@ private fun CarouselItemScope.TodayCard(
             if (airingIn.isNotEmpty()) {
                 Text(
                     text = airingIn,
-                    style = MaterialTheme.typography.labelMediumEmphasized,
+                    style = MaterialTheme.typography.labelLargeEmphasized,
                     color = OnImage.copy(alpha = OnImageSecondaryAlpha),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -250,7 +238,11 @@ private fun CarouselItemScope.TodayCard(
             }
             Text(
                 text = item.node.userPreferredTitle(),
-                style = MaterialTheme.typography.titleSmallEmphasized,
+                style = if (LocalDensity.current.fontScale > LARGE_TITLE_MAX_FONT_SCALE) {
+                    MaterialTheme.typography.titleSmallEmphasized
+                } else {
+                    MaterialTheme.typography.titleLargeEmphasized
+                },
                 color = OnImage,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis

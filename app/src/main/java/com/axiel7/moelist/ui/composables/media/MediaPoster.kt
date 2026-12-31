@@ -27,6 +27,9 @@ const val MEDIA_POSTER_SMALL_HEIGHT = 150
 const val MEDIA_POSTER_MEDIUM_WIDTH = 110
 const val MEDIA_POSTER_MEDIUM_HEIGHT = 165
 
+/** Width of the posters in Home's rows and the recommendation rows: the next one peeks in. */
+val MediaRowPosterWidth = 112.dp
+
 const val MEDIA_POSTER_BIG_WIDTH = 150
 const val MEDIA_POSTER_BIG_HEIGHT = 225
 

@@ -4,9 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -19,13 +17,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,10 +29,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -44,10 +39,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.graphics.shapes.RoundedPolygon
 import com.axiel7.moelist.BuildConfig
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
+import com.axiel7.moelist.ui.composables.HeroCard
 import com.axiel7.moelist.ui.composables.LocalSnackbarHostState
+import com.axiel7.moelist.ui.composables.ShapedIcon
 import com.axiel7.moelist.ui.composables.SnackbarType
 import com.axiel7.moelist.ui.composables.preferences.SettingsNavItem
 import com.axiel7.moelist.ui.composables.preferences.SettingsScaffold
@@ -64,16 +62,13 @@ import com.axiel7.moelist.ui.icons.rounded.Favorite
 import com.axiel7.moelist.ui.icons.rounded.Gavel
 import com.axiel7.moelist.ui.icons.rounded.Group
 import com.axiel7.moelist.ui.icons.rounded.Schedule
-import com.axiel7.moelist.ui.theme.AlphaTint
-import com.axiel7.moelist.ui.theme.ShapeCardLarge
 import com.axiel7.moelist.ui.theme.ButtonHeightMedium
-import com.axiel7.moelist.ui.theme.IconSizeDefault
+import com.axiel7.moelist.ui.theme.ConnectedGap
 import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.theme.Spacing16
-import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
-import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.MoeListTheme
+import com.axiel7.moelist.ui.theme.connectedGridShape
 import com.axiel7.moelist.utils.ContextExtensions.copyToClipBoard
 import com.axiel7.moelist.utils.ContextExtensions.openAction
 import com.axiel7.moelist.utils.GITHUB_REPO_URL
@@ -82,10 +77,8 @@ import com.axiel7.moelist.utils.MOELIST_ORIGINAL_URL
 import com.google.android.gms.oss.licenses.v2.OssLicensesMenuActivity
 import kotlinx.coroutines.launch
 
-// Hero card with the app logo
-private val HeroCorner = 36.dp
-private val LogoContainerSize = 104.dp
-private val LogoSize = 48.dp
+private val LogoSize = 144.dp
+private val HighlightIconSize = 56.dp
 
 /** App version, Android version and device, for bug reports. */
 private fun diagnosticsText(): String =
@@ -101,8 +94,11 @@ private data class Highlight(
     val title: Int,
     val subtitle: Int,
     val icon: ImageVector,
+    val iconShape: RoundedPolygon,
     val containerColor: Color,
     val contentColor: Color,
+    val iconContainerColor: Color,
+    val iconContentColor: Color,
 )
 
 /**
@@ -110,7 +106,7 @@ private data class Highlight(
  *
  * - Hero: logo (dynamic color), name, version label and a one-line description
  * - Support & feedback: check for updates, report a bug (pre-filled with device info) and GitHub
- * - Explore YumeList: four informational tiles, one tonal color each
+ * - Explore YumeList: four informational tiles in one connected block
  * - Credits & legal: MoeList, the MAL API, the people behind the app, open-source licenses
  * - Copy debug info button and a one-line footer
  */
@@ -141,94 +137,72 @@ fun AboutView(
             title = R.string.highlight_track,
             subtitle = R.string.highlight_track_desc,
             icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
+            iconShape = MaterialShapes.Sunny,
             containerColor = colors.primaryContainer,
             contentColor = colors.onPrimaryContainer,
+            iconContainerColor = colors.primary,
+            iconContentColor = colors.onPrimary,
         ),
         Highlight(
             title = R.string.highlight_seasonal,
             subtitle = R.string.highlight_seasonal_desc,
             icon = Icons.Rounded.CalendarMonth,
-            containerColor = colors.secondaryContainer,
-            contentColor = colors.onSecondaryContainer,
+            iconShape = MaterialShapes.Flower,
+            containerColor = colors.surfaceContainer,
+            contentColor = colors.onSurface,
+            iconContainerColor = colors.secondaryContainer,
+            iconContentColor = colors.onSecondaryContainer,
         ),
         Highlight(
             title = R.string.highlight_discover,
             subtitle = R.string.highlight_discover_desc,
             icon = Icons.Rounded.EmojiEvents,
-            containerColor = colors.tertiaryContainer,
-            contentColor = colors.onTertiaryContainer,
+            iconShape = MaterialShapes.Cookie9Sided,
+            containerColor = colors.surfaceContainer,
+            contentColor = colors.onSurface,
+            iconContainerColor = colors.secondaryContainer,
+            iconContentColor = colors.onSecondaryContainer,
         ),
         Highlight(
             title = R.string.highlight_airing,
             subtitle = R.string.highlight_airing_desc,
             icon = Icons.Rounded.Schedule,
-            containerColor = colors.surfaceContainerHigh,
-            contentColor = colors.onSurface,
+            iconShape = MaterialShapes.Clover4Leaf,
+            containerColor = colors.tertiaryContainer,
+            contentColor = colors.onTertiaryContainer,
+            iconContainerColor = colors.tertiary,
+            iconContentColor = colors.onTertiary,
         ),
     )
 
     SettingsScaffold(
         title = stringResource(R.string.about),
         onBack = navActionManager::goBack,
-        // The hero shows the name large, so the top bar stays small
-        largeTopBar = false,
     ) {
         // ── Hero ──────────────────────────────────────────────
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = Spacing4, bottom = Spacing8),
-            shape = RoundedCornerShape(HeroCorner),
-            colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh),
+        HeroCard(
+            icon = painterResource(R.drawable.ic_yumelist_mark),
+            title = stringResource(R.string.app_name),
+            iconSize = LogoSize,
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(Spacing24),
-                horizontalAlignment = Alignment.CenterHorizontally,
+            // Version only: a plain label, not a button
+            Surface(
+                shape = CircleShape,
+                color = colors.primary,
+                contentColor = colors.onPrimary,
             ) {
-                // Logo in an M3 Expressive scalloped shape, following the dynamic color scheme
-                Box(
-                    modifier = Modifier
-                        .size(LogoContainerSize)
-                        .clip(MaterialShapes.Cookie9Sided.toShape())
-                        .background(colors.primaryContainer),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_yumelist_mark),
-                        contentDescription = null,
-                        modifier = Modifier.size(LogoSize),
-                        tint = colors.onPrimaryContainer,
-                    )
-                }
-                Spacer(modifier = Modifier.height(Spacing16))
                 Text(
-                    text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.headlineMediumEmphasized,
-                    color = colors.onSurface,
-                )
-                Spacer(modifier = Modifier.height(Spacing12))
-                // Version only: a plain label, not a button
-                Surface(
-                    shape = CircleShape,
-                    color = colors.secondaryContainer,
-                    contentColor = colors.onSecondaryContainer,
-                ) {
-                    Text(
-                        text = "v${BuildConfig.VERSION_NAME}",
-                        style = MaterialTheme.typography.labelLargeEmphasized,
-                        modifier = Modifier.padding(horizontal = Spacing16, vertical = Spacing8),
-                    )
-                }
-                Spacer(modifier = Modifier.height(Spacing16))
-                Text(
-                    text = stringResource(R.string.app_description),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
+                    text = "v${BuildConfig.VERSION_NAME}",
+                    style = MaterialTheme.typography.titleSmallEmphasized,
+                    modifier = Modifier.padding(horizontal = Spacing16, vertical = Spacing8),
                 )
             }
+            Spacer(modifier = Modifier.height(Spacing16))
+            Text(
+                text = stringResource(R.string.app_description),
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+            )
         }
 
         // ── Support & feedback ────────────────────────────────
@@ -246,6 +220,7 @@ fun AboutView(
                     title = stringResource(R.string.report_bug),
                     subtitle = stringResource(R.string.report_bug_summary),
                     icon = Icons.Rounded.BugReport,
+                    iconShape = MaterialShapes.Clover4Leaf.toShape(),
                     opensExternally = true,
                     onClick = { open(newIssueUrl()) },
                 )
@@ -255,6 +230,7 @@ fun AboutView(
                     title = stringResource(R.string.github),
                     subtitle = stringResource(R.string.github_summary),
                     icon = painterResource(R.drawable.ic_github),
+                    iconShape = MaterialShapes.Cookie4Sided.toShape(),
                     opensExternally = true,
                     onClick = { open(GITHUB_REPO_URL) },
                 )
@@ -263,17 +239,24 @@ fun AboutView(
 
         // ── Explore YumeList ──────────────────────────────────
         SettingsSectionHeader(stringResource(R.string.about_explore))
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing12)) {
-            highlights.chunked(2).forEach { pair ->
+        Column(verticalArrangement = Arrangement.spacedBy(ConnectedGap)) {
+            val rows = highlights.chunked(2)
+            rows.forEachIndexed { rowIndex, row ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing12),
+                    horizontalArrangement = Arrangement.spacedBy(ConnectedGap),
                 ) {
-                    pair.forEach { highlight ->
+                    row.forEachIndexed { column, highlight ->
                         AboutHighlightTile(
                             highlight = highlight,
+                            shape = connectedGridShape(
+                                row = rowIndex,
+                                column = column,
+                                rows = rows.size,
+                                columns = row.size,
+                            ),
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight(),
@@ -290,6 +273,7 @@ fun AboutView(
                     title = stringResource(R.string.built_on_moelist),
                     subtitle = stringResource(R.string.built_on_moelist_summary),
                     icon = Icons.Rounded.Favorite,
+                    iconShape = MaterialShapes.Clover4Leaf.toShape(),
                     opensExternally = true,
                     onClick = { open(MOELIST_ORIGINAL_URL) },
                 )
@@ -299,6 +283,7 @@ fun AboutView(
                     title = stringResource(R.string.powered_by_mal),
                     subtitle = stringResource(R.string.powered_by_mal_summary),
                     icon = Icons.Rounded.Api,
+                    iconShape = MaterialShapes.Cookie4Sided.toShape(),
                     opensExternally = true,
                     onClick = { open(MAL_API_DOCS_URL) },
                 )
@@ -316,6 +301,7 @@ fun AboutView(
                     title = stringResource(R.string.open_source_licenses),
                     subtitle = stringResource(R.string.open_source_licenses_summary),
                     icon = Icons.Rounded.Gavel,
+                    iconShape = MaterialShapes.Sunny.toShape(),
                     onClick = {
                         context.startActivity(Intent(context, OssLicensesMenuActivity::class.java))
                     },
@@ -355,16 +341,17 @@ fun AboutView(
     }
 }
 
-/** An informational tile: tonal container, icon badge, title and a one-line description. */
+/** An informational tile: a large shaped icon, a title and a one-line description. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AboutHighlightTile(
     highlight: Highlight,
+    shape: Shape,
     modifier: Modifier = Modifier,
 ) {
     Card(
         modifier = modifier,
-        shape = ShapeCardLarge,
+        shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = highlight.containerColor,
             contentColor = highlight.contentColor,
@@ -376,26 +363,21 @@ private fun AboutHighlightTile(
                 .padding(Spacing16),
             verticalArrangement = Arrangement.spacedBy(Spacing8),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(AboutIconContainerSize)
-                    .background(highlight.contentColor.copy(alpha = AlphaTint), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = highlight.icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(IconSizeDefault),
-                )
-            }
+            ShapedIcon(
+                icon = highlight.icon,
+                shape = highlight.iconShape,
+                size = HighlightIconSize,
+                containerColor = highlight.iconContainerColor,
+                contentColor = highlight.iconContentColor,
+            )
             Spacer(modifier = Modifier.weight(1f))
             Text(
                 text = stringResource(highlight.title),
-                style = MaterialTheme.typography.titleSmallEmphasized,
+                style = MaterialTheme.typography.titleMediumEmphasized,
             )
             Text(
                 text = stringResource(highlight.subtitle),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = highlight.contentColor.copy(alpha = 0.8f),
             )
         }

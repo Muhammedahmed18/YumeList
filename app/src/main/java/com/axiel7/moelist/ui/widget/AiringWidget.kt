@@ -9,25 +9,36 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextStyle as ComposeTextStyle
-import androidx.glance.ColorFilter
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
-import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
+import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.components.CircleIconButton
+import androidx.glance.appwidget.components.Scaffold
+import androidx.glance.appwidget.components.TitleBar
+import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
+import androidx.glance.background
 import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
+import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
@@ -38,16 +49,33 @@ import com.axiel7.moelist.data.model.anime.AnimeNode
 import com.axiel7.moelist.data.repository.AnimeRepository
 import com.axiel7.moelist.data.repository.DefaultPreferencesRepository
 import com.axiel7.moelist.ui.main.MainActivity
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.SystemTypography
-import com.axiel7.moelist.ui.theme.AppWidgetColumn
 import com.axiel7.moelist.ui.theme.glanceStringResource
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
+private val WidgetMinHeight = 80.dp
+/** From this width the time fits beside the title; narrower widgets put it under it. */
+private val WideRowMinWidth = 250.dp
+
+/**
+ * Today's and the next airing titles of the user's list, soonest first: a title bar with a refresh
+ * button over one rounded row per title. A row opens the title's details.
+ */
 class AiringWidget : GlanceAppWidget(), KoinComponent {
+
+    override val sizeMode = SizeMode.Responsive(
+        setOf(
+            DpSize(150.dp, WidgetMinHeight),
+            DpSize(WideRowMinWidth, WidgetMinHeight),
+        )
+    )
 
     private val defaultPreferencesRepository: DefaultPreferencesRepository by inject()
     private val animeRepository: AnimeRepository by inject()
@@ -63,73 +91,39 @@ class AiringWidget : GlanceAppWidget(), KoinComponent {
             var animeList by remember { mutableStateOf(initialList) }
             val refresh: () -> Unit = { scope.launch { animeList = loadAiringList() } }
             GlanceTheme {
-                val list = animeList
-                if (list.isNullOrEmpty()) {
-                    AppWidgetColumn(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            // No list at all means it couldn't be loaded
+                Scaffold(
+                    titleBar = { WidgetTitleBar(onRefresh = refresh) },
+                    backgroundColor = GlanceTheme.colors.widgetBackground,
+                    horizontalPadding = Spacing12,
+                ) {
+                    val list = animeList
+                    if (list.isNullOrEmpty()) {
+                        // No list at all means it couldn't be loaded
+                        WidgetMessage(
                             text = glanceStringResource(
                                 if (list == null) R.string.network_error
                                 else R.string.nothing_today
-                            ),
-                            modifier = GlanceModifier.padding(bottom = Spacing8),
-                            style = glanceTextStyle(
-                                role = SystemTypography.bodyMedium,
-                                color = GlanceTheme.colors.onSurface,
-                                textAlign = TextAlign.Center
                             )
                         )
-                        RefreshButton(onClick = refresh)
-                    }//: Column
-                } else {
-                    AppWidgetColumn {
+                    } else {
                         LazyColumn {
                             items(list) { item ->
-                                Column(
-                                    modifier = GlanceModifier
-                                        .padding(bottom = Spacing8)
-                                        .fillMaxWidth()
-                                        .clickable(actionStartActivity(
-                                            Intent(
-                                                LocalContext.current,
-                                                MainActivity::class.java
-                                            ).apply {
-                                                action = "details"
-                                                putExtra("media_id", item.id)
-                                                putExtra("media_type", "anime")
-                                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                                                addCategory(item.id.toString())
-                                            }
-                                        ))
-                                ) {
-                                    Text(
-                                        text = item.title(titleLanguage),
-                                        style = glanceTextStyle(
-                                            role = SystemTypography.titleSmall,
-                                            color = GlanceTheme.colors.onSurfaceVariant
-                                        ),
-                                        maxLines = 1
-                                    )
-                                    Text(
-                                        text = item.broadcast?.nextAiringDayFormatted()
+                                // The gap below the row isn't part of it
+                                Column(modifier = GlanceModifier.padding(bottom = Spacing4)) {
+                                    AiringRow(
+                                        title = item.title(titleLanguage),
+                                        time = item.broadcast?.nextAiringDayFormatted()
                                             ?: glanceStringResource(R.string.unknown),
-                                        style = glanceTextStyle(
-                                            role = SystemTypography.labelMedium,
-                                            color = GlanceTheme.colors.onPrimaryContainer
+                                        modifier = GlanceModifier.clickable(
+                                            actionStartActivity(
+                                                detailsIntent(LocalContext.current, item.id)
+                                            )
                                         ),
-                                        maxLines = 1
                                     )
                                 }
                             }
-                            item {
-                                RefreshButton(onClick = refresh)
-                            }
-                        }//: LazyColumn
-                    }//: Column
+                        }
+                    }
                 }
             }
         }
@@ -139,30 +133,117 @@ class AiringWidget : GlanceAppWidget(), KoinComponent {
     private suspend fun loadAiringList(): List<AnimeNode>? =
         if (defaultPreferencesRepository.accessToken.first().isNullOrEmpty()) emptyList()
         else animeRepository.getAiringAnimeOnList()
+}
 
-    @Composable
-    private fun RefreshButton(onClick: () -> Unit) {
-        Row(
-            modifier = GlanceModifier
-                .padding(vertical = Spacing8)
-                .fillMaxWidth()
-                .clickable(onClick),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Image(
-                provider = ImageProvider(R.drawable.replay_20),
+private fun detailsIntent(context: Context, animeId: Int) =
+    Intent(context, MainActivity::class.java).apply {
+        action = "details"
+        putExtra("media_id", animeId)
+        putExtra("media_type", "anime")
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        addCategory(animeId.toString())
+    }
+
+@Composable
+private fun WidgetTitleBar(onRefresh: () -> Unit) {
+    TitleBar(
+        startIcon = ImageProvider(R.drawable.ic_yumelist_mark),
+        title = glanceStringResource(R.string.airing),
+        actions = {
+            CircleIconButton(
+                imageProvider = ImageProvider(R.drawable.replay_20),
                 contentDescription = glanceStringResource(R.string.refresh),
-                modifier = GlanceModifier.padding(end = Spacing8),
-                colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurface)
+                onClick = onRefresh,
+                backgroundColor = GlanceTheme.colors.secondaryContainer,
+                contentColor = GlanceTheme.colors.onSecondaryContainer,
             )
+            Spacer(modifier = GlanceModifier.width(Spacing12))
+        },
+    )
+}
+
+/** Title with the time in a pill beside it, or as plain text under it in a narrow widget. */
+@Composable
+private fun AiringRow(
+    title: String,
+    time: String,
+    modifier: GlanceModifier = GlanceModifier,
+) {
+    val rowModifier = modifier
+        .fillMaxWidth()
+        .background(GlanceTheme.colors.secondaryContainer)
+        .cornerRadius(RowCorner)
+        .padding(horizontal = Spacing16, vertical = Spacing12)
+
+    if (LocalSize.current.width >= WideRowMinWidth) {
+        Row(modifier = rowModifier, verticalAlignment = Alignment.CenterVertically) {
+            AiringTitle(title = title, modifier = GlanceModifier.defaultWeight())
+            Spacer(modifier = GlanceModifier.width(Spacing12))
+            AiringTime(time = time)
+        }
+    } else {
+        Column(modifier = rowModifier) {
+            AiringTitle(title = title)
+            // Without the pill, or there would be no room for the hour
             Text(
-                text = glanceStringResource(R.string.refresh),
+                text = time,
                 style = glanceTextStyle(
-                    role = SystemTypography.labelLarge,
-                    color = GlanceTheme.colors.onSurface
+                    role = SystemTypography.labelMedium,
+                    color = GlanceTheme.colors.primary,
                 ),
+                maxLines = 1,
             )
         }
+    }
+}
+
+private val RowCorner = 16.dp
+private val TimeCorner = 12.dp
+
+@Composable
+private fun AiringTitle(title: String, modifier: GlanceModifier = GlanceModifier) {
+    Text(
+        text = title,
+        modifier = modifier,
+        style = glanceTextStyle(
+            role = SystemTypography.titleMedium,
+            color = GlanceTheme.colors.onSecondaryContainer,
+        ),
+        maxLines = 1,
+    )
+}
+
+@Composable
+private fun AiringTime(time: String) {
+    Text(
+        text = time,
+        modifier = GlanceModifier
+            .background(GlanceTheme.colors.primary)
+            .cornerRadius(TimeCorner)
+            .padding(horizontal = Spacing8, vertical = Spacing4),
+        style = glanceTextStyle(
+            role = SystemTypography.labelMedium,
+            color = GlanceTheme.colors.onPrimary,
+        ),
+        maxLines = 1,
+    )
+}
+
+@Composable
+private fun WidgetMessage(text: String) {
+    Box(
+        modifier = GlanceModifier.fillMaxSize().padding(Spacing16),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            style = glanceTextStyle(
+                role = SystemTypography.bodyMedium,
+                color = GlanceTheme.colors.onSurface,
+                textAlign = TextAlign.Center,
+            ),
+        )
     }
 }
 

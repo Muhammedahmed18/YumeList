@@ -14,18 +14,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,6 +49,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
+import com.axiel7.moelist.ui.composables.AppDialog
 import com.axiel7.moelist.ui.composables.RollingNumberText
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Add
@@ -60,6 +58,7 @@ import com.axiel7.moelist.ui.icons.rounded.Remove
 import com.axiel7.moelist.ui.theme.ButtonHeightMedium
 import com.axiel7.moelist.ui.theme.IconSizeInline
 import com.axiel7.moelist.ui.theme.MinTouchTarget
+import com.axiel7.moelist.ui.theme.ShapeExtraLarge
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing8
@@ -277,54 +276,46 @@ private fun ProgressInputDialog(
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.edit_progress_count)) },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { new ->
-                    // Digits only, at most 5 (no series runs past 99,999)
-                    if (new.text.length <= 5 && new.text.all { it.isDigit() }) text = new
-                },
-                singleLine = true,
-                shape = OutlinedTextFieldDefaults.roundedShape,
-                isError = !isValid,
-                supportingText = if (isValid) null else {
-                    {
-                        Text(
-                            text = if (parsed != null && max != null) {
-                                stringResource(R.string.number_range_error, max)
-                            } else {
-                                stringResource(R.string.number_empty_error)
-                            }
-                        )
-                    }
-                },
-                suffix = max?.let { { Text(text = "/ $it") } },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Done
-                ),
-                keyboardActions = KeyboardActions(onDone = { confirm() }),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester)
-            )
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { confirm() },
-                enabled = isValid,
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Text(text = stringResource(R.string.apply))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
-                Text(text = stringResource(R.string.cancel))
-            }
-        },
-    )
+    AppDialog(
+        title = stringResource(R.string.edit_progress_count),
+        confirmLabel = stringResource(R.string.apply),
+        onConfirm = { confirm() },
+        dismissLabel = stringResource(R.string.cancel),
+        onDismiss = onDismiss,
+        confirmEnabled = isValid,
+    ) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { new ->
+                // Digits only, at most 5 (no series runs past 99,999)
+                if (new.text.length <= 5 && new.text.all { it.isDigit() }) text = new
+            },
+            textStyle = MaterialTheme.typography.displaySmallEmphasized.copy(textAlign = TextAlign.End),
+            singleLine = true,
+            shape = ShapeExtraLarge,
+            isError = !isValid,
+            supportingText = if (isValid) null else {
+                {
+                    Text(
+                        text = if (parsed != null && max != null) {
+                            stringResource(R.string.number_range_error, max)
+                        } else {
+                            stringResource(R.string.number_empty_error)
+                        }
+                    )
+                }
+            },
+            suffix = max?.let {
+                { Text(text = " / $it", style = MaterialTheme.typography.headlineSmall) }
+            },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number,
+                imeAction = ImeAction.Done
+            ),
+            keyboardActions = KeyboardActions(onDone = { confirm() }),
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(focusRequester)
+        )
+    }
 }

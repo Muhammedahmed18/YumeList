@@ -1,5 +1,12 @@
 package com.axiel7.moelist.ui.composables.preferences
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
+import com.axiel7.moelist.ui.composables.DefaultTopAppBar
+import com.axiel7.moelist.ui.composables.largeSegmentedShapes
 import com.axiel7.moelist.ui.theme.ConnectedLargeInnerCorner
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -26,10 +33,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
@@ -38,7 +43,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -57,12 +61,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.axiel7.moelist.ui.composables.BackIconButton
 import com.axiel7.moelist.ui.composables.GroupLabel
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.automirrored.rounded.KeyboardArrowRight
 import com.axiel7.moelist.ui.icons.rounded.Check
 import com.axiel7.moelist.ui.icons.rounded.Close
+import com.axiel7.moelist.ui.theme.ConnectedLargeOuterCorner
 import com.axiel7.moelist.ui.theme.IconContainerSize
 import com.axiel7.moelist.ui.theme.IconSizeEmphasized
 import com.axiel7.moelist.ui.theme.IconSizeMedium
@@ -77,7 +81,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import com.axiel7.moelist.ui.theme.ReadingMaxWidth
 import com.axiel7.moelist.ui.theme.ShapeMedium
-import androidx.compose.material3.TopAppBar
 
 /** Corner of a choice card on the ends of its row, and all round when selected. */
 private val ChoiceCardCorner = 28.dp
@@ -85,10 +88,9 @@ private val ChoiceCardCorner = 28.dp
 /*
  * Shared M3 Expressive building blocks for the More, Settings and About screens.
  *
- * - [SettingsScaffold]: large (or, for sub-pages, medium) flexible top bar that collapses on
- *   scroll + a scrolling column.
+ * - [SettingsScaffold]: large title that collapses on scroll + a scrolling column.
  * - [SettingsSection] + [SettingsNavItem] / [SettingsSwitchItem] / [SettingsRadioItem]: grouped
- *   (segmented) list items. Items in a section share one rounded block (16dp outer corners, 4dp
+ *   (segmented) list items. Items in a section share one rounded block (24dp outer corners, 8dp
  *   inner, 2dp gaps) and their corners morph while pressed. The section works out each item's
  *   position itself, so items can be added, removed or hidden without renumbering anything.
  * - [SettingsGroup]: the plain column behind a section, for callers that still pass `index` and
@@ -117,8 +119,8 @@ fun settingsItemColors(
 }
 
 /**
- * Scaffold for settings-style screens: an M3 Expressive large flexible top bar that collapses
- * into a small one as you scroll, over a scrolling column with 16dp side margins.
+ * Scaffold for settings-style screens: the large [DefaultTopAppBar] that collapses into a small
+ * one as you scroll, over a scrolling column with 16dp side margins.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -128,52 +130,20 @@ fun SettingsScaffold(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
-    // false = a small top bar, for pages whose own header already shows a big title (About)
-    largeTopBar: Boolean = true,
-    // true = a medium collapsing bar, for sub-pages (takes priority over largeTopBar)
-    mediumTopBar: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val scrollBehavior = if (largeTopBar || mediumTopBar) {
-        TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
-    } else {
-        TopAppBarDefaults.pinnedScrollBehavior()
-    }
-    val barColors = TopAppBarDefaults.topAppBarColors(
-        containerColor = MaterialTheme.colorScheme.surface,
-        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-    )
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            if (mediumTopBar) {
-                MediumFlexibleTopAppBar(
-                    title = { Text(text = title) },
-                    subtitle = subtitle?.let { { Text(text = it) } },
-                    navigationIcon = { BackIconButton(onClick = onBack) },
-                    actions = actions,
-                    scrollBehavior = scrollBehavior,
-                    colors = barColors,
-                )
-            } else if (largeTopBar) {
-                LargeFlexibleTopAppBar(
-                    title = { Text(text = title) },
-                    subtitle = subtitle?.let { { Text(text = it) } },
-                    navigationIcon = { BackIconButton(onClick = onBack) },
-                    actions = actions,
-                    scrollBehavior = scrollBehavior,
-                    colors = barColors,
-                )
-            } else {
-                TopAppBar(
-                    title = { Text(text = title) },
-                    navigationIcon = { BackIconButton(onClick = onBack) },
-                    actions = actions,
-                    scrollBehavior = scrollBehavior,
-                    colors = barColors,
-                )
-            }
+            DefaultTopAppBar(
+                title = title,
+                subtitle = subtitle,
+                navigateBack = onBack,
+                actions = actions,
+                scrollBehavior = scrollBehavior,
+            )
         },
         containerColor = MaterialTheme.colorScheme.surface,
         // The column handles the bottom inset itself so content can scroll under the nav bar
@@ -286,7 +256,7 @@ fun SettingsSection(
     }
 }
 
-/** Leading icon of a settings item: the icon in a tonal rounded square. */
+/** Leading icon of a settings item, on a tonal [shape]. */
 @Composable
 fun SettingsIcon(
     painter: Painter,
@@ -313,10 +283,17 @@ fun SettingsIcon(
 
 private val SettingsIconShape = ShapeMedium
 
+/** Height and icon size of the rows on the settings pages. */
+private val SettingsRowMinHeight = 80.dp
+private val SettingsRowIconSize = 44.dp
+
 /**
  * A clickable grouped item: optional tonal icon, title, optional subtitle and, by default, a
  * chevron. Pass [trailingContent] to show something else at the end (a status badge...).
+ *
+ * @param inSheet true in a bottom sheet, whose rows are smaller than the ones on a page
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsNavItem(
     title: String,
@@ -328,13 +305,14 @@ fun SettingsNavItem(
     icon: Painter? = null,
     iconContainerColor: Color = MaterialTheme.colorScheme.primaryContainer,
     iconContentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
-    iconShape: Shape = SettingsIconShape,
+    iconShape: Shape = MaterialShapes.Cookie9Sided.toShape(),
     titleColor: Color = Color.Unspecified,
     showChevron: Boolean = true,
     // true when the row leaves the app (browser, store...): shows "open in new" instead of the chevron
     opensExternally: Boolean = false,
     enabled: Boolean = true,
     colors: ListItemColors = settingsItemColors(),
+    inSheet: Boolean = false,
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
     val trailing: (@Composable () -> Unit)? = trailingContent
@@ -353,9 +331,12 @@ fun SettingsNavItem(
 
     SegmentedListItem(
         onClick = onClick,
-        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-        modifier = modifier,
+        shapes = if (inSheet) ListItemDefaults.segmentedShapes(index = index, count = count)
+        else largeSegmentedShapes(index = index, count = count),
+        modifier = if (inSheet) modifier else modifier.heightIn(min = SettingsRowMinHeight),
         enabled = enabled,
+        verticalAlignment = if (inSheet) ListItemDefaults.verticalAlignment()
+        else Alignment.CenterVertically,
         colors = colors,
         leadingContent = icon?.let {
             {
@@ -364,17 +345,24 @@ fun SettingsNavItem(
                     containerColor = iconContainerColor,
                     contentColor = iconContentColor,
                     shape = iconShape,
+                    modifier = if (inSheet) Modifier else Modifier.size(SettingsRowIconSize),
                 )
             }
         },
         supportingContent = subtitle?.let { { Text(text = it) } },
         trailingContent = trailing,
     ) {
-        Text(text = title, color = titleColor)
+        Text(
+            text = title,
+            color = titleColor,
+            style = if (inSheet) LocalTextStyle.current
+            else MaterialTheme.typography.titleMediumEmphasized,
+        )
     }
 }
 
 /** [SettingsNavItem] with an [ImageVector] icon. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsNavItem(
     title: String,
@@ -384,6 +372,7 @@ fun SettingsNavItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    iconShape: Shape = MaterialShapes.Cookie9Sided.toShape(),
     showChevron: Boolean = true,
     opensExternally: Boolean = false,
     trailingContent: (@Composable () -> Unit)? = null,
@@ -396,6 +385,7 @@ fun SettingsNavItem(
         modifier = modifier,
         subtitle = subtitle,
         icon = rememberVectorPainter(icon),
+        iconShape = iconShape,
         showChevron = showChevron,
         opensExternally = opensExternally,
         trailingContent = trailingContent,
@@ -406,6 +396,7 @@ fun SettingsNavItem(
  * A grouped item that only shows information (a credit without a link...). Same colours and
  * grouped corners as [SettingsNavItem], but not clickable: no ripple, no chevron.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsInfoItem(
     title: String,
@@ -413,14 +404,26 @@ fun SettingsInfoItem(
     count: Int = LocalSettingsItemPosition.current.count,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    icon: ImageVector? = null,
+    iconShape: Shape = MaterialShapes.Cookie9Sided.toShape(),
 ) {
     SegmentedListItem(
-        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-        modifier = modifier,
+        shapes = largeSegmentedShapes(index = index, count = count),
+        modifier = modifier.heightIn(min = SettingsRowMinHeight),
+        verticalAlignment = Alignment.CenterVertically,
+        leadingContent = icon?.let {
+            {
+                SettingsIcon(
+                    painter = rememberVectorPainter(it),
+                    shape = iconShape,
+                    modifier = Modifier.size(SettingsRowIconSize),
+                )
+            }
+        },
         supportingContent = subtitle?.let { { Text(text = it) } },
         colors = settingsItemColors(),
     ) {
-        Text(text = title)
+        Text(text = title, style = MaterialTheme.typography.titleMediumEmphasized)
     }
 }
 
@@ -428,6 +431,7 @@ fun SettingsInfoItem(
  * A grouped item with a switch. The whole row toggles (with switch semantics), and the switch
  * thumb shows a check when on and a cross when off.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsSwitchItem(
     title: String,
@@ -438,26 +442,28 @@ fun SettingsSwitchItem(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     icon: ImageVector? = null,
+    iconShape: Shape = MaterialShapes.Cookie9Sided.toShape(),
     enabled: Boolean = true,
 ) {
     SegmentedListItem(
         checked = checked,
         onCheckedChange = onCheckedChange,
-        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-        modifier = modifier,
+        shapes = largeSegmentedShapes(index = index, count = count),
+        modifier = modifier.heightIn(min = SettingsRowMinHeight),
         enabled = enabled,
+        verticalAlignment = Alignment.CenterVertically,
         colors = settingsItemColors(),
         leadingContent = icon?.let {
             {
                 // The icon brightens when the setting is on
                 val container by animateColorAsState(
-                    targetValue = if (checked) MaterialTheme.colorScheme.primaryContainer
+                    targetValue = if (checked) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.surfaceContainerHighest,
                     animationSpec = Motion.effects(),
                     label = "settingsIconContainer",
                 )
                 val content by animateColorAsState(
-                    targetValue = if (checked) MaterialTheme.colorScheme.onPrimaryContainer
+                    targetValue = if (checked) MaterialTheme.colorScheme.onPrimary
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                     animationSpec = Motion.effects(),
                     label = "settingsIconContent",
@@ -466,6 +472,8 @@ fun SettingsSwitchItem(
                     painter = rememberVectorPainter(it),
                     containerColor = container,
                     contentColor = content,
+                    shape = iconShape,
+                    modifier = Modifier.size(SettingsRowIconSize),
                 )
             }
         },
@@ -475,7 +483,7 @@ fun SettingsSwitchItem(
             SettingsSwitch(checked = checked, enabled = enabled)
         },
     ) {
-        Text(text = title)
+        Text(text = title, style = MaterialTheme.typography.titleMediumEmphasized)
     }
 }
 
@@ -484,6 +492,7 @@ fun SettingsSwitchItem(
  * `selectableGroup = true`). The whole row selects and TalkBack reads it as a radio button.
  * There is no separate control: the selected row is tinted, changes shape and fills its icon.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsRadioItem(
     title: String,
@@ -492,6 +501,7 @@ fun SettingsRadioItem(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     icon: ImageVector? = null,
+    iconShape: Shape = MaterialShapes.Cookie9Sided.toShape(),
     enabled: Boolean = true,
     index: Int = LocalSettingsItemPosition.current.index,
     count: Int = LocalSettingsItemPosition.current.count,
@@ -501,9 +511,13 @@ fun SettingsRadioItem(
     SegmentedListItem(
         selected = selected,
         onClick = onClick,
-        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-        modifier = modifier.semantics { role = Role.RadioButton },
+        shapes = largeSegmentedShapes(index = index, count = count)
+            .copy(selectedShape = RoundedCornerShape(ConnectedLargeOuterCorner)),
+        modifier = modifier
+            .heightIn(min = SettingsRowMinHeight)
+            .semantics { role = Role.RadioButton },
         enabled = enabled,
+        verticalAlignment = Alignment.CenterVertically,
         colors = ListItemDefaults.segmentedColors(
             containerColor = colors.surfaceContainer,
             supportingContentColor = colors.onSurfaceVariant,
@@ -529,12 +543,14 @@ fun SettingsRadioItem(
                     painter = rememberVectorPainter(it),
                     containerColor = container,
                     contentColor = content,
+                    shape = iconShape,
+                    modifier = Modifier.size(SettingsRowIconSize),
                 )
             }
         },
         supportingContent = subtitle?.let { { Text(text = it) } },
     ) {
-        Text(text = title)
+        Text(text = title, style = MaterialTheme.typography.titleMediumEmphasized)
     }
 }
 

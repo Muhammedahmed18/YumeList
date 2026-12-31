@@ -23,9 +23,13 @@ const val NEXT_PAGE_KEY = "next_page"
 fun NextPageFooter(
     isLoading: Boolean,
     onRetry: () -> Unit,
+    // In a grid the rows are separate cards, so the loading one is too
+    isStandalone: Boolean = false,
 ) {
     if (isLoading) {
-        MediaItemRowPlaceholder()
+        // The last row of the connected group
+        if (isStandalone) MediaItemRowPlaceholder()
+        else MediaItemRowPlaceholder(index = 1, count = 2)
     } else {
         Box(
             modifier = Modifier.fillMaxWidth(),

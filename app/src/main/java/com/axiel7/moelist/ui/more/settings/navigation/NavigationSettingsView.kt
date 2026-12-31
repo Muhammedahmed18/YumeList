@@ -1,6 +1,9 @@
 package com.axiel7.moelist.ui.more.settings.navigation
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
 import androidx.compose.ui.Modifier
 import com.axiel7.moelist.ui.composables.revealOnEnter
 import androidx.compose.runtime.Composable
@@ -47,6 +50,7 @@ fun NavigationSettingsView(navActionManager: NavActionManager) {
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun NavigationSettingsViewContent(
     uiState: NavigationSettingsUiState,
@@ -56,7 +60,6 @@ private fun NavigationSettingsViewContent(
     SettingsScaffold(
         title = stringResource(R.string.lists_and_navigation),
         onBack = navActionManager::goBack,
-        mediumTopBar = true,
     ) {
         // Wait for the saved values, so no control shows a default and then jumps
         if (uiState.isLoading) return@SettingsScaffold
@@ -93,6 +96,7 @@ private fun NavigationSettingsViewContent(
                         title = stringResource(R.string.random_button_on_list),
                         subtitle = stringResource(R.string.random_button_on_list_summary),
                         icon = Icons.Rounded.Casino,
+                        iconShape = MaterialShapes.Cookie4Sided.toShape(),
                         checked = uiState.randomListEntryEnabled,
                         onCheckedChange = { event?.setRandomListEntryEnabled(it) },
                     )

@@ -1,18 +1,13 @@
 package com.axiel7.moelist.ui.update
 
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +27,8 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.composables.AppBottomSheet
+import com.axiel7.moelist.ui.composables.AppDialog
+import com.axiel7.moelist.ui.composables.AppDialogMessage
 import com.axiel7.moelist.ui.composables.LargeActionButton
 import com.axiel7.moelist.ui.composables.SheetGroup
 import com.axiel7.moelist.ui.composables.preferences.SettingsIcon
@@ -101,24 +98,16 @@ private fun UpdateDialog(
     onViewUpdate: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(painter = painterResource(R.drawable.ic_system_update), contentDescription = null)
-        },
-        title = { Text(text = stringResource(R.string.update_available)) },
-        text = { Text(text = stringResource(R.string.update_available_desc, version)) },
-        confirmButton = {
-            Button(onClick = onViewUpdate, shapes = ButtonDefaults.shapes()) {
-                Text(text = stringResource(R.string.update_view))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
-                Text(text = stringResource(R.string.update_later))
-            }
-        },
-    )
+    AppDialog(
+        title = stringResource(R.string.update_available),
+        confirmLabel = stringResource(R.string.update_view),
+        onConfirm = onViewUpdate,
+        dismissLabel = stringResource(R.string.update_later),
+        onDismiss = onDismiss,
+        icon = painterResource(R.drawable.ic_system_update),
+    ) {
+        AppDialogMessage(text = stringResource(R.string.update_available_desc, version))
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -9,8 +9,10 @@ val ReadingMaxWidth = 840.dp
 val TwoPaneMaxWidth = 1040.dp
 /** Widest a single column of cards or a floating message gets. */
 val ContentMaxWidth = 600.dp
-/** Smallest width of a media row card in adaptive grids: 2 columns on small tablets, more on large. */
-val MediaGridMinCellWidth = 280.dp
+/** Smallest width of a media row card in adaptive grids: 2 columns in landscape, more on large screens. */
+val MediaGridMinCellWidth = 340.dp
+/** Side margin of a card in those grids: half the gap between two columns. */
+val MediaGridCellPadding = 4.dp
 
 // Icon sizes
 /** Icon sitting inside a badge or pill, next to label-sized text. */

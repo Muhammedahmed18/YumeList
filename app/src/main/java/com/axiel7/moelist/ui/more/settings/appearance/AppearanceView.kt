@@ -17,8 +17,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.axiel7.moelist.ui.composables.revealOnEnter
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.filled.Tv
+import com.axiel7.moelist.ui.theme.AlphaTint
 import com.axiel7.moelist.ui.theme.IconContainerSize
 import com.axiel7.moelist.ui.theme.ShapeChip
+import com.axiel7.moelist.ui.theme.ShapeExtraLargeIncreased
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing4
 import androidx.compose.material3.Text
@@ -31,7 +33,6 @@ import com.axiel7.moelist.ui.composables.preferences.EXAMPLE_TITLE_JAPANESE
 import com.axiel7.moelist.ui.composables.preferences.EXAMPLE_TITLE_ROMAJI
 import com.axiel7.moelist.ui.composables.preferences.ThemeCardPicker
 import com.axiel7.moelist.ui.theme.CardPadding
-import com.axiel7.moelist.ui.theme.ShapeCardLarge
 import com.axiel7.moelist.ui.theme.ShapePoster
 import com.axiel7.moelist.ui.theme.Spacing16
 import androidx.compose.foundation.layout.Spacer
@@ -68,8 +69,9 @@ import org.koin.androidx.compose.koinViewModel
  * The same pickers are used by the onboarding "Your look" step (AppearancePickers.kt).
  */
 
-private val PreviewPosterWidth = 72.dp
-private val PreviewPosterHeight = 104.dp
+private val PreviewPosterWidth = 88.dp
+private val PreviewPosterHeight = 132.dp
+private val PreviewProgressHeight = 8.dp
 private const val PREVIEW_WATCHED = 15
 private const val PREVIEW_EPISODES = 25
 
@@ -94,7 +96,6 @@ private fun AppearanceViewContent(
     SettingsScaffold(
         title = stringResource(R.string.appearance),
         onBack = navActionManager::goBack,
-        mediumTopBar = true,
     ) {
         // Wait for the saved values, so no control shows a default and then jumps
         if (uiState.isLoading) return@SettingsScaffold
@@ -155,8 +156,11 @@ private fun AppearancePreviewCard(
     }
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = ShapeCardLarge,
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer),
+        shape = ShapeExtraLargeIncreased,
+        colors = CardDefaults.cardColors(
+            containerColor = colors.primaryContainer,
+            contentColor = colors.onPrimaryContainer,
+        ),
     ) {
         Row(
             modifier = Modifier.padding(CardPadding),
@@ -166,18 +170,22 @@ private fun AppearancePreviewCard(
             PreviewPoster()
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(Spacing8),
+                verticalArrangement = Arrangement.spacedBy(Spacing12),
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    style = MaterialTheme.typography.titleLargeEmphasized,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Surface(shape = ShapeChip, color = colors.secondaryContainer) {
+                Surface(
+                    shape = ShapeChip,
+                    color = colors.primary,
+                    contentColor = colors.onPrimary,
+                ) {
                     Text(
                         text = paletteName,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelLargeEmphasized,
                         modifier = Modifier.padding(horizontal = Spacing12, vertical = Spacing4),
                     )
                 }
@@ -213,26 +221,26 @@ private fun PreviewProgress() {
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier.clearAndSetSemantics {},
-        verticalArrangement = Arrangement.spacedBy(Spacing4),
+        verticalArrangement = Arrangement.spacedBy(Spacing8),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
+        Row {
             Text(
-                text = stringResource(R.string.episodes),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
+                text = "$PREVIEW_WATCHED",
+                style = MaterialTheme.typography.titleLargeEmphasized,
+                modifier = Modifier.alignByBaseline(),
             )
             Text(
-                text = "$PREVIEW_WATCHED / $PREVIEW_EPISODES",
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.onSurfaceVariant,
+                text = " / $PREVIEW_EPISODES",
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.alignByBaseline(),
             )
         }
         LinearProgressIndicator(
             progress = { PREVIEW_WATCHED.toFloat() / PREVIEW_EPISODES },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(PreviewProgressHeight),
+            trackColor = colors.onPrimaryContainer.copy(alpha = AlphaTint),
             drawStopIndicator = {},
         )
     }

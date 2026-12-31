@@ -12,10 +12,33 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.Dp
 import androidx.graphics.shapes.RoundedPolygon
 import com.axiel7.moelist.ui.theme.IconContainerSize
+
+/** [ShapedIcon] with an [ImageVector] icon. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ShapedIcon(
+    icon: ImageVector,
+    shape: RoundedPolygon,
+    modifier: Modifier = Modifier,
+    size: Dp = IconContainerSize,
+    containerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+) {
+    ShapedIcon(
+        painter = rememberVectorPainter(icon),
+        shape = shape,
+        modifier = modifier,
+        size = size,
+        containerColor = containerColor,
+        contentColor = contentColor,
+    )
+}
 
 /**
  * A decorative icon on one of the M3 Expressive shapes (MaterialShapes). The icon is half as wide
@@ -24,7 +47,7 @@ import com.axiel7.moelist.ui.theme.IconContainerSize
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ShapedIcon(
-    icon: ImageVector,
+    painter: Painter,
     shape: RoundedPolygon,
     modifier: Modifier = Modifier,
     size: Dp = IconContainerSize,
@@ -39,7 +62,7 @@ fun ShapedIcon(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = icon,
+            painter = painter,
             contentDescription = null,
             tint = contentColor,
             modifier = Modifier.size(size / 2),

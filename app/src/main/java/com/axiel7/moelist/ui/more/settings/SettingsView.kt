@@ -2,6 +2,9 @@ package com.axiel7.moelist.ui.more.settings
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Badge
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
 import com.axiel7.moelist.ui.composables.revealOnEnter
 import android.os.Build
 import androidx.annotation.RequiresApi
@@ -48,6 +51,7 @@ fun SettingsView(
     SettingsViewContent(navActionManager = navActionManager)
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SettingsViewContent(
     navActionManager: NavActionManager
@@ -62,6 +66,7 @@ private fun SettingsViewContent(
                     title = stringResource(R.string.appearance),
                     subtitle = stringResource(R.string.settings_appearance_hint),
                     icon = Icons.Rounded.Palette,
+                    iconShape = MaterialShapes.Flower.toShape(),
                     onClick = dropUnlessResumed { navActionManager.toAppearance() },
                 )
             }
@@ -70,6 +75,7 @@ private fun SettingsViewContent(
                     title = stringResource(R.string.lists_and_navigation),
                     subtitle = stringResource(R.string.settings_lists_navigation_hint),
                     icon = Icons.Rounded.Explore,
+                    iconShape = MaterialShapes.Cookie9Sided.toShape(),
                     onClick = dropUnlessResumed { navActionManager.toNavigationSettings() },
                 )
             }
@@ -78,6 +84,7 @@ private fun SettingsViewContent(
                     title = stringResource(R.string.content),
                     subtitle = stringResource(R.string.settings_content_hint),
                     icon = Icons.Rounded.Tune,
+                    iconShape = MaterialShapes.Clover4Leaf.toShape(),
                     onClick = dropUnlessResumed { navActionManager.toContentSettings() },
                 )
             }
@@ -86,6 +93,7 @@ private fun SettingsViewContent(
                     title = stringResource(R.string.about),
                     subtitle = stringResource(R.string.settings_about_hint),
                     icon = Icons.Rounded.Info,
+                    iconShape = MaterialShapes.Sunny.toShape(),
                     onClick = dropUnlessResumed { navActionManager.toAbout() },
                 )
             }
@@ -107,6 +115,7 @@ private fun SettingsViewContent(
  * coming back from the system settings. When it isn't set up, the subtitle says what tapping
  * does and the badge uses the error colours so it reads as something to fix.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @RequiresApi(Build.VERSION_CODES.S)
 @Composable
 private fun AppIntegrationSection() {
@@ -129,6 +138,7 @@ private fun AppIntegrationSection() {
                     else R.string.app_integration_not_set_up_summary
                 ),
                 icon = Icons.Rounded.OpenInBrowser,
+                iconShape = MaterialShapes.Cookie4Sided.toShape(),
                 onClick = { context.openByDefaultSettings() },
                 trailingContent = {
                     Badge(
@@ -142,8 +152,8 @@ private fun AppIntegrationSection() {
                                 if (isActive) R.string.app_integration_active
                                 else R.string.app_integration_not_set_up
                             ),
-                            modifier = Modifier.padding(horizontal = Spacing4),
-                            style = MaterialTheme.typography.labelSmallEmphasized,
+                            modifier = Modifier.padding(horizontal = Spacing8, vertical = Spacing4),
+                            style = MaterialTheme.typography.labelMediumEmphasized,
                         )
                     }
                 },

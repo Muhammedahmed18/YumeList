@@ -1,9 +1,10 @@
 package com.axiel7.moelist.ui.userlist.composables
 
+import androidx.compose.material3.Button
+import com.axiel7.moelist.ui.composables.largeSegmentedShapes
 import com.axiel7.moelist.ui.theme.ButtonHeightMedium
 import com.axiel7.moelist.ui.theme.ShapeLargeIncreased
 import com.axiel7.moelist.ui.theme.ShapeMedium
-import com.axiel7.moelist.ui.theme.connectedGridShape
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.PaddingValues
@@ -52,8 +53,8 @@ internal val PlusOneButtonHeight = ButtonHeightMedium
 internal val PlusOneButtonMinWidth = 64.dp
 
 /**
- * One row of the user list: an M3 Expressive [SegmentedListItem] with the list's own margins and
- * colour. Rows sit [ListItemDefaults.SegmentedGap] (2dp) apart and read as one grouped surface:
+ * One row of the user list, search results, rankings and recommendations: an M3 Expressive
+ * [SegmentedListItem] with the list's own margins and colour. Rows sit [ListItemDefaults.SegmentedGap] (2dp) apart and read as one grouped surface:
  * 24dp corners at the two ends of the list, 8dp ones in between, all of them large while pressed.
  *
  * Use `index = 0, count = 1` for a standalone, fully rounded card (e.g. the tablet grid).
@@ -70,15 +71,15 @@ fun ListSegment(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     onLongClickLabel: String? = null,
+    horizontalPadding: Dp = ListSegmentHorizontalPadding,
     leadingContent: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
     val itemModifier = modifier
         .fillMaxWidth()
-        .padding(horizontal = ListSegmentHorizontalPadding)
+        .padding(horizontal = horizontalPadding)
         .padding(top = if (index <= 0) 0.dp else ListItemDefaults.SegmentedGap)
-    val shapes = ListItemDefaults.segmentedShapes(index = index, count = count)
-        .copy(shape = connectedGridShape(row = index, column = 0, rows = count, columns = 1))
+    val shapes = largeSegmentedShapes(index = index, count = count)
     val colors = ListItemDefaults.segmentedColors(containerColor = containerColor)
     val contentPadding = PaddingValues(Spacing12)
 

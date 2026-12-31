@@ -1,13 +1,6 @@
 package com.axiel7.moelist.ui.composables
 
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
@@ -35,37 +28,18 @@ fun ConfirmationDialog(
     dismissLabel: String = stringResource(R.string.cancel),
     confirmEnabled: Boolean = true,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                painter = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error
-            )
-        },
-        // With an icon, M3 centers the headline and keeps the supporting text start-aligned
-        title = { Text(text = title) },
-        text = { Text(text = message) },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                enabled = confirmEnabled,
-                shapes = ButtonDefaults.shapes(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError
-                )
-            ) {
-                Text(text = confirmLabel)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
-                Text(text = dismissLabel)
-            }
-        },
-    )
+    AppDialog(
+        title = title,
+        confirmLabel = confirmLabel,
+        onConfirm = onConfirm,
+        dismissLabel = dismissLabel,
+        onDismiss = onDismiss,
+        icon = icon,
+        isDestructive = true,
+        confirmEnabled = confirmEnabled,
+    ) {
+        AppDialogMessage(message)
+    }
 }
 
 @Preview(name = "Light")

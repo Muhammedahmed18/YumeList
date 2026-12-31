@@ -3,14 +3,23 @@ package com.axiel7.moelist.ui.more.notifications
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -20,15 +29,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.axiel7.moelist.ui.composables.LocalSnackbarHostState
 import com.axiel7.moelist.ui.composables.SnackbarType
+import com.axiel7.moelist.ui.composables.largeSegmentedShapes
 import com.axiel7.moelist.ui.composables.preferences.LocalSettingsItemPosition
 import com.axiel7.moelist.ui.composables.showAppSnackbar
 import com.axiel7.moelist.ui.icons.rounded.Notifications
+import com.axiel7.moelist.ui.theme.IconSizeMedium
+import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.composables.revealOnEnter
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -54,6 +65,7 @@ import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.NotificationsOff
 import com.axiel7.moelist.ui.theme.Spacing48
 import com.axiel7.moelist.ui.theme.MoeListTheme
+import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.worker.SavedReminder
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -123,11 +135,19 @@ private fun NotificationsViewContent(
         onBack = navActionManager::goBack,
         actions = {
             if (keys.isNotEmpty()) {
-                IconButton(onClick = { showDeleteAllDialog = true }, shapes = IconButtonDefaults.shapes(),) {
+                FilledTonalButton(
+                    onClick = { showDeleteAllDialog = true },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = PaddingValues(horizontal = Spacing16),
+                    modifier = Modifier.padding(end = Spacing8),
+                ) {
                     Icon(
                         painter = painterResource(R.drawable.round_delete_sweep_24),
-                        contentDescription = stringResource(R.string.delete_all)
+                        contentDescription = null,
+                        modifier = Modifier.size(IconSizeMedium),
                     )
+                    Spacer(modifier = Modifier.width(Spacing8))
+                    Text(text = stringResource(R.string.delete_all), maxLines = 1)
                 }
             }
         },
@@ -183,7 +203,17 @@ private fun NotificationsViewContent(
     }
 }
 
+/** Shapes behind the bells, in turn. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private val ReminderShapes = listOf(
+    MaterialShapes.Cookie9Sided,
+    MaterialShapes.Clover4Leaf,
+    MaterialShapes.Sunny,
+    MaterialShapes.Cookie4Sided,
+)
+
 /** A scheduled reminder: swipe it towards the start, or use its button, to delete it. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ReminderItem(
     title: String,
@@ -194,7 +224,7 @@ private fun ReminderItem(
     onDelete: () -> Unit,
 ) {
     val position = LocalSettingsItemPosition.current
-    val shape = ListItemDefaults.segmentedShapes(position.index, position.count).shape
+    val shape = largeSegmentedShapes(position.index, position.count).shape
 
     SwipeToDismissBox(
         state = rememberSwipeToDismissBoxState(),
@@ -223,9 +253,17 @@ private fun ReminderItem(
             title = title,
             subtitle = subtitle,
             icon = Icons.Rounded.Notifications,
+            iconShape = ReminderShapes[position.index % ReminderShapes.size].toShape(),
             onClick = onClick,
             trailingContent = {
-                IconButton(onClick = onDelete, shapes = IconButtonDefaults.shapes()) {
+                FilledTonalIconButton(
+                    onClick = onDelete,
+                    shapes = IconButtonDefaults.shapes(),
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                ) {
                     Icon(
                         painter = painterResource(R.drawable.delete_outline_24),
                         contentDescription = stringResource(R.string.delete)

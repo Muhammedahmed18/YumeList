@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -47,12 +49,14 @@ import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.composables.AppBottomSheet
 import com.axiel7.moelist.ui.composables.LargeActionButton
+import com.axiel7.moelist.ui.composables.ShapedIcon
 import com.axiel7.moelist.ui.composables.preferences.SettingsGroup
 import com.axiel7.moelist.ui.composables.preferences.SettingsSwitchItem
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.OpenInBrowser
 import com.axiel7.moelist.ui.main.MainViewModel
 import com.axiel7.moelist.ui.theme.ButtonHeightMedium
+import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing20
 import com.axiel7.moelist.ui.theme.Spacing32
 import com.axiel7.moelist.ui.theme.Spacing24
@@ -66,18 +70,20 @@ import org.koin.androidx.compose.koinViewModel
 
 private val LoginMaxWidth = 480.dp
 
-// Header artwork: an icon or the logo inside a shaped container
-private val LogoContainerSize = 112.dp
-private val LogoSize = 60.dp
-private val HeaderIconSize = 52.dp
+// Header artwork: an icon or the logo inside a shaped container, smaller in landscape
+private val HeaderSize = 184.dp
+private val ShortWindowHeaderSize = 112.dp
+/** Below this height the header is drawn at its smaller size. */
+private val ShortWindowHeight = 480.dp
+
 private val SheetLogoContainerSize = 112.dp
 private val SheetLogoSize = 56.dp
 
 /**
  * Shown on the Anime / Manga tabs and the profile while logged out (guest mode).
  *
- * M3 Expressive: an icon in a scalloped shape, an emphasized title, a large login button with
- * the press morph (it shows a loading indicator while the login link is being prepared, so it
+ * M3 Expressive: a big icon in a scalloped shape and a display title in the middle, and at the
+ * bottom, within reach of the thumb, a large login button with the press morph (it shows a loading indicator while the login link is being prepared, so it
  * can't be tapped twice), and "use external browser" as a grouped switch.
  *
  * [title] / [subtitle] / [icon] let each screen say what signing in unlocks there.
@@ -99,55 +105,45 @@ fun LoginView(
     Scaffold(
         modifier = modifier.fillMaxSize(),
     ) { padding ->
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .padding(padding)
-                .fillMaxSize()
-                // Scrolls in landscape / with large fonts instead of cutting off the button
-                .verticalScroll(rememberScrollState()),
-            contentAlignment = Alignment.Center
+                .fillMaxSize(),
+            contentAlignment = Alignment.TopCenter
         ) {
+            val headerSize = if (maxHeight < ShortWindowHeight) ShortWindowHeaderSize else HeaderSize
             Column(
                 modifier = Modifier
+                    // Scrolls in landscape / with large fonts instead of cutting off the button
+                    .verticalScroll(rememberScrollState())
+                    // At least the screen's height, which the two weights below share out
+                    .heightIn(min = maxHeight)
                     .widthIn(max = LoginMaxWidth)
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing24, vertical = Spacing32),
+                    .padding(Spacing24),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(LogoContainerSize)
-                        .clip(MaterialShapes.Cookie9Sided.toShape())
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (icon != null) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(HeaderIconSize),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    } else {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_yumelist_logo),
-                            contentDescription = null,
-                            modifier = Modifier.size(LogoSize),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                }
+                Spacer(modifier = Modifier.weight(1f))
 
-                Spacer(modifier = Modifier.height(Spacing24))
+                ShapedIcon(
+                    painter = icon?.let { rememberVectorPainter(it) }
+                        ?: painterResource(R.drawable.ic_yumelist_logo),
+                    shape = MaterialShapes.Cookie9Sided,
+                    size = headerSize,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+
+                Spacer(modifier = Modifier.height(Spacing32))
 
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.headlineMediumEmphasized,
+                    style = MaterialTheme.typography.displaySmallEmphasized,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(Spacing8))
+                Spacer(modifier = Modifier.height(Spacing12))
 
                 Text(
                     text = subtitle,
@@ -156,7 +152,8 @@ fun LoginView(
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(40.dp))
+                Spacer(modifier = Modifier.height(Spacing32))
+                Spacer(modifier = Modifier.weight(1f))
 
                 LoginButton(
                     text = stringResource(R.string.continue_with_mal),
@@ -183,6 +180,7 @@ fun LoginView(
                     SettingsSwitchItem(
                         title = stringResource(R.string.use_external_browser),
                         icon = Icons.Rounded.OpenInBrowser,
+                        iconShape = MaterialShapes.Cookie4Sided.toShape(),
                         checked = useExternalBrowser,
                         onCheckedChange = { useExternalBrowser = it },
                         index = 0,

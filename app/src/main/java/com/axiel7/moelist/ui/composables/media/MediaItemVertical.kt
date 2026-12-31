@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -153,21 +152,22 @@ fun MediaItemVertical(
     }
 }
 
+/** Loading skeleton of [MediaItemVertical]. [posterWidth] works the same way. */
 @Composable
 fun MediaItemVerticalPlaceholder(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    posterWidth: Dp? = MEDIA_POSTER_SMALL_WIDTH.dp,
 ) {
     Column(
         modifier = modifier
-            .width(MEDIA_POSTER_SMALL_WIDTH.dp)
+            .then(if (posterWidth != null) Modifier.width(posterWidth) else Modifier.fillMaxWidth())
             .sizeIn(minHeight = MEDIA_ITEM_VERTICAL_HEIGHT.dp),
         horizontalAlignment = Alignment.Start
     ) {
         SkeletonBox(
-            modifier = Modifier.size(
-                width = MEDIA_POSTER_SMALL_WIDTH.dp,
-                height = MEDIA_POSTER_SMALL_HEIGHT.dp
-            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(PosterAspectRatio),
             shape = ShapePoster,
         )
 

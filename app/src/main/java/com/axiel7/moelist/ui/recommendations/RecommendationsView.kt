@@ -22,14 +22,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,7 +40,6 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,7 +52,7 @@ import com.axiel7.moelist.data.model.recommendation.RecommendationEngine
 import com.axiel7.moelist.data.model.recommendation.RecommendationGroup
 import com.axiel7.moelist.data.model.recommendation.RecommendedMedia
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
-import com.axiel7.moelist.ui.composables.BackIconButton
+import com.axiel7.moelist.ui.composables.DefaultScaffoldWithTopAppBar
 import com.axiel7.moelist.ui.composables.EmptyState
 import com.axiel7.moelist.ui.composables.ErrorState
 import com.axiel7.moelist.ui.composables.LoadingState
@@ -73,12 +71,10 @@ import com.axiel7.moelist.ui.login.SignInSheet
 import com.axiel7.moelist.ui.recommendations.composables.RecommendationActionSnackbar
 import com.axiel7.moelist.ui.recommendations.composables.RecommendationListItem
 import com.axiel7.moelist.ui.recommendations.composables.RecommendationPosterCard
+import com.axiel7.moelist.ui.theme.Spacing24
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
-import androidx.compose.material3.TopAppBar
-import com.axiel7.moelist.ui.theme.SectionSpacing
 import com.axiel7.moelist.ui.theme.ScreenPadding
-import com.axiel7.moelist.ui.theme.Spacing20
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
@@ -91,7 +87,6 @@ private const val TOP_PICKS = 10
  * Recommendations screen ("See all" of Home's For You): Anime or Manga, each with the top
  * picks, a "Because you liked …" row per favourite, then the rest. Pull down to rebuild.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecommendationsView(
     mediaType: MediaType,
@@ -101,18 +96,10 @@ fun RecommendationsView(
     var selectedType by rememberSaveable { mutableStateOf(mediaType) }
     // Keeps each type's scroll positions while the other one is shown
     val stateHolder = rememberSaveableStateHolder()
-    // Small top bar: the selector sits directly under it (see DefaultScaffoldWithTopAppBar)
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            TopAppBar(
-                title = { Text(text = stringResource(R.string.recommendations)) },
-                navigationIcon = { BackIconButton(onClick = navActionManager::goBack) },
-                scrollBehavior = scrollBehavior
-            )
-        },
+    DefaultScaffoldWithTopAppBar(
+        title = stringResource(R.string.recommendations),
+        navigateBack = navActionManager::goBack,
         contentWindowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)
     ) { padding ->
         Column(
@@ -191,6 +178,7 @@ private fun RecommendationsPageContent(
 
         loadError.value != null && !uiState.hasContent -> ErrorState(
             icon = Icons.Outlined.CloudOff,
+            scrollable = true,
             message = loadError.value,
             onAction = {
                 loadError.value = null
@@ -200,6 +188,7 @@ private fun RecommendationsPageContent(
 
         result == null || result.items.isEmpty() -> EmptyState(
             icon = Icons.Rounded.AutoAwesome,
+            scrollable = true,
             title = stringResource(R.string.no_recommendations),
             description = stringResource(R.string.no_recommendations_desc),
             actionLabel = stringResource(R.string.retry),
@@ -311,14 +300,16 @@ private fun RecommendationsList(
                         )
                     )
                 }
-                items(
+                itemsIndexed(
                     items = layout.top,
-                    key = { "top-${it.id}" },
-                    contentType = { "pick" },
-                ) { item ->
+                    key = { _, item -> "top-${item.id}" },
+                    contentType = { _, _ -> "pick" },
+                ) { index, item ->
                     val posterKey = posterSharedKey(PosterSection.recommendations("top"), mediaType, item.id)
                     RecommendationListItem(
                         item = item,
+                        index = index,
+                        count = layout.top.size,
                         posterKey = posterKey,
                         status = uiState.statuses[item.id],
                         hideScore = uiState.hideScore,
@@ -377,7 +368,7 @@ private fun RecommendationsList(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = GridHorizontalPadding, vertical = Spacing8),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(GridSpacing),
                         verticalAlignment = Alignment.Top,
                     ) {
                         row.forEach { item ->
@@ -390,6 +381,9 @@ private fun RecommendationsList(
                                 status = uiState.statuses[item.id],
                                 hideScore = uiState.hideScore,
                                 showReason = true,
+                                // The posters fill their columns
+                                posterWidth = null,
+                                modifier = Modifier.weight(1f),
                                 onClick = dropUnlessResumed { openDetails(item, posterKey) },
                                 onAddToPlan = { onAddToPlan(item) },
                                 onNotInterested = { event?.notInterested(item) },
@@ -397,7 +391,7 @@ private fun RecommendationsList(
                         }
                         // Keep a short last row aligned with the columns above
                         repeat(columns - row.size) {
-                            Spacer(modifier = Modifier.width(MEDIA_POSTER_SMALL_WIDTH.dp))
+                            Spacer(modifier = Modifier.weight(1f))
                         }
                     }
                 }
@@ -411,21 +405,21 @@ private val GridHorizontalPadding = ScreenPadding
 private val GridSpacing = Spacing12
 
 /** Same spacing above and below every section title. */
-private val SectionTitleTop = SectionSpacing
+private val SectionTitleTop = Spacing24
 private val SectionTitleBottom = Spacing12
 
 // Small poster of the title a recommendation group is based on
-private val SeedPosterWidth = 32.dp
-private val SeedPosterHeight = 48.dp
-private val SeedPosterCorner = 8.dp
+private val SeedPosterWidth = 48.dp
+private val SeedPosterHeight = 72.dp
+private val SeedPosterCorner = 12.dp
 
 @Composable
 private fun ListSectionTitle(text: String) {
     SectionHeader(
         title = text,
         contentPadding = PaddingValues(
-            start = Spacing20,
-            end = Spacing20,
+            start = ScreenPadding,
+            end = ScreenPadding,
             top = SectionTitleTop,
             bottom = SectionTitleBottom
         ),
@@ -439,9 +433,14 @@ private fun GroupTitle(group: RecommendationGroup) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = Spacing20, end = Spacing20, top = SectionTitleTop, bottom = SectionTitleBottom),
+            .padding(
+                start = ScreenPadding,
+                end = ScreenPadding,
+                top = SectionTitleTop,
+                bottom = SectionTitleBottom,
+            ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing12),
+        horizontalArrangement = Arrangement.spacedBy(Spacing16),
     ) {
         MediaPoster(
             url = group.seedPicture,
@@ -452,13 +451,13 @@ private fun GroupTitle(group: RecommendationGroup) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.because_you_liked_header),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
             )
             Text(
                 text = group.seedPreferredTitle(),
-                style = MaterialTheme.typography.titleMediumEmphasized,
+                style = MaterialTheme.typography.titleLargeEmphasized,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
