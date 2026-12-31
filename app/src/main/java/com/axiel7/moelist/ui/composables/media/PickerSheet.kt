@@ -1,5 +1,6 @@
 package com.axiel7.moelist.ui.composables.media
 
+import com.axiel7.moelist.ui.composables.MorphShape
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -25,19 +26,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Matrix
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.graphics.shapes.Morph
-import androidx.graphics.shapes.toPath
 import com.axiel7.moelist.ui.composables.AppBottomSheet
 import com.axiel7.moelist.ui.composables.SheetGroup
 import com.axiel7.moelist.ui.composables.rememberAppSheetState
@@ -227,22 +220,5 @@ private fun PickerOptionIcon(
             tint = iconColor,
             modifier = Modifier.size(IconSizeMedium)
         )
-    }
-}
-
-/** Shape that draws a [Morph] at a given progress, scaled to the layout size. */
-private class MorphShape(
-    private val morph: Morph,
-    private val progress: Float,
-) : Shape {
-    override fun createOutline(
-        size: Size,
-        layoutDirection: LayoutDirection,
-        density: Density,
-    ): Outline {
-        // MaterialShapes are normalized to a 0..1 box, so scale to the layout size
-        val path = morph.toPath(progress).asComposePath()
-        path.transform(Matrix().apply { scale(size.width, size.height) })
-        return Outline.Generic(path)
     }
 }

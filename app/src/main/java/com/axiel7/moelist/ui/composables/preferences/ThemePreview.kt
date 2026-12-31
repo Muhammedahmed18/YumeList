@@ -1,5 +1,7 @@
 package com.axiel7.moelist.ui.composables.preferences
 
+import com.axiel7.moelist.ui.theme.ShapeExtraSmall
+import com.axiel7.moelist.ui.theme.ShapeSmall
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -23,12 +25,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.ui.base.ThemeStyle
 import com.axiel7.moelist.ui.theme.BorderThin
-import com.axiel7.moelist.ui.theme.ShapeLarge
+import com.axiel7.moelist.ui.theme.ShapeLargeIncreased
 import com.axiel7.moelist.ui.theme.Spacing4
 
 /*
- * Theme-mode preview shared by the Appearance settings and the onboarding theme step,
- * so both pickers look the same.
+ * Previews shared by the settings and the onboarding steps, so their pickers look the same:
+ * the theme modes and the two list styles.
  */
 
 // Fixed sample colours for the mini screens, so each card shows what that mode looks like
@@ -51,8 +53,8 @@ fun ThemeMiniPreview(
     pureBlack: Boolean = false,
 ) {
     val darkBackground = if (pureBlack) Color.Black else PreviewDarkBackground
-    // Concentric with the selected choice card around it (24dp corner, 8dp inset)
-    val shape = ShapeLarge
+    // Concentric with the selected choice card around it (28dp corner, 8dp inset)
+    val shape = ShapeLargeIncreased
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -116,5 +118,73 @@ private fun MiniScreen(
                 .background(accent)
                 .align(Alignment.End)
         )
+    }
+}
+
+/**
+ * A tiny anime / manga list: with tabs along the top ([tabs]) or a floating status button.
+ * Drawn in the current theme.
+ */
+@Composable
+fun ListStyleMiniPreview(
+    tabs: Boolean,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    height: Dp = 84.dp,
+) {
+    val colors = MaterialTheme.colorScheme
+    val line = colors.onSurfaceVariant.copy(alpha = 0.3f)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(ShapeLargeIncreased)
+            .background(if (selected) colors.surface else colors.surfaceContainerHighest)
+            .padding(12.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (tabs) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    repeat(3) { index ->
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(10.dp)
+                                .clip(CircleShape)
+                                .background(if (index == 0) colors.primary else line)
+                        )
+                    }
+                }
+            }
+            repeat(if (tabs) 2 else 3) { index ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 14.dp, height = 16.dp)
+                            .clip(ShapeExtraSmall)
+                            .background(line)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(if (index == 1) 0.5f else 0.7f)
+                            .height(6.dp)
+                            .clip(CircleShape)
+                            .background(line)
+                    )
+                }
+            }
+        }
+        if (!tabs) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(width = 40.dp, height = 20.dp)
+                    .clip(ShapeSmall)
+                    .background(colors.primary)
+            )
+        }
     }
 }

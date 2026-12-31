@@ -1,5 +1,24 @@
 package com.axiel7.moelist.ui.composables.preferences
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
+import androidx.compose.ui.geometry.Offset
+import androidx.graphics.shapes.Morph
+import com.axiel7.moelist.ui.composables.MorphShape
+import com.axiel7.moelist.ui.theme.ConnectedGap
+import com.axiel7.moelist.ui.theme.ConnectedLargeInnerCorner
+import com.axiel7.moelist.ui.theme.ConnectedLargeOuterCorner
+import com.axiel7.moelist.ui.theme.IconSizeCompact
+import com.axiel7.moelist.ui.theme.IconSizeDefault
+import com.axiel7.moelist.ui.theme.ShapeMedium
+import com.axiel7.moelist.ui.theme.connectedRowShape
+import com.axiel7.moelist.ui.theme.labelAutoSize
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -20,7 +39,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,35 +81,32 @@ import com.axiel7.moelist.ui.composables.ConnectedChoiceGroup
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.automirrored.rounded.MenuBook
 import com.axiel7.moelist.ui.icons.filled.Tv
-import com.axiel7.moelist.ui.icons.rounded.ArrowDropDown
 import com.axiel7.moelist.ui.icons.rounded.AutoAwesome
 import com.axiel7.moelist.ui.icons.rounded.Check
 import com.axiel7.moelist.ui.icons.rounded.Contrast
 import com.axiel7.moelist.ui.icons.rounded.History
 import com.axiel7.moelist.ui.icons.rounded.Home
-import com.axiel7.moelist.ui.icons.rounded.Tab
 import com.axiel7.moelist.ui.theme.ButtonHeightMedium
 import com.axiel7.moelist.ui.theme.IconSizeInline
-import com.axiel7.moelist.ui.theme.MinTouchTarget
-import com.axiel7.moelist.ui.theme.IconSizeMedium
 import com.axiel7.moelist.ui.theme.IconSizeSmall
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
-import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.theme.colorSchemeFor
 import com.axiel7.moelist.ui.theme.ShapeLarge
 
 // Colour palette swatch
-private val SwatchSize = 48.dp
+private val SwatchSize = 60.dp
 private val SwatchRingWidth = 3.dp
-/** Space between the ring and the swatch colours; grows when selected. */
+/** Space between the ring and the swatch colours, or around an unselected swatch. */
 private val SwatchInset = 2.dp
-private val SwatchSelectedInset = 4.dp
-private val SwatchBadgeSize = 24.dp
-private const val SWATCH_WIDE_FONT_SCALE = 1.3f
-private val ThemePreviewHeight = 80.dp
+private val SwatchSelectedInset = 3.dp
+private val SwatchBadgeSize = 26.dp
+private val ThemePreviewHeight = 96.dp
+private val StartTabButtonHeight = 72.dp
+/** Above this font scale there are fewer, wider columns, so the words still fit. */
+private const val LARGE_FONT_SCALE = 1.3f
 
 /** Shown by the title language pickers when there's no title from the user's list. */
 internal const val EXAMPLE_TITLE_ROMAJI = "Shingeki no Kyojin"
@@ -107,8 +122,8 @@ internal const val EXAMPLE_TITLE_JAPANESE = "進撃の巨人"
  * - [StartTabPicker]: where the app opens, as a connected button group.
  * - [TitleLanguagePicker]: Romaji / English / Japanese as a connected button group, with a
  *   "Shown as" line for the selected one.
- * - [ListStylePicker]: floating status button or tabs on the anime / manga lists, as radio
- *   items.
+ * - [ListStylePicker]: floating status button or tabs on the anime / manga lists, as preview
+ *   cards.
  */
 
 // ── Connected button group ────────────────────────────────────────────────────
@@ -128,22 +143,41 @@ private fun <T> LabeledChoiceGroup(
         selected = selected,
         onSelect = onSelect,
         modifier = modifier,
-        minButtonHeight = if (icon != null) ButtonHeightMedium else MinTouchTarget,
+        minButtonHeight = if (icon != null) StartTabButtonHeight else ButtonHeightMedium,
         contentPadding = PaddingValues(horizontal = Spacing4, vertical = Spacing8),
+        colors = ToggleButtonDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
+        // Fixed corners: these buttons are tall, and a fully round one would turn into a circle
+        shapes = { index, count ->
+            ToggleButtonShapes(
+                shape = connectedRowShape(
+                    isFirst = index == 0,
+                    isLast = index == count - 1,
+                    outer = CornerSize(ConnectedLargeOuterCorner),
+                    inner = CornerSize(ConnectedLargeInnerCorner),
+                ),
+                pressedShape = ShapeMedium,
+                checkedShape = RoundedCornerShape(ConnectedLargeOuterCorner),
+            )
+        },
     ) { option ->
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (icon != null) {
                 Icon(
                     imageVector = icon(option),
                     contentDescription = null,
-                    modifier = Modifier.size(IconSizeMedium),
+                    modifier = Modifier.size(IconSizeDefault),
                 )
-                Spacer(Modifier.height(Spacing2))
+                Spacer(Modifier.height(Spacing4))
             }
             Text(
                 text = stringResource(labelRes(option)),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelLarge,
                 textAlign = TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+                autoSize = labelAutoSize(MaterialTheme.typography.labelLarge),
             )
         }
     }
@@ -176,10 +210,12 @@ fun ThemeCardPicker(
 ) {
     Column(modifier = modifier) {
         ChoiceRow {
-            ThemeModes.forEach { mode ->
+            ThemeModes.forEachIndexed { index, mode ->
                 SettingsChoiceCard(
                     selected = theme == mode,
                     onClick = { onThemeChange(mode) },
+                    index = index,
+                    count = ThemeModes.size,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
@@ -190,12 +226,15 @@ fun ThemeCardPicker(
                             .padding(start = Spacing8, end = Spacing8, top = Spacing8, bottom = Spacing12),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        ThemeMiniPreview(
-                            themeStyle = mode,
-                            accent = MaterialTheme.colorScheme.primary,
-                            height = previewHeight,
-                            pureBlack = pureBlack,
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            ThemeMiniPreview(
+                                themeStyle = mode,
+                                accent = MaterialTheme.colorScheme.primary,
+                                height = previewHeight,
+                                pureBlack = pureBlack,
+                            )
+                            if (theme == mode) PickedBadge()
+                        }
                         Spacer(Modifier.height(Spacing8))
                         Text(
                             text = stringResource(mode.pickerLabel),
@@ -231,15 +270,18 @@ fun ThemeCardPicker(
     }
 }
 
-/** Equal-height choice cards side by side. */
+/** Equal-height choice cards side by side, joined into one group. */
 @Composable
-private fun ChoiceRow(content: @Composable RowScope.() -> Unit) {
+private fun ChoiceRow(
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Max)
             .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(Spacing8),
+        horizontalArrangement = Arrangement.spacedBy(ConnectedGap),
         content = content,
     )
 }
@@ -269,7 +311,7 @@ fun ColorPalettePicker(
     val current = if (!dynamicAvailable && selected == ColorPalette.DYNAMIC) ColorPalette.YUME
     else selected
     // Fewer, wider columns for large fonts, so the names still fit
-    val columns = if (LocalDensity.current.fontScale > SWATCH_WIDE_FONT_SCALE) 3 else 4
+    val columns = if (LocalDensity.current.fontScale > LARGE_FONT_SCALE) 3 else 4
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -311,8 +353,10 @@ fun ColorPalettePicker(
 
 /**
  * A round swatch split M3-style: primary on the top half, secondary bottom-left, tertiary
- * bottom-right. Selected: a ring springs out around it and a check pops in the middle.
+ * bottom-right. Selected: the circle morphs into a cookie with a ring around it, and a check
+ * pops in the middle.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PaletteSwatch(
     name: String,
@@ -325,6 +369,14 @@ private fun PaletteSwatch(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val morph = remember { Morph(MaterialShapes.Circle, MaterialShapes.Cookie9Sided) }
+    val morphProgress by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = Motion.fastSpatial(),
+        label = "swatchMorph",
+    )
+    // Springs overshoot; keep the morph and the paddings in range
+    val shape = MorphShape(morph, morphProgress.coerceIn(0f, 1f))
     val ringWidth by animateDpAsState(
         targetValue = if (selected) SwatchRingWidth else 0.dp,
         animationSpec = Motion.fastSpatial(),
@@ -351,27 +403,22 @@ private fun PaletteSwatch(
         Box(
             modifier = Modifier
                 .size(SwatchSize)
-                .border(ringWidth, ringColor, CircleShape)
-                .padding(inset),
+                .background(ringColor, shape)
+                .padding(ringWidth.coerceAtLeast(0.dp))
+                // The card's own colour, so the ring has a gap inside it
+                .background(colors.surfaceContainer, shape)
+                .padding(inset.coerceAtLeast(0.dp))
+                .clip(shape),
             contentAlignment = Alignment.Center,
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val arcSize = Size(size.width, size.height)
-                // Top half: primary
-                drawArc(primary, startAngle = 180f, sweepAngle = 180f, useCenter = true, size = arcSize)
-                // Bottom right: tertiary · bottom left: secondary
-                drawArc(tertiary, startAngle = 0f, sweepAngle = 90f, useCenter = true, size = arcSize)
-                drawArc(secondary, startAngle = 90f, sweepAngle = 90f, useCenter = true, size = arcSize)
+                val half = Size(size.width / 2, size.height / 2)
+                drawRect(primary, size = Size(size.width, half.height))
+                drawRect(secondary, topLeft = Offset(0f, half.height), size = half)
+                drawRect(tertiary, topLeft = Offset(half.width, half.height), size = half)
             }
             when {
-                selected -> SwatchBadge {
-                    Icon(
-                        imageVector = Icons.Rounded.Check,
-                        contentDescription = null,
-                        tint = colors.onSurface,
-                        modifier = Modifier.size(IconSizeSmall),
-                    )
-                }
+                selected -> PickedBadge()
                 isDynamic -> SwatchBadge {
                     Icon(
                         imageVector = Icons.Rounded.AutoAwesome,
@@ -384,17 +431,30 @@ private fun PaletteSwatch(
         }
         Text(
             text = name,
-            style = if (selected) MaterialTheme.typography.labelSmallEmphasized
-            else MaterialTheme.typography.labelSmall,
+            style = if (selected) MaterialTheme.typography.labelMediumEmphasized
+            else MaterialTheme.typography.labelMedium,
             color = if (selected) colors.onSurface else colors.onSurfaceVariant,
             maxLines = 2,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = Spacing2),
+            modifier = Modifier.padding(top = Spacing4),
         )
     }
 }
 
-/** The small round chip in the middle of a swatch (check when selected, sparkle for Dynamic). */
+/** Check in the middle of the picked swatch or theme preview. */
+@Composable
+private fun PickedBadge() {
+    SwatchBadge {
+        Icon(
+            imageVector = Icons.Rounded.Check,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(IconSizeSmall),
+        )
+    }
+}
+
+/** The small round chip in the middle of a swatch (check when picked, sparkle for Dynamic). */
 @Composable
 private fun SwatchBadge(content: @Composable () -> Unit) {
     Box(
@@ -477,7 +537,7 @@ fun TitleLanguagePicker(
             ) { text ->
                 Text(
                     text = stringResource(R.string.title_shown_as, text),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -492,7 +552,8 @@ fun TitleLanguagePicker(
 
 /**
  * How the anime / manga lists switch status: a floating button that opens a menu
- * ([useListTabs] off) or tabs along the top (on). Two radio items, each saying what it does.
+ * ([useListTabs] off) or tabs along the top (on). Two cards with a small picture of each, side
+ * by side, or one above the other with large fonts.
  */
 @Composable
 fun ListStylePicker(
@@ -500,24 +561,91 @@ fun ListStylePicker(
     onUseListTabsChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SettingsSection(modifier = modifier, selectableGroup = true) {
-        item {
-            SettingsRadioItem(
-                title = stringResource(R.string.list_style_fab),
-                subtitle = stringResource(R.string.list_style_fab_desc),
-                icon = Icons.Rounded.ArrowDropDown,
-                selected = !useListTabs,
-                onClick = { onUseListTabsChange(false) },
-            )
+    if (LocalDensity.current.fontScale <= LARGE_FONT_SCALE) {
+        ChoiceRow(modifier = modifier) {
+            listOf(false, true).forEachIndexed { index, tabs ->
+                ListStyleCard(
+                    tabs = tabs,
+                    selected = useListTabs == tabs,
+                    onClick = { onUseListTabsChange(tabs) },
+                    index = index,
+                    count = 2,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                )
+            }
         }
-        item {
-            SettingsRadioItem(
-                title = stringResource(R.string.list_style_tabs),
-                subtitle = stringResource(R.string.list_style_tabs_desc),
-                icon = Icons.Rounded.Tab,
-                selected = useListTabs,
-                onClick = { onUseListTabsChange(true) },
-            )
+    } else {
+        Column(
+            modifier = modifier.selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(Spacing8),
+        ) {
+            listOf(false, true).forEach { tabs ->
+                ListStyleCard(
+                    tabs = tabs,
+                    selected = useListTabs == tabs,
+                    onClick = { onUseListTabsChange(tabs) },
+                    index = 0,
+                    count = 1,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ListStyleCard(
+    tabs: Boolean,
+    selected: Boolean,
+    onClick: () -> Unit,
+    index: Int,
+    count: Int,
+    modifier: Modifier = Modifier,
+) {
+    SettingsChoiceCard(
+        selected = selected,
+        onClick = onClick,
+        index = index,
+        count = count,
+        modifier = modifier,
+    ) {
+        Column(modifier = Modifier.padding(Spacing8)) {
+            ListStyleMiniPreview(tabs = tabs, selected = selected)
+            Column(
+                modifier = Modifier.padding(
+                    start = Spacing8, end = Spacing8, top = Spacing8, bottom = Spacing4,
+                ),
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing4),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (selected) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(IconSizeCompact),
+                        )
+                    }
+                    Text(
+                        text = stringResource(
+                            if (tabs) R.string.list_style_tabs else R.string.list_style_fab
+                        ),
+                        style = if (selected) MaterialTheme.typography.titleSmallEmphasized
+                        else MaterialTheme.typography.titleSmall,
+                    )
+                }
+                Text(
+                    text = stringResource(
+                        if (tabs) R.string.list_style_tabs_desc else R.string.list_style_fab_desc
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (selected) LocalContentColor.current
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

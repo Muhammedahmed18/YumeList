@@ -1,10 +1,38 @@
 package com.axiel7.moelist.ui.onboarding
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.graphics.shapes.RoundedPolygon
+import com.axiel7.moelist.ui.composables.preferences.SettingsIcon
+import com.axiel7.moelist.ui.icons.automirrored.rounded.ArrowBack
+import com.axiel7.moelist.ui.icons.automirrored.rounded.ArrowForward
+import com.axiel7.moelist.ui.icons.rounded.Check
+import com.axiel7.moelist.ui.icons.rounded.CheckCircle
+import com.axiel7.moelist.ui.icons.rounded.Refresh
+import com.axiel7.moelist.ui.icons.rounded.Schedule
+import com.axiel7.moelist.ui.theme.ConnectedGap
+import com.axiel7.moelist.ui.theme.ContentMaxWidth
+import com.axiel7.moelist.ui.theme.IconContainerSize
+import com.axiel7.moelist.ui.theme.IconSizeCompact
+import com.axiel7.moelist.ui.theme.MinTouchTarget
+import com.axiel7.moelist.ui.theme.ScreenPadding
+import com.axiel7.moelist.ui.theme.ShapeExtraLarge
+import com.axiel7.moelist.ui.theme.Spacing4
+import com.axiel7.moelist.ui.theme.connectedGridShape
+import com.axiel7.moelist.ui.theme.labelAutoSize
 import com.axiel7.moelist.ui.composables.revealOnEnter
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
 import android.os.Build
 import androidx.compose.foundation.layout.WindowInsets
 import com.axiel7.moelist.ui.composables.GroupLabel
@@ -50,10 +78,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -82,7 +108,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -104,8 +129,6 @@ import com.axiel7.moelist.ui.login.openLoginUrl
 import com.axiel7.moelist.ui.main.MainViewModel
 import com.axiel7.moelist.ui.main.SessionStatus
 import com.axiel7.moelist.ui.theme.ButtonHeightMedium
-import com.axiel7.moelist.ui.theme.IconSizeMedium
-import com.axiel7.moelist.ui.theme.Spacing32
 import com.axiel7.moelist.ui.theme.Spacing24
 import com.axiel7.moelist.ui.theme.Spacing20
 import com.axiel7.moelist.ui.theme.Spacing16
@@ -117,7 +140,6 @@ import com.axiel7.moelist.utils.ContextExtensions.openCustomTab
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import com.axiel7.moelist.utils.UNKNOWN_CHAR
-import com.axiel7.moelist.ui.theme.IconSizeDefault
 import com.axiel7.moelist.ui.composables.defaultPlaceholder
 import com.axiel7.moelist.ui.composables.LargeActionButton
 import androidx.compose.ui.semantics.semantics
@@ -127,14 +149,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.graphics.vector.ImageVector
 import java.text.NumberFormat
-import com.axiel7.moelist.ui.theme.ShapeCardLarge
-import com.axiel7.moelist.ui.theme.ShapeLargeIncreased
 
 /*
  * Onboarding: Login → Your stats → Your look → Your preferences → Home.
  *
- * - Login: a slowly scrolling, tilted collage of this season's covers (from MyAnimeList) fading
- *   into the background, with "Continue with MyAnimeList" and "Continue as guest".
+ * - Login: a slowly scrolling, tilted collage of this season's covers (from MyAnimeList) behind a
+ *   rounded panel with "Continue with MyAnimeList" and "Continue as guest".
  * - Your stats: the greeting, what the account holds, and a few fun numbers.
  * - Your look: theme, pure black and colours.
  * - Your preferences: start tab, title language, list style and NSFW.
@@ -348,9 +368,9 @@ internal fun CenteredColumn(
     }
 }
 
-/** How far along onboarding is, above the main button. TalkBack reads "Step 1 of 3". */
+/** How far along onboarding is, as a bar and in words. TalkBack reads "Step 1 of 3". */
 @Composable
-internal fun StepIndicator(step: Int, stepCount: Int) {
+private fun StepIndicator(step: Int, stepCount: Int) {
     val label = stringResource(R.string.onboarding_step, step, stepCount)
     val target = step.toFloat() / stepCount
     // Starts where the previous step ended, so the bar visibly advances
@@ -360,13 +380,83 @@ internal fun StepIndicator(step: Int, stepCount: Int) {
     val spec = Motion.slowEffects<Float>()
     LaunchedEffect(target) { progress.animateTo(target, spec) }
 
-    LinearWavyProgressIndicator(
-        progress = { progress.value },
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = Spacing12)
             .clearAndSetSemantics { contentDescription = label },
-    )
+        horizontalArrangement = Arrangement.spacedBy(Spacing12),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LinearProgressIndicator(
+            progress = { progress.value },
+            modifier = Modifier
+                .weight(1f)
+                .height(ProgressBarHeight),
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/**
+ * The bar pinned to the bottom of every step after the login: the progress, an optional Back
+ * button and the main button.
+ *
+ * @param step current step, or null to leave the progress out
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun OnboardingBottomBar(
+    step: Int?,
+    stepCount: Int,
+    primaryText: String,
+    onPrimaryClick: () -> Unit,
+    onBack: (() -> Unit)? = null,
+    // The last step ends with a check instead of an arrow
+    isLastStep: Boolean = false,
+) {
+    CenteredColumn(
+        modifier = Modifier
+            .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
+            .padding(horizontal = ScreenPadding, vertical = Spacing12),
+    ) {
+        if (step != null) StepIndicator(step = step, stepCount = stepCount)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing8),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (onBack != null) {
+                FilledTonalIconButton(
+                    onClick = onBack,
+                    shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.size(ButtonHeightMedium),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = stringResource(R.string.back),
+                    )
+                }
+            }
+            LargeActionButton(
+                text = primaryText,
+                onClick = onPrimaryClick,
+                modifier = Modifier.weight(1f),
+                trailingIcon = {
+                    Icon(
+                        imageVector = if (isLastStep) Icons.Rounded.Check
+                        else Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null,
+                    )
+                },
+            )
+        }
+    }
 }
 
 // ── Step 1: Login ─────────────────────────────────────────────────────────────
@@ -380,151 +470,184 @@ private fun LoginStep(
     onGuestClick: () -> Unit,
     onCreateAccountClick: () -> Unit,
 ) {
-    val background = MaterialTheme.colorScheme.background
+    val colors = MaterialTheme.colorScheme
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(background)) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(colors.background)) {
         val short = maxHeight < LoginShortHeight
+        val logoSize = if (short) LoginLogoSizeShort else LoginLogoSize
         CoverCollage(
             covers = covers,
             modifier = Modifier.fillMaxSize(),
         )
+        // Keeps the status bar readable over the covers
+        TopScrim()
 
-        // Fade the art into the background: light at the top (so the logo reads), then fully
-        // solid before the headline, so nothing moves behind the text and buttons
+        // The panel, only as wide as its content on tablets and in landscape, so the covers show
+        // beside it. Never runs under the status bar; it scrolls when it doesn't fit.
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to background.copy(alpha = 0.55f),
-                        0.15f to background.copy(alpha = 0.05f),
-                        0.32f to background.copy(alpha = 0.2f),
-                        0.45f to background.copy(alpha = 0.85f),
-                        0.52f to background,
-                        1f to background,
-                    )
-                )
-        )
-
-        // Logo
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
+                .align(Alignment.BottomCenter)
                 .statusBarsPadding()
-                .padding(top = Spacing20)
-                .revealOnEnter(0),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(top = Spacing12)
+                .widthIn(max = ContentMaxWidth)
+                .fillMaxWidth(),
         ) {
+            Surface(
+                modifier = Modifier
+                    .padding(top = logoSize / 2)
+                    .fillMaxWidth(),
+                shape = LoginPanelShape,
+                color = colors.surfaceContainerLow,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        // Outside the scroll, so the text never passes behind the logo
+                        .padding(top = logoSize / 2 + Spacing8)
+                        .verticalScroll(rememberScrollState())
+                        .padding(
+                            start = Spacing24, end = Spacing24, top = Spacing4, bottom = Spacing12,
+                        ),
+                ) {
+                    LoginPanelContent(
+                        short = short,
+                        isLoading = isLoading,
+                        onLoginClick = onLoginClick,
+                        onGuestClick = onGuestClick,
+                        onCreateAccountClick = onCreateAccountClick,
+                    )
+                }
+            }
             // The logo is a white mark made for the launcher icon, so it needs its own background
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .align(Alignment.TopCenter)
+                    .revealOnEnter(0)
+                    .size(logoSize)
                     .clip(MaterialShapes.Cookie9Sided.toShape())
-                    .background(MaterialTheme.colorScheme.primary),
+                    .background(colors.primary),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_yumelist_logo),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
+                    tint = colors.onPrimary,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            Spacer(Modifier.width(Spacing12))
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineSmallEmphasized,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
         }
+    }
+}
 
-        // Headline, buttons and the sign-up link
-        CenteredColumn(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                // Never runs into the logo; only scrolls when large fonts leave no other way
-                .statusBarsPadding()
-                .padding(top = LoginLogoClearance)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing24, vertical = Spacing12),
-        ) {
-            Text(
-                text = stringResource(R.string.onboarding_headline),
-                style = if (short) MaterialTheme.typography.headlineMediumEmphasized
-                else MaterialTheme.typography.displaySmallEmphasized,
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .revealOnEnter(1),
+/** Fades the page colour in at the top, behind the status bar. */
+@Composable
+private fun BoxScope.TopScrim() {
+    val background = MaterialTheme.colorScheme.background
+    Box(
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .fillMaxWidth()
+            .height(TopScrimHeight)
+            .background(
+                Brush.verticalGradient(listOf(background.copy(alpha = 0.7f), Color.Transparent))
             )
-            Spacer(Modifier.height(Spacing12))
-            Text(
-                text = stringResource(R.string.onboarding_subtitle),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .revealOnEnter(2),
-            )
-            Spacer(Modifier.height(if (short) Spacing16 else Spacing32))
+    )
+}
 
-            LoginButton(
-                isLoading = isLoading,
-                onClick = { onLoginClick(false) },
-                text = stringResource(R.string.continue_with_mal),
-                modifier = Modifier.revealOnEnter(3),
+/** App name, headline, buttons and the sign-up link. */
+@Composable
+private fun ColumnScope.LoginPanelContent(
+    short: Boolean,
+    isLoading: Boolean,
+    onLoginClick: (useExternalBrowser: Boolean) -> Unit,
+    onGuestClick: () -> Unit,
+    onCreateAccountClick: () -> Unit,
+) {
+    Text(
+        text = stringResource(R.string.app_name),
+        style = MaterialTheme.typography.titleMediumEmphasized,
+        color = MaterialTheme.colorScheme.primary,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .revealOnEnter(0),
+    )
+    Spacer(Modifier.height(Spacing8))
+    Text(
+        text = stringResource(R.string.onboarding_headline),
+        style = if (short) MaterialTheme.typography.headlineMediumEmphasized
+        else MaterialTheme.typography.displaySmallEmphasized,
+        color = MaterialTheme.colorScheme.onSurface,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .revealOnEnter(1),
+    )
+    Spacer(Modifier.height(Spacing12))
+    Text(
+        text = stringResource(R.string.onboarding_subtitle),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .revealOnEnter(2),
+    )
+    Spacer(Modifier.height(if (short) Spacing16 else Spacing24))
+
+    LoginButton(
+        isLoading = isLoading,
+        onClick = { onLoginClick(false) },
+        text = stringResource(R.string.continue_with_mal),
+        modifier = Modifier.revealOnEnter(3),
+    )
+    Spacer(Modifier.height(Spacing8))
+    FilledTonalButton(
+        // Stays styled normally while loading (a disabled button turns grey and
+        // see-through); taps are just ignored until the login page opens
+        onClick = { if (!isLoading) onGuestClick() },
+        shapes = ButtonDefaults.shapes(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = ButtonHeightMedium)
+            .revealOnEnter(4),
+        contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeightMedium),
+    ) {
+        Text(
+            text = stringResource(R.string.continue_as_guest),
+            style = ButtonDefaults.textStyleFor(ButtonHeightMedium),
+        )
+    }
+    TextButton(
+        onClick = { if (!isLoading) onLoginClick(true) },
+        shapes = ButtonDefaults.shapes(),
+        modifier = Modifier
+            .align(Alignment.CenterHorizontally)
+            .revealOnEnter(5),
+    ) {
+        Text(
+            text = stringResource(R.string.onboarding_use_browser),
+            textAlign = TextAlign.Center,
+        )
+    }
+    // Wraps, so with large fonts the link moves to its own line
+    FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .revealOnEnter(5),
+        horizontalArrangement = Arrangement.Center,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.new_to_mal),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TextButton(onClick = onCreateAccountClick, shapes = ButtonDefaults.shapes()) {
+            Text(
+                text = stringResource(R.string.create_free_account),
+                style = MaterialTheme.typography.labelLargeEmphasized,
             )
-            Spacer(Modifier.height(Spacing8))
-            OutlinedButton(
-                // Stays styled normally while loading (a disabled button turns grey and
-                // see-through); taps are just ignored until the login page opens
-                onClick = { if (!isLoading) onGuestClick() },
-                shapes = ButtonDefaults.shapes(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = ButtonHeightMedium)
-                    .revealOnEnter(4),
-                contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeightMedium),
-            ) {
-                Text(
-                    text = stringResource(R.string.continue_as_guest),
-                    style = ButtonDefaults.textStyleFor(ButtonHeightMedium),
-                )
-            }
-            TextButton(
-                onClick = { if (!isLoading) onLoginClick(true) },
-                shapes = ButtonDefaults.shapes(),
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .revealOnEnter(5),
-            ) {
-                Text(
-                    text = stringResource(R.string.onboarding_use_browser),
-                    textAlign = TextAlign.Center,
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .revealOnEnter(5),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.new_to_mal),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                TextButton(onClick = onCreateAccountClick, shapes = ButtonDefaults.shapes()) {
-                    Text(
-                        text = stringResource(R.string.create_free_account),
-                        style = MaterialTheme.typography.labelLargeEmphasized,
-                    )
-                }
-            }
         }
     }
 }
@@ -542,7 +665,7 @@ private fun CoverCollage(
     val columns = 3
     val cardsPerColumn = 6
     val cardHeight = 208.dp
-    val gap = Spacing16
+    val gap = Spacing12
     val cycle = (cardHeight + gap) * cardsPerColumn
     val cyclePx = with(LocalDensity.current) { cycle.toPx() }
 
@@ -620,8 +743,8 @@ private fun CollageCard(
         modifier = Modifier
             .fillMaxWidth()
             .height(height)
-            .clip(ShapeLargeIncreased)
-            .background(placeholder.copy(alpha = 0.6f)),
+            .clip(ShapeExtraLarge)
+            .background(placeholder),
     ) {
         if (url != null) {
             AsyncImage(
@@ -641,13 +764,27 @@ private fun CollageCard(
 
 /** Above this font scale the account and stat tiles get a full row each. */
 private const val ACCOUNT_TWO_COLUMNS_MAX_FONT_SCALE = 1.3f
-private val StatsHeaderMinHeight = 240.dp
-private val AvatarSize = 112.dp
-private val AvatarRing = 3.dp
-/** Screens shorter than this get a smaller login headline. */
+private val StatsBannerHeight = 176.dp
+private val StatsBannerShape = RoundedCornerShape(bottomStart = 48.dp, bottomEnd = 48.dp)
+/** How far down the banner the avatar starts; the rest of it hangs below the banner. */
+private val AvatarTop = 104.dp
+private val AvatarSize = 128.dp
+/** The same for windows shorter than [StatsShortHeight]. */
+private val StatsBannerHeightShort = 88.dp
+private val AvatarTopShort = 32.dp
+private val AvatarSizeShort = 88.dp
+private val StatsShortHeight = 480.dp
+/** Gap in the page colour between the avatar and the banner. */
+private val AvatarRing = 6.dp
+private val DaysIconSize = 72.dp
+private val ProgressBarHeight = 8.dp
+private val ImportProgressWidth = 120.dp
+/** Screens shorter than this get a smaller login headline and logo. */
 private val LoginShortHeight = 700.dp
-/** Space kept free above the login content for the logo. */
-private val LoginLogoClearance = 80.dp
+private val LoginLogoSize = 104.dp
+private val LoginLogoSizeShort = 72.dp
+private val LoginPanelShape = RoundedCornerShape(topStart = 48.dp, topEnd = 48.dp)
+private val TopScrimHeight = 96.dp
 
 /** How the import as a whole stands, read from the rows. */
 private enum class ImportOutcome { IMPORTING, COMPLETE, PARTIAL, FAILED }
@@ -663,7 +800,7 @@ private val ImportState.outcome: ImportOutcome
     }
 
 /**
- * The greeting over a blurred cover, what the account holds and the anime stats, with Continue
+ * The greeting under a blurred cover, what the account holds and the anime stats, with Continue
  * pinned below. Everything fits a normal phone; small screens and large fonts scroll.
  */
 @Composable
@@ -682,20 +819,14 @@ private fun StatsStep(
         // The header draws behind the status bar; the bottom bar handles its own inset
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            CenteredColumn(
-                modifier = Modifier
-                    .background(colors.background)
-                    .navigationBarsPadding()
-                    .padding(horizontal = Spacing24, vertical = Spacing12),
-            ) {
-                if (stepCount != null) StepIndicator(step = 1, stepCount = stepCount)
-                LargeActionButton(
-                    // Not held back by a slow connection: the card shows the progress, and the
-                    // import goes on during the next steps
-                    text = stringResource(R.string.onboarding_continue),
-                    onClick = onContinue,
-                )
-            }
+            OnboardingBottomBar(
+                step = if (stepCount != null) 1 else null,
+                stepCount = stepCount ?: 1,
+                // Not held back by a slow connection: the tiles show the progress, and the
+                // import goes on during the next steps
+                primaryText = stringResource(R.string.onboarding_continue),
+                onPrimaryClick = onContinue,
+            )
         },
     ) { padding ->
         Column(
@@ -710,14 +841,13 @@ private fun StatsStep(
                 profilePicture = profilePicture,
             )
 
-            CenteredColumn(modifier = Modifier.padding(horizontal = Spacing24)) {
-                Spacer(Modifier.height(Spacing12))
-                ImportCard(
+            CenteredColumn(modifier = Modifier.padding(horizontal = ScreenPadding)) {
+                Spacer(Modifier.height(Spacing8))
+                ImportSection(
                     state = importState,
                     onRetry = onRetry,
                     modifier = Modifier.revealOnEnter(3),
                 )
-                Spacer(Modifier.height(Spacing8))
                 StatsGrid(
                     stats = importState.stats,
                     isLoading = importState.animeList.status == ImportRowStatus.WAITING ||
@@ -731,9 +861,8 @@ private fun StatsStep(
 }
 
 /**
- * The cover of an airing show from the user's list, blurred, fading into the background (a plain
- * tint if there's none), with the avatar, "Okaeri," and the full username stacked in the middle.
- * Grows when a long name or large fonts need it.
+ * A rounded banner with the cover of an airing show from the user's list, blurred (a plain tint
+ * if there's none), the avatar on its lower edge, then "Okaeri," and the full username.
  */
 @Composable
 private fun StatsHeader(
@@ -742,53 +871,49 @@ private fun StatsHeader(
     profilePicture: String?,
 ) {
     val colors = MaterialTheme.colorScheme
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = StatsHeaderMinHeight)
-            .background(colors.primaryContainer),
-        contentAlignment = Alignment.BottomCenter,
-    ) {
-        if (heroImage != null) {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(heroImage)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
+    // Landscape phones get a lower banner, so the account shows without scrolling far
+    val short = LocalWindowInfo.current.containerDpSize.height < StatsShortHeight
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Box(
                 modifier = Modifier
-                    .matchParentSize()
-                    // Blur needs Android 12+; older versions get the dimmed picture
-                    .blur(28.dp)
-                    .graphicsLayer {
-                        alpha = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 0.9f else 0.55f
-                    },
-            )
-        }
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to colors.background.copy(alpha = 0.15f),
-                        0.5f to colors.background.copy(alpha = 0.45f),
-                        1f to colors.background,
+                    .fillMaxWidth()
+                    .height(if (short) StatsBannerHeightShort else StatsBannerHeight)
+                    .clip(StatsBannerShape)
+                    .background(colors.primaryContainer),
+            ) {
+                if (heroImage != null) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(heroImage)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            // Blur needs Android 12+; older versions get the dimmed picture
+                            .blur(28.dp)
+                            .graphicsLayer {
+                                alpha = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 0.75f
+                                else 0.45f
+                            },
                     )
-                )
-        )
-        CenteredColumn(
-            modifier = Modifier
-                .statusBarsPadding()
-                .padding(start = Spacing24, end = Spacing24, top = Spacing16),
-        ) {
+                }
+                // Keeps the status bar readable over the cover
+                TopScrim()
+            }
             ProfileAvatar(
                 picture = profilePicture,
+                size = if (short) AvatarSizeShort else AvatarSize,
                 modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
+                    .align(Alignment.TopCenter)
+                    .padding(top = if (short) AvatarTopShort else AvatarTop)
                     .revealOnEnter(0),
             )
-            Spacer(Modifier.height(Spacing8))
+        }
+        CenteredColumn(modifier = Modifier.padding(horizontal = Spacing24)) {
+            Spacer(Modifier.height(Spacing4))
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -802,26 +927,29 @@ private fun StatsHeader(
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.primary,
                 )
-                // No line limit: the name is always shown in full
+                // Shrinks when it has to, so the name is always shown in full on one line
                 Text(
                     // The name can arrive a moment after the token
                     text = username?.takeIf { it.isNotBlank() }
                         ?: stringResource(R.string.onboarding_welcome_back),
-                    style = MaterialTheme.typography.headlineMediumEmphasized,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.displaySmallEmphasized,
                     color = colors.onBackground,
                     textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = labelAutoSize(MaterialTheme.typography.displaySmallEmphasized),
                 )
             }
         }
     }
 }
 
-/** Avatar in a 12-sided cookie with a thin primary ring. */
+/** Avatar in a 12-sided cookie, cut out of the banner by a ring in the page colour. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ProfileAvatar(
     picture: String?,
+    size: Dp,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -829,9 +957,9 @@ private fun ProfileAvatar(
 
     Box(
         modifier = modifier
-            .size(AvatarSize)
+            .size(size)
             .clip(shape)
-            .background(colors.primary)
+            .background(colors.background)
             .padding(AvatarRing)
             .clip(shape)
             .background(colors.primaryContainer),
@@ -856,11 +984,14 @@ private class ImportItem(
     val label: String,
     val row: ImportRow,
     val plural: Int,
+    /** Shape behind the icon. */
+    val shape: RoundedPolygon,
 )
 
-/** How loading went, one progress segment per part, and the four parts two by two. */
+/** How loading went, and the four parts of the account two by two in one group. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ImportCard(
+private fun ImportSection(
     state: ImportState,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -870,68 +1001,95 @@ private fun ImportCard(
     val items = listOf(
         ImportItem(
             Icons.Filled.Tv, stringResource(R.string.onboarding_import_anime),
-            state.animeList, R.plurals.import_entries,
+            state.animeList, R.plurals.import_entries, MaterialShapes.Cookie9Sided,
         ),
         ImportItem(
             Icons.AutoMirrored.Rounded.MenuBook, stringResource(R.string.onboarding_import_manga),
-            state.mangaList, R.plurals.import_entries,
+            state.mangaList, R.plurals.import_entries, MaterialShapes.Clover4Leaf,
         ),
         ImportItem(
             Icons.Rounded.PlayCircle, stringResource(R.string.onboarding_import_watching),
-            state.watching, R.plurals.import_shows,
+            state.watching, R.plurals.import_shows, MaterialShapes.Sunny,
         ),
         ImportItem(
             Icons.Rounded.LiveTv, stringResource(R.string.onboarding_import_airing),
-            state.airing, R.plurals.import_shows,
+            state.airing, R.plurals.import_shows, MaterialShapes.Cookie4Sided,
         ),
     )
     val columns =
         if (LocalDensity.current.fontScale <= ACCOUNT_TWO_COLUMNS_MAX_FONT_SCALE) 2 else 1
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = ShapeCardLarge,
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer),
-    ) {
-        Column(modifier = Modifier.padding(Spacing12)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(
-                        when (outcome) {
-                            ImportOutcome.IMPORTING -> R.string.onboarding_import_title
-                            ImportOutcome.COMPLETE -> R.string.onboarding_import_done_title
-                            ImportOutcome.PARTIAL -> R.string.onboarding_import_partial_title
-                            ImportOutcome.FAILED -> R.string.onboarding_import_failed_title
-                        }
-                    ),
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    color = if (outcome == ImportOutcome.FAILED) colors.error else colors.onSurface,
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics {
-                            heading()
-                            liveRegion = LiveRegionMode.Polite
-                        },
-                )
-                if (outcome == ImportOutcome.PARTIAL || outcome == ImportOutcome.FAILED) {
-                    TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
-                        Text(text = stringResource(R.string.retry))
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                // Room for Retry from the start, so nothing moves when it appears
+                .heightIn(min = MinTouchTarget + Spacing4)
+                .padding(start = Spacing8, bottom = Spacing4),
+            horizontalArrangement = Arrangement.spacedBy(Spacing8),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(
+                    when (outcome) {
+                        ImportOutcome.IMPORTING -> R.string.onboarding_import_title
+                        ImportOutcome.COMPLETE -> R.string.onboarding_import_done_title
+                        ImportOutcome.PARTIAL -> R.string.onboarding_import_partial_title
+                        ImportOutcome.FAILED -> R.string.onboarding_import_failed_title
                     }
+                ),
+                style = MaterialTheme.typography.labelLargeEmphasized,
+                color = when (outcome) {
+                    ImportOutcome.PARTIAL, ImportOutcome.FAILED -> colors.error
+                    else -> colors.primary
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics {
+                        heading()
+                        liveRegion = LiveRegionMode.Polite
+                    },
+            )
+            when (outcome) {
+                ImportOutcome.IMPORTING -> ImportProgressBar(rows = state.rows)
+                ImportOutcome.COMPLETE -> Icon(
+                    imageVector = Icons.Rounded.CheckCircle,
+                    contentDescription = null,
+                    tint = colors.primary,
+                )
+                ImportOutcome.PARTIAL, ImportOutcome.FAILED -> FilledTonalButton(
+                    onClick = onRetry,
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.contentPaddingFor(
+                        buttonHeight = ButtonDefaults.MinHeight,
+                        hasStartIcon = true,
+                    ),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = null,
+                        modifier = Modifier.size(IconSizeCompact),
+                    )
+                    Spacer(Modifier.width(Spacing8))
+                    Text(text = stringResource(R.string.retry))
                 }
             }
-            Spacer(Modifier.height(Spacing8))
-            ImportProgressBar(rows = state.rows)
-            items.chunked(columns).forEach { rowItems ->
-                Spacer(Modifier.height(Spacing8))
+        }
+        val itemRows = items.chunked(columns)
+        Column(verticalArrangement = Arrangement.spacedBy(ConnectedGap)) {
+            itemRows.forEachIndexed { rowIndex, rowItems ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(IntrinsicSize.Max),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing8),
+                    horizontalArrangement = Arrangement.spacedBy(ConnectedGap),
                 ) {
-                    rowItems.forEach { item ->
+                    rowItems.forEachIndexed { columnIndex, item ->
                         ImportTile(
                             item = item,
+                            shape = connectedGridShape(
+                                rowIndex, columnIndex, itemRows.size, columns,
+                            ),
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight(),
@@ -956,12 +1114,14 @@ private fun ImportProgressBar(rows: List<ImportRow>) {
         animationSpec = Motion.slowEffects(),
         label = "importProgress",
     )
-    LinearWavyProgressIndicator(
+    LinearProgressIndicator(
         progress = { progress },
         color = if (rows.any { it.status == ImportRowStatus.FAILED }) colors.error
         else colors.primary,
+        trackColor = colors.surfaceContainerHighest,
         modifier = Modifier
-            .fillMaxWidth()
+            .width(ImportProgressWidth)
+            .height(ProgressBarHeight)
             .clearAndSetSemantics {},
     )
 }
@@ -970,6 +1130,7 @@ private fun ImportProgressBar(rows: List<ImportRow>) {
 @Composable
 private fun ImportTile(
     item: ImportItem,
+    shape: Shape,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -986,44 +1147,50 @@ private fun ImportTile(
     Card(
         // Read as one item by TalkBack: "Anime list, 784 entries"
         modifier = modifier.clearAndSetSemantics { contentDescription = description },
-        shape = ShapeLargeIncreased,
+        shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = if (failed) colors.errorContainer else colors.surfaceContainerHighest,
+            containerColor = if (failed) colors.errorContainer else colors.surfaceContainer,
             contentColor = if (failed) colors.onErrorContainer else colors.onSurface,
         ),
     ) {
         Row(
-            modifier = Modifier.padding(Spacing12),
+            modifier = Modifier.padding(horizontal = Spacing8, vertical = Spacing12),
+            horizontalArrangement = Arrangement.spacedBy(Spacing8),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(modifier = Modifier.size(IconSizeDefault), contentAlignment = Alignment.Center) {
-                if (status == ImportRowStatus.LOADING) {
-                    LoadingIndicator(modifier = Modifier.size(IconSizeDefault))
-                } else {
-                    Icon(
-                        imageVector = if (failed) Icons.Rounded.PriorityHigh else item.icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(IconSizeMedium),
-                    )
-                }
+            if (status == ImportRowStatus.LOADING) {
+                ContainedLoadingIndicator(modifier = Modifier.size(IconContainerSize))
+            } else {
+                SettingsIcon(
+                    painter = rememberVectorPainter(
+                        if (failed) Icons.Rounded.PriorityHigh else item.icon
+                    ),
+                    containerColor = if (failed) colors.error else colors.secondaryContainer,
+                    contentColor = if (failed) colors.onError else colors.onSecondaryContainer,
+                    shape = item.shape.toShape(),
+                )
             }
-            Spacer(Modifier.width(Spacing8))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = if (status == ImportRowStatus.DONE) {
                         NumberFormat.getIntegerInstance().format(item.row.value)
                     } else UNKNOWN_CHAR,
-                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    style = MaterialTheme.typography.titleLargeEmphasized,
                 )
-                Text(text = item.label, style = MaterialTheme.typography.labelSmall)
+                Text(
+                    text = item.label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (failed) colors.onErrorContainer else colors.onSurfaceVariant,
+                )
             }
         }
     }
 }
 
 /**
- * Days watched, episodes, mean score and completed, two by two (one per row with very large fonts).
- * The space is there from the start, so nothing jumps when the numbers arrive.
+ * Days watched as the headline number, then episodes, mean score and completed in one row (one
+ * per row with very large fonts). The space is there from the start, so nothing jumps when the
+ * numbers arrive.
  */
 @Composable
 private fun StatsGrid(
@@ -1033,9 +1200,8 @@ private fun StatsGrid(
 ) {
     val number = remember { NumberFormat.getIntegerInstance() }
     val locale = java.util.Locale.getDefault()
+    val largeFont = LocalDensity.current.fontScale > ACCOUNT_TWO_COLUMNS_MAX_FONT_SCALE
     val tiles = listOf(
-        stringResource(R.string.days) to
-                stats?.let { String.format(locale, "%.1f", it.daysWatched) },
         stringResource(R.string.episodes) to
                 stats?.let { number.format(it.episodes) },
         stringResource(R.string.mean_score) to
@@ -1044,24 +1210,33 @@ private fun StatsGrid(
         stringResource(R.string.completed) to
                 stats?.let { number.format(it.completed) },
     )
+    val tileRows = tiles.chunked(if (largeFont) 1 else tiles.size)
 
     Column(modifier = modifier.fillMaxWidth()) {
         GroupLabel(text = stringResource(R.string.onboarding_anime_stats))
-        val columns =
-            if (LocalDensity.current.fontScale <= ACCOUNT_TWO_COLUMNS_MAX_FONT_SCALE) 2 else 1
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing8)) {
-            tiles.chunked(columns).forEach { rowTiles ->
+        Column(verticalArrangement = Arrangement.spacedBy(ConnectedGap)) {
+            DaysTile(
+                value = stats?.let { String.format(locale, "%.1f", it.daysWatched) },
+                isLoading = isLoading,
+                largeFont = largeFont,
+                // The days tile is the first row of the group
+                shape = connectedGridShape(0, 0, tileRows.size + 1, 1),
+            )
+            tileRows.forEachIndexed { rowIndex, rowTiles ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(IntrinsicSize.Max),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing8),
+                    horizontalArrangement = Arrangement.spacedBy(ConnectedGap),
                 ) {
-                    rowTiles.forEach { (label, value) ->
+                    rowTiles.forEachIndexed { columnIndex, (label, value) ->
                         StatTile(
                             value = value,
                             label = label,
                             isLoading = isLoading,
+                            shape = connectedGridShape(
+                                rowIndex + 1, columnIndex, tileRows.size + 1, rowTiles.size,
+                            ),
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight(),
@@ -1073,18 +1248,75 @@ private fun StatsGrid(
     }
 }
 
+/** Days watched, large, on the accent colour. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun DaysTile(
+    value: String?,
+    isLoading: Boolean,
+    largeFont: Boolean,
+    shape: Shape,
+) {
+    val colors = MaterialTheme.colorScheme
+    val label = stringResource(R.string.days)
+    val shown = value ?: UNKNOWN_CHAR
+    val spoken = if (isLoading) stringResource(R.string.loading) else shown
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics { contentDescription = "$label, $spoken" },
+        shape = shape,
+        colors = CardDefaults.cardColors(
+            containerColor = colors.primaryContainer,
+            contentColor = colors.onPrimaryContainer,
+        ),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = Spacing20, vertical = Spacing8),
+            horizontalArrangement = Arrangement.spacedBy(Spacing12),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = shown,
+                    style = if (largeFont) MaterialTheme.typography.headlineLargeEmphasized
+                    else MaterialTheme.typography.displayMediumEmphasized,
+                    maxLines = 1,
+                    modifier = Modifier.defaultPlaceholder(visible = isLoading),
+                )
+                Text(text = label, style = MaterialTheme.typography.titleSmall)
+            }
+            Box(
+                modifier = Modifier
+                    .size(DaysIconSize)
+                    .clip(MaterialShapes.SoftBurst.toShape())
+                    .background(colors.primary),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Schedule,
+                    contentDescription = null,
+                    tint = colors.onPrimary,
+                    modifier = Modifier.size(DaysIconSize / 2),
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun StatTile(
     value: String?,
     label: String,
     isLoading: Boolean,
+    shape: Shape,
     modifier: Modifier = Modifier,
 ) {
     val shown = value ?: UNKNOWN_CHAR
     val spoken = if (isLoading) stringResource(R.string.loading) else shown
     Card(
         modifier = modifier.clearAndSetSemantics { contentDescription = "$label, $spoken" },
-        shape = ShapeLargeIncreased,
+        shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
@@ -1092,13 +1324,13 @@ private fun StatTile(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing8, vertical = Spacing16),
+                .padding(horizontal = Spacing8, vertical = Spacing12),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             Text(
                 text = shown,
-                style = MaterialTheme.typography.headlineMediumEmphasized,
+                style = MaterialTheme.typography.titleLargeEmphasized,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
                 modifier = Modifier.defaultPlaceholder(visible = isLoading),

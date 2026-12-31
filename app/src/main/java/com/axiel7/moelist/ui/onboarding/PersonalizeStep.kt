@@ -1,11 +1,15 @@
 package com.axiel7.moelist.ui.onboarding
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import com.axiel7.moelist.ui.theme.MinTouchTarget
 import com.axiel7.moelist.ui.composables.revealOnEnter
 import com.axiel7.moelist.ui.composables.preferences.ListStylePicker
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.ui.composables.preferences.ThemeCardPicker
@@ -14,11 +18,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -27,7 +29,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,7 +45,6 @@ import com.axiel7.moelist.ui.base.ColorPalette
 import com.axiel7.moelist.ui.base.StartTab
 import com.axiel7.moelist.ui.base.ThemeStyle
 import com.axiel7.moelist.ui.composables.GroupLabel
-import com.axiel7.moelist.ui.composables.LargeActionButton
 import com.axiel7.moelist.ui.composables.preferences.ColorPalettePicker
 import com.axiel7.moelist.ui.composables.preferences.EXAMPLE_TITLE_ENGLISH
 import com.axiel7.moelist.ui.composables.preferences.EXAMPLE_TITLE_JAPANESE
@@ -53,10 +53,8 @@ import com.axiel7.moelist.ui.composables.preferences.SettingsSection
 import com.axiel7.moelist.ui.composables.preferences.SettingsSwitchItem
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.PriorityHigh
-import com.axiel7.moelist.ui.theme.ButtonHeightMedium
 import com.axiel7.moelist.ui.theme.MoeListTheme
 import com.axiel7.moelist.ui.theme.ScreenPadding
-import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing8
@@ -67,8 +65,12 @@ import com.axiel7.moelist.ui.theme.Spacing8
 
 /** Free height between the bars from which the theme previews grow. */
 private val TallContentHeight = 600.dp
-private val TallThemePreviewHeight = 112.dp
-private val ShortThemePreviewHeight = 72.dp
+private val TallThemePreviewHeight = 152.dp
+private val ShortThemePreviewHeight = 96.dp
+
+/** Windows shorter than this, and fonts larger than this, get a smaller page title. */
+private val LargeTitleMinHeight = 600.dp
+private const val LARGE_TITLE_MAX_FONT_SCALE = 1.3f
 
 /** Theme, pure black and colours. Skip finishes onboarding with the current choices. */
 @Composable
@@ -184,7 +186,7 @@ internal fun PreferencesStep(
 }
 
 /**
- * The frame both settings steps share: an app bar (with Skip when there is something to skip),
+ * The frame both settings steps share: a large title (with Skip when there is something to skip),
  * the choices spread over the free height, and the step progress with Back and the main button
  * pinned below. Small screens and large fonts scroll.
  */
@@ -204,56 +206,52 @@ private fun SettingsStep(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            CenteredColumn {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.headlineSmallEmphasized,
-                            modifier = Modifier.semantics { heading() },
+            CenteredColumn(
+                modifier = Modifier
+                    .windowInsetsPadding(TopAppBarDefaults.windowInsets)
+                    .padding(horizontal = ScreenPadding),
+            ) {
+                val windowHeight = LocalWindowInfo.current.containerDpSize.height
+                val largeTitle = windowHeight >= LargeTitleMinHeight &&
+                        LocalDensity.current.fontScale <= LARGE_TITLE_MAX_FONT_SCALE
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            // In line with the section labels
+                            start = Spacing8,
+                            top = if (largeTitle) Spacing16 else Spacing4,
+                            bottom = Spacing4,
                         )
-                    },
-                    actions = {
-                        if (onSkip != null) {
-                            TextButton(onClick = onSkip, shapes = ButtonDefaults.shapes()) {
-                                Text(text = stringResource(R.string.skip))
-                            }
+                        .heightIn(min = MinTouchTarget),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing8),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = title,
+                        style = if (largeTitle) MaterialTheme.typography.displaySmallEmphasized
+                        else MaterialTheme.typography.headlineSmallEmphasized,
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() },
+                    )
+                    if (onSkip != null) {
+                        FilledTonalButton(onClick = onSkip, shapes = ButtonDefaults.shapes()) {
+                            Text(text = stringResource(R.string.skip))
                         }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
-                )
+                    }
+                }
             }
         },
         bottomBar = {
-            CenteredColumn(
-                modifier = Modifier
-                    .background(MaterialTheme.colorScheme.background)
-                    .navigationBarsPadding()
-                    .padding(horizontal = ScreenPadding, vertical = Spacing12),
-            ) {
-                StepIndicator(step = step, stepCount = stepCount)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    FilledTonalButton(
-                        onClick = onBack,
-                        shapes = ButtonDefaults.shapes(),
-                        modifier = Modifier.heightIn(min = ButtonHeightMedium),
-                        contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeightMedium),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.back),
-                            style = ButtonDefaults.textStyleFor(ButtonHeightMedium),
-                        )
-                    }
-                    Spacer(Modifier.width(Spacing12))
-                    LargeActionButton(
-                        text = primaryText,
-                        onClick = onPrimaryClick,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+            OnboardingBottomBar(
+                step = step,
+                stepCount = stepCount,
+                primaryText = primaryText,
+                onPrimaryClick = onPrimaryClick,
+                onBack = onBack,
+                isLastStep = step == stepCount,
+            )
         },
     ) { padding ->
         BoxWithConstraints(
@@ -283,7 +281,7 @@ private fun SettingsStep(
 private fun SectionTitle(text: String) {
     GroupLabel(
         text = text,
-        contentPadding = PaddingValues(start = Spacing4, top = Spacing16, bottom = Spacing8),
+        contentPadding = PaddingValues(start = Spacing8, top = Spacing16, bottom = Spacing8),
     )
 }
 

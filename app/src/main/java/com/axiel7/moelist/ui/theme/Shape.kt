@@ -46,6 +46,9 @@ val ConnectedGap = 2.dp
 val ConnectedInnerCorner = 4.dp
 /** Corner on the outside edges of a connected group of cards or rows. */
 val ConnectedOuterCorner = 16.dp
+/** The same two corners for large tiles, choice cards and tall buttons. */
+val ConnectedLargeOuterCorner = 24.dp
+val ConnectedLargeInnerCorner = 8.dp
 
 /**
  * Shape of one segment in a horizontal connected group: [outer] corners where the segment ends
@@ -63,6 +66,25 @@ fun connectedRowShape(
     bottomEnd = if (isLast) outer else inner,
     bottomStart = if (isFirst) outer else inner,
 )
+
+/**
+ * Shape of the tile at [row], [column] in a connected grid of [rows] by [columns]: large corners
+ * on the grid's own four corners, small ones where tiles touch.
+ */
+fun connectedGridShape(row: Int, column: Int, rows: Int, columns: Int): Shape {
+    val outer = ConnectedLargeOuterCorner
+    val inner = ConnectedLargeInnerCorner
+    val top = row == 0
+    val bottom = row == rows - 1
+    val start = column == 0
+    val end = column == columns - 1
+    return RoundedCornerShape(
+        topStart = if (top && start) outer else inner,
+        topEnd = if (top && end) outer else inner,
+        bottomEnd = if (bottom && end) outer else inner,
+        bottomStart = if (bottom && start) outer else inner,
+    )
+}
 
 /**
  * The app's shape scale handed to [MaterialExpressiveTheme], so built-in components

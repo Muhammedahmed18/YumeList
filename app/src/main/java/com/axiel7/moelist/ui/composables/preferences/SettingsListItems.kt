@@ -1,8 +1,8 @@
 package com.axiel7.moelist.ui.composables.preferences
 
+import com.axiel7.moelist.ui.theme.ConnectedLargeInnerCorner
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -79,10 +79,8 @@ import com.axiel7.moelist.ui.theme.ReadingMaxWidth
 import com.axiel7.moelist.ui.theme.ShapeMedium
 import androidx.compose.material3.TopAppBar
 
-// Corners of a choice card
-private val ChoiceCardCorner = 16.dp
-private val ChoiceCardSelectedCorner = 24.dp
-private val ChoiceCardOutline = 2.dp
+/** Corner of a choice card on the ends of its row, and all round when selected. */
+private val ChoiceCardCorner = 28.dp
 
 /*
  * Shared M3 Expressive building blocks for the More, Settings and About screens.
@@ -95,8 +93,8 @@ private val ChoiceCardOutline = 2.dp
  *   position itself, so items can be added, removed or hidden without renumbering anything.
  * - [SettingsGroup]: the plain column behind a section, for callers that still pass `index` and
  *   `count` by hand.
- * - [SettingsChoiceCard]: a selectable visual card (theme picker); selection fills and outlines
- *   it and rounds its corners with an expressive spring.
+ * - [SettingsChoiceCard]: a selectable visual card (theme and list style pickers); selection
+ *   fills it and rounds its corners with an expressive spring.
  */
 
 /** Container colour of grouped items: one step above the page so the groups read as blocks. */
@@ -564,34 +562,40 @@ fun SettingsSwitch(
 }
 
 /**
- * A selectable visual card for pickers (the theme picker).
+ * A selectable visual card for pickers (theme, list style), joined to its neighbours in a row.
  *
- * Unselected: `surfaceContainer` with 16dp corners. Selected: `secondaryContainer` with a
- * primary outline, and corners spring open to 24dp. Radio-button semantics are set, so
- * TalkBack reads "radio button, selected". Put a row of cards in a `selectableGroup()`.
+ * Unselected: `surfaceContainer`, with large corners only on the ends of the row. Selected:
+ * `primaryContainer`, and all corners spring open. Radio-button semantics are set, so TalkBack
+ * reads "radio button, selected". Put a row of cards in a `selectableGroup()`, 2dp apart.
+ *
+ * @param index position of the card in its row, which decides its corners
+ * @param count number of cards in the row
  */
 @Composable
 fun SettingsChoiceCard(
     selected: Boolean,
     onClick: () -> Unit,
+    index: Int,
+    count: Int,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val corner by animateDpAsState(
-        targetValue = if (selected) ChoiceCardSelectedCorner else ChoiceCardCorner,
+    val colors = MaterialTheme.colorScheme
+    val startCorner by animateDpAsState(
+        targetValue = if (selected || index == 0) ChoiceCardCorner else ConnectedLargeInnerCorner,
         animationSpec = Motion.fastSpatial(),
-        label = "choiceCorner",
+        label = "choiceStartCorner",
+    )
+    val endCorner by animateDpAsState(
+        targetValue = if (selected || index == count - 1) ChoiceCardCorner
+        else ConnectedLargeInnerCorner,
+        animationSpec = Motion.fastSpatial(),
+        label = "choiceEndCorner",
     )
     val container by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.secondaryContainer
-        else MaterialTheme.colorScheme.surfaceContainer,
+        targetValue = if (selected) colors.primaryContainer else colors.surfaceContainer,
         animationSpec = Motion.effects(),
         label = "choiceContainer",
-    )
-    val outline by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-        animationSpec = Motion.effects(),
-        label = "choiceOutline",
     )
 
     Surface(
@@ -599,9 +603,14 @@ fun SettingsChoiceCard(
         onClick = onClick,
         // A one-of-several choice: TalkBack reads "radio button, selected"
         modifier = modifier.semantics { role = Role.RadioButton },
-        shape = RoundedCornerShape(corner),
+        shape = RoundedCornerShape(
+            topStart = startCorner,
+            topEnd = endCorner,
+            bottomEnd = endCorner,
+            bottomStart = startCorner,
+        ),
         color = container,
-        border = BorderStroke(ChoiceCardOutline, outline),
+        contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
     ) {
         Box { content() }
     }
