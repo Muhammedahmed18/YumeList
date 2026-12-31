@@ -12,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.dropUnlessResumed
@@ -45,7 +44,7 @@ private data class RelatedRow(
 
 /**
  * Franchise timeline (sequels / prequels) and the other related entries, filterable by relation
- * with filter chips. Each group sits in a rounded section card. Each poster is a shared
+ * with toggle buttons. Each group scrolls to the edge of the screen. Each poster is a shared
  * element scoped to this details screen (see [PosterSection.details]).
  *
  * @param showTimeline / showOthers which of the two parts to show, so the details screen can
@@ -93,31 +92,30 @@ fun DetailsRelated(
 
         if (showTimeline && timeline.isNotEmpty()) {
             DetailsSectionTitle(text = stringResource(R.string.franchise_timeline))
-            DetailsSectionCard(contentPadding = PaddingValues(vertical = Spacing12)) {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = Spacing12),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing12)
-                ) {
-                    items(
-                        items = timeline,
-                        key = { "${it.mediaType}-${it.id}" }
-                    ) { row ->
-                        MediaItemVertical(
-                            imageUrl = row.imageUrl,
-                            posterKey = posterSharedKey(relatedSection, row.mediaType, row.id),
-                            title = row.title,
-                            subtitle = { RelationTag(text = row.relation) },
-                            minLines = 2,
-                            onClick = dropUnlessResumed {
-                                navActionManager.toMediaDetails(
-                                    row.mediaType,
-                                    row.id,
-                                    posterUrl = row.imageUrl,
-                                    posterKey = posterSharedKey(relatedSection, row.mediaType, row.id),
-                                )
-                            }
-                        )
-                    }
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = DetailsHorizontalPadding),
+                horizontalArrangement = Arrangement.spacedBy(Spacing12)
+            ) {
+                items(
+                    items = timeline,
+                    key = { "${it.mediaType}-${it.id}" }
+                ) { row ->
+                    MediaItemVertical(
+                        imageUrl = row.imageUrl,
+                        posterKey = posterSharedKey(relatedSection, row.mediaType, row.id),
+                        title = row.title,
+                        subtitle = { RelationTag(text = row.relation) },
+                        minLines = 2,
+                        posterWidth = DetailsRowPosterWidth,
+                        onClick = dropUnlessResumed {
+                            navActionManager.toMediaDetails(
+                                row.mediaType,
+                                row.id,
+                                posterUrl = row.imageUrl,
+                                posterKey = posterSharedKey(relatedSection, row.mediaType, row.id),
+                            )
+                        }
+                    )
                 }
             }
         }
@@ -140,66 +138,65 @@ fun DetailsRelated(
             val filtered = if (selectedCategory == null) others
             else others.filter { it.relation == selectedCategory }
 
-            // Reset by the filter chips, not by an effect: an effect would also run (and
+            // Reset by the filter buttons, not by an effect: an effect would also run (and
             // collapse the list) every time the section scrolls back into view
             var showAll by rememberSaveable { mutableStateOf(false) }
             val displayItems = if (showAll || filtered.size <= 5) filtered else filtered.take(5)
 
-            DetailsSectionCard(contentPadding = PaddingValues(vertical = Spacing12)) {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = Spacing12),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing8),
-                ) {
-                    items(categories) { category ->
-                        DetailsFilterChip(
-                            text = category ?: stringResource(R.string.all),
-                            selected = selectedCategory == category,
-                            onClick = {
-                                if (selectedCategory != category) {
-                                    selectedCategory = category
-                                    showAll = false
-                                }
-                            },
-                        )
-                    }
-                }
-
-                LazyRow(
-                    modifier = Modifier.padding(top = Spacing12),
-                    contentPadding = PaddingValues(horizontal = Spacing12),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing12)
-                ) {
-                    items(
-                        items = displayItems,
-                        key = { "${it.mediaType}-${it.id}" }
-                    ) { row ->
-                        MediaItemVertical(
-                            imageUrl = row.imageUrl,
-                            posterKey = posterSharedKey(relatedSection, row.mediaType, row.id),
-                            title = row.title,
-                            subtitle = { RelationTag(text = row.relation) },
-                            minLines = 2,
-                            onClick = dropUnlessResumed {
-                                navActionManager.toMediaDetails(
-                                    row.mediaType,
-                                    row.id,
-                                    posterUrl = row.imageUrl,
-                                    posterKey = posterSharedKey(relatedSection, row.mediaType, row.id),
-                                )
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = DetailsHorizontalPadding),
+                horizontalArrangement = Arrangement.spacedBy(Spacing8),
+            ) {
+                items(categories) { category ->
+                    DetailsFilterButton(
+                        text = category ?: stringResource(R.string.all),
+                        selected = selectedCategory == category,
+                        onClick = {
+                            if (selectedCategory != category) {
+                                selectedCategory = category
+                                showAll = false
                             }
-                        )
-                    }
-                }
-
-                if (filtered.size > 5) {
-                    DetailsExpandButton(
-                        expanded = showAll,
-                        onClick = { showAll = !showAll },
-                        modifier = Modifier
-                            .align(Alignment.CenterHorizontally)
-                            .padding(top = Spacing8)
+                        },
                     )
                 }
+            }
+
+            LazyRow(
+                modifier = Modifier.padding(top = Spacing12),
+                contentPadding = PaddingValues(horizontal = DetailsHorizontalPadding),
+                horizontalArrangement = Arrangement.spacedBy(Spacing12)
+            ) {
+                items(
+                    items = displayItems,
+                    key = { "${it.mediaType}-${it.id}" }
+                ) { row ->
+                    MediaItemVertical(
+                        imageUrl = row.imageUrl,
+                        posterKey = posterSharedKey(relatedSection, row.mediaType, row.id),
+                        title = row.title,
+                        subtitle = { RelationTag(text = row.relation) },
+                        minLines = 2,
+                        posterWidth = DetailsRowPosterWidth,
+                        onClick = dropUnlessResumed {
+                            navActionManager.toMediaDetails(
+                                row.mediaType,
+                                row.id,
+                                posterUrl = row.imageUrl,
+                                posterKey = posterSharedKey(relatedSection, row.mediaType, row.id),
+                            )
+                        }
+                    )
+                }
+            }
+
+            if (filtered.size > 5) {
+                DetailsExpandButton(
+                    expanded = showAll,
+                    onClick = { showAll = !showAll },
+                    modifier = Modifier
+                        .padding(horizontal = DetailsHorizontalPadding)
+                        .padding(top = Spacing12)
+                )
             }
         }
     }

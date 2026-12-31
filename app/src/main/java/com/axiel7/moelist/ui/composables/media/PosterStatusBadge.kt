@@ -1,5 +1,11 @@
 package com.axiel7.moelist.ui.composables.media
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.Dp
+import com.axiel7.moelist.ui.theme.IconSizeCompact
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Badge
@@ -21,7 +27,25 @@ private val StatusBadgePadding = Spacing4
 fun PosterStatusBadge(
     status: ListStatus,
     modifier: Modifier = Modifier,
+    // Diameter where it takes the place of a button; null = just around the icon
+    size: Dp? = null,
 ) {
+    if (size != null) {
+        Box(
+            modifier = modifier
+                .size(size)
+                .background(status.primaryColor(), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = status.icon,
+                contentDescription = status.localized(),
+                tint = status.onPrimaryColor(),
+                modifier = Modifier.size(IconSizeCompact),
+            )
+        }
+        return
+    }
     Badge(
         modifier = modifier,
         containerColor = status.primaryColor(),

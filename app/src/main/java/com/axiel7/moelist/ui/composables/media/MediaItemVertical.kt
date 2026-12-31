@@ -1,5 +1,8 @@
 package com.axiel7.moelist.ui.composables.media
 
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -42,6 +45,9 @@ import com.axiel7.moelist.ui.theme.ShapeExtraSmall
 
 const val MEDIA_ITEM_VERTICAL_HEIGHT = 220
 
+private const val PosterAspectRatio =
+    MEDIA_POSTER_SMALL_WIDTH.toFloat() / MEDIA_POSTER_SMALL_HEIGHT
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MediaItemVertical(
@@ -58,6 +64,8 @@ fun MediaItemVertical(
     subtitle: @Composable (() -> Unit)? = null,
     subtitle2: @Composable (() -> Unit)? = null,
     minLines: Int = 1,
+    // Width of the poster, which keeps its 2:3 shape; null = as wide as the space it's given
+    posterWidth: Dp? = MEDIA_POSTER_SMALL_WIDTH.dp,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     // What a long press does, for screen readers
@@ -74,7 +82,7 @@ fun MediaItemVertical(
 
     Column(
         modifier = modifier
-            .width(MEDIA_POSTER_SMALL_WIDTH.dp)
+            .then(if (posterWidth != null) Modifier.width(posterWidth) else Modifier.fillMaxWidth())
             .sizeIn(minHeight = MEDIA_ITEM_VERTICAL_HEIGHT.dp)
             .graphicsLayer {
                 scaleX = scale
@@ -99,10 +107,8 @@ fun MediaItemVertical(
                 showShadow = false,
                 sharedKey = posterKey,
                 modifier = Modifier
-                    .size(
-                        width = MEDIA_POSTER_SMALL_WIDTH.dp,
-                        height = MEDIA_POSTER_SMALL_HEIGHT.dp
-                    )
+                    .fillMaxWidth()
+                    .aspectRatio(PosterAspectRatio)
             )
 
             if (score != null && score > 0f) {
@@ -129,7 +135,7 @@ fun MediaItemVertical(
         Text(
             text = title,
             modifier = Modifier
-                .width(MEDIA_POSTER_SMALL_WIDTH.dp)
+                .fillMaxWidth()
                 .padding(horizontal = Spacing4),
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.labelLargeEmphasized,

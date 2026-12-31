@@ -25,7 +25,7 @@ private val GenrePlaceholderWidth = 80.dp
 private val GenrePlaceholderHeight = 32.dp
 
 /**
- * Genres as non-interactive, fully rounded pills that wrap onto as many lines as needed, so
+ * Genres as non-interactive, fully rounded grey pills (colour would make them look like buttons) that wrap onto as many lines as needed, so
  * every genre is visible without scrolling.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -57,8 +57,7 @@ fun DetailsGenres(
             genres.forEach { genre ->
                 DetailsPill(
                     text = genre.localized(),
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                 )
             }
         }

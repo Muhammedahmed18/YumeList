@@ -16,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -28,7 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.axiel7.moelist.R
 import com.axiel7.moelist.ui.composables.defaultPlaceholder
 import com.axiel7.moelist.data.model.media.BaseMediaDetails
-import com.axiel7.moelist.ui.theme.Spacing8
+import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.utils.ContextExtensions.copyToClipBoard
 
@@ -36,7 +35,7 @@ private const val COLLAPSED_SYNOPSIS_LINES = 6
 
 /**
  * Synopsis + background in a rounded section card. Tap the text or the Show more / Show less
- * pill to expand / collapse (size change uses the spatial spring), long-press to copy. The expanded state survives scrolling the section off screen.
+ * button to expand / collapse (size change uses the spatial spring), long-press to copy. The expanded state survives scrolling the section off screen.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -103,9 +102,7 @@ fun DetailsSynopsis(
                 DetailsExpandButton(
                     expanded = isExpanded,
                     onClick = toggleExpanded,
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(top = Spacing8)
+                    modifier = Modifier.padding(top = Spacing12)
                 )
             }
         }

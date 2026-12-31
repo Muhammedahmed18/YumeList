@@ -1,7 +1,10 @@
 package com.axiel7.moelist.ui.userlist.composables
 
-import com.axiel7.moelist.ui.theme.MinTouchTarget
-import com.axiel7.moelist.ui.composables.score.MyScoreBadge
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing16
+import com.axiel7.moelist.ui.theme.ShapeSmall
+import com.axiel7.moelist.ui.theme.ShapeLargeIncreased
+import com.axiel7.moelist.ui.composables.score.MyScoreShape
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -181,8 +184,8 @@ fun StandardUserMediaListItem(
                     modifier = Modifier.size(width = PosterWidth, height = PosterHeight)
                 )
 
-                // Score badge — bottom-left overlay (only when a score is given)
-                MyScoreBadge(
+                // Own score — bottom-left overlay (only when a score is given)
+                MyScoreShape(
                     score = score,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
@@ -201,7 +204,7 @@ fun StandardUserMediaListItem(
             Text(
                 text = title,
                 color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.titleMediumEmphasized,
+                style = MaterialTheme.typography.titleLargeEmphasized,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 2
             )
@@ -225,15 +228,16 @@ fun StandardUserMediaListItem(
                     }
                     statusText?.let {
                         Surface(
-                            shape = ShapeFull,
-                            color = if (isOngoing) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = if (isOngoing) MaterialTheme.colorScheme.onPrimaryContainer
-                            else MaterialTheme.colorScheme.onSecondaryContainer,
+                            shape = ShapeSmall,
+                            // Tertiary, so it doesn't match the +1 button
+                            color = if (isOngoing) MaterialTheme.colorScheme.tertiaryContainer
+                            else MaterialTheme.colorScheme.surfaceContainerHighest,
+                            contentColor = if (isOngoing) MaterialTheme.colorScheme.onTertiaryContainer
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
                         ) {
                             Text(
                                 text = it,
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelMediumEmphasized,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(
@@ -248,58 +252,62 @@ fun StandardUserMediaListItem(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            // Count with +1 beside it, over a full-width bar, at the foot of the column
+            // Count over its bar with +1 beside both, at the foot of the column
             Column(
                 modifier = Modifier.padding(top = Spacing8),
-                verticalArrangement = Arrangement.spacedBy(Spacing4)
+                verticalArrangement = Arrangement.spacedBy(Spacing8)
             ) {
                 // The minimum height keeps every card's rhythm the same when there's no +1
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = MinTouchTarget),
+                        .heightIn(min = PlusOneButtonHeight),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing8)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing16)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clearAndSetSemantics { contentDescription = progressDescription },
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(Spacing4),
                     ) {
-                        RollingNumberText(
-                            targetValue = userProgress ?: 0,
-                            modifier = Modifier.alignByBaseline(),
-                            style = MaterialTheme.typography.titleLargeEmphasized,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            // Only the unit may wrap to a second line, when a long count
-                            // leaves no room for it (the other spaces are non-breaking)
-                            text = buildString {
-                                append("\u00A0/\u00A0${totalProgress.toStringPositiveValueOrUnknown()}")
-                                if (progressUnit != null) append(" $progressUnit")
-                            },
-                            modifier = Modifier.alignByBaseline(),
-                            style = MaterialTheme.typography.labelLarge.tabular(),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Row(
+                            modifier = Modifier
+                                .clearAndSetSemantics { contentDescription = progressDescription },
+                        ) {
+                            RollingNumberText(
+                                targetValue = userProgress ?: 0,
+                                modifier = Modifier.alignByBaseline(),
+                                style = MaterialTheme.typography.headlineSmallEmphasized,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                // Only the unit may wrap to a second line, when a long count
+                                // leaves no room for it (the other spaces are non-breaking)
+                                text = buildString {
+                                    append("\u00A0/\u00A0${totalProgress.toStringPositiveValueOrUnknown()}")
+                                    if (progressUnit != null) append(" $progressUnit")
+                                },
+                                modifier = Modifier.alignByBaseline(),
+                                style = MaterialTheme.typography.titleSmall.tabular(),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        // Only when the total is known, so unknown-progress entries don't keep
+                        // an empty gap. Always the primary colour (not the status colour), so a
+                        // dropped item isn't drawn in the error colour.
+                        if ((totalProgress ?: 0) > 0) {
+                            ListProgressBar(
+                                progress = item.calculateProgressBarValue(),
+                                height = ListItemProgressBarHeight,
+                            )
+                        }
                     }
 
                     if (showQuickAdd && !stackQuickAdd) quickAddButton()
                 }
                 if (showQuickAdd && stackQuickAdd) quickAddButton()
-
-                // Only when the total is known, so unknown-progress entries don't keep
-                // an empty gap. Always the primary colour (not the status colour), so a
-                // dropped item isn't drawn in the error colour.
-                if ((totalProgress ?: 0) > 0) {
-                    ListProgressBar(
-                        progress = item.calculateProgressBarValue(),
-                        height = ListItemProgressBarHeight,
-                    )
-                }
             }
         }
     }
@@ -355,33 +363,37 @@ fun StandardUserMediaListItemPlaceholder(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            // Count, +1 and bar placeholders
+            // Count over its bar, and +1
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = MinTouchTarget),
+                    .heightIn(min = PlusOneButtonHeight),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(Spacing16)
             ) {
-                SkeletonBox(
-                    modifier = Modifier
-                        .width(64.dp)
-                        .height(20.dp)
-                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(Spacing12),
+                ) {
+                    SkeletonBox(
+                        modifier = Modifier
+                            .width(64.dp)
+                            .height(20.dp)
+                    )
+                    SkeletonBox(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(ListItemProgressBarHeight),
+                        shape = ShapeFull,
+                    )
+                }
                 SkeletonBox(
                     modifier = Modifier
                         .width(PlusOneButtonMinWidth)
                         .height(PlusOneButtonHeight),
-                    shape = ShapeFull,
+                    shape = ShapeLargeIncreased,
                 )
             }
-            Spacer(modifier = Modifier.height(Spacing4))
-            SkeletonBox(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(ListItemProgressBarHeight),
-                shape = ShapeFull,
-            )
         }
     }
 }

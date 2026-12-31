@@ -1,5 +1,6 @@
 package com.axiel7.moelist.ui.composables.media
 
+import com.axiel7.moelist.ui.theme.ShapeSmall
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -67,13 +68,13 @@ fun RelationTag(
 ) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelSmallEmphasized,
-        color = MaterialTheme.colorScheme.onPrimaryContainer,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSecondaryContainer,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
-            .clip(ShapeChip)
-            .background(MaterialTheme.colorScheme.primaryContainer)
+            .clip(ShapeSmall)
+            .background(MaterialTheme.colorScheme.secondaryContainer)
             .padding(horizontal = Spacing8, vertical = Spacing4)
     )
 }

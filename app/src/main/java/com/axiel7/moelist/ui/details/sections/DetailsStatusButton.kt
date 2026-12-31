@@ -38,11 +38,11 @@ import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.rounded.Add
 import com.axiel7.moelist.ui.icons.rounded.KeyboardArrowDown
-import com.axiel7.moelist.ui.theme.MinTouchTarget
+import com.axiel7.moelist.ui.theme.ButtonHeightMedium
 import com.axiel7.moelist.ui.theme.Motion
 
-/** Comfortable touch height for the status button (M3 small split buttons are 40dp). */
-private val StatusButtonHeight: Dp = MinTouchTarget
+/** Height of the status button (M3 Expressive "Medium"). */
+private val StatusButtonHeight: Dp = ButtonHeightMedium
 
 /**
  * The user's list status as an M3 Expressive **split button**.
@@ -114,7 +114,8 @@ fun DetailsStatusButton(
                     Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
                     Text(
                         text = shownStatus?.localized() ?: stringResource(R.string.add),
-                        // Wraps beside the poster, where "Plan to Watch" doesn't fit on one line
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                        // Wraps where a large font doesn't fit on one line
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )

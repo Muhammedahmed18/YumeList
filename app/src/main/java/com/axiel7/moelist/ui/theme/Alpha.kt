@@ -7,3 +7,5 @@ package com.axiel7.moelist.ui.theme
 const val AlphaTint = 0.12f
 /** Black backing of a chip drawn over a poster, keeping its text readable on any artwork. */
 const val AlphaPosterScrim = 0.55f
+/** Tonal containers over the blurred artwork of a header, which should shine through a little. */
+const val AlphaOverArtwork = 0.7f

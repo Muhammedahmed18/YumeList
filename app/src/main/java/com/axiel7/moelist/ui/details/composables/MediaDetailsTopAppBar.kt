@@ -1,5 +1,6 @@
 package com.axiel7.moelist.ui.details.composables
 
+import com.axiel7.moelist.ui.composables.TonalBarButton
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -13,8 +14,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -76,7 +75,7 @@ import androidx.compose.foundation.layout.Box
 import com.axiel7.moelist.ui.icons.rounded.MoreVert
 
 /**
- * The expanded bar is the icon row, a headlineSmallEmphasized title of one or two lines, the
+ * The expanded bar is the icon row, a headlineLargeEmphasized title of one or two lines, the
  * one-line alternative title (the bar's subtitle, titleMedium) and some bottom padding. The text
  * heights come from the theme's line heights and scale with the user's font size.
  */
@@ -85,8 +84,8 @@ private val ExpandedBottomPadding = 16.dp
 private const val MAX_TITLE_LINES = 2
 
 // Title skeleton while loading
-private val TitlePlaceholderWidth = 200.dp
-private val TitlePlaceholderHeight = 24.dp
+private val TitlePlaceholderWidth = 240.dp
+private val TitlePlaceholderHeight = 32.dp
 
 /**
  * M3 Expressive large flexible top app bar for the details screen. Expanded, it shows the title
@@ -209,8 +208,12 @@ fun MediaDetailsTopAppBar(
 
     val hasSubtitle = !altTitle.isNullOrBlank()
     val typography = MaterialTheme.typography
+    // A title that doesn't fit in two large lines gets the smaller style, so less of it is cut
+    var useSmallTitle by remember(title, screenWidth) { mutableStateOf(false) }
+    val expandedTitleStyle = if (useSmallTitle) typography.headlineSmallEmphasized
+    else typography.headlineLargeEmphasized
     val expandedHeight = with(LocalDensity.current) {
-        val titleHeight = typography.headlineSmallEmphasized.lineHeight.toDp() * titleLines
+        val titleHeight = expandedTitleStyle.lineHeight.toDp() * titleLines
         val subtitleHeight = if (hasSubtitle) typography.titleMedium.lineHeight.toDp() else 0.dp
         ExpandedIconRowHeight + titleHeight + subtitleHeight + ExpandedBottomPadding
     }
@@ -233,10 +236,12 @@ fun MediaDetailsTopAppBar(
                 overflow = TextOverflow.Ellipsis,
                 // A short title gives its second line back, so there's no gap above it
                 onTextLayout = {
-                    if (isExpandedRow && !it.hasVisualOverflow) titleLines = it.lineCount
+                    if (isExpandedRow) {
+                        if (!it.hasVisualOverflow) titleLines = it.lineCount
+                        else useSmallTitle = true
+                    }
                 },
-                // Fixed size for every title so short and long titles look the same
-                style = if (isExpandedRow) MaterialTheme.typography.headlineSmallEmphasized
+                style = if (isExpandedRow) expandedTitleStyle
                 else LocalTextStyle.current,
                 // Long-press copies the title (was on the hero title before). A plain tap does
                 // nothing, so no ripple: pointerInput instead of combinedClickable
@@ -258,7 +263,7 @@ fun MediaDetailsTopAppBar(
         } else null,
         expandedHeight = expandedHeight,
         navigationIcon = {
-            IconButton(onClick = navigateBack, shapes = IconButtonDefaults.shapes(),) {
+            TonalBarButton(onClick = navigateBack) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = stringResource(R.string.back)
@@ -272,7 +277,7 @@ fun MediaDetailsTopAppBar(
                 enter = fadeIn(Motion.fastEffects()) + scaleIn(Motion.fastSpatial()),
                 exit = fadeOut(Motion.fastEffects()) + scaleOut(Motion.fastSpatial()),
             ) {
-                IconButton(onClick = onEditClick, shapes = IconButtonDefaults.shapes(),) {
+                TonalBarButton(onClick = onEditClick) {
                     Icon(
                         imageVector = if (uiState.isNewEntry) Icons.Rounded.Add else Icons.Rounded.Edit,
                         contentDescription = if (uiState.isNewEntry) stringResource(R.string.add)
@@ -283,7 +288,7 @@ fun MediaDetailsTopAppBar(
             if (details?.status == MediaStatus.AIRING
                 || details?.status == MediaStatus.NOT_AIRED
             ) {
-                IconButton(
+                TonalBarButton(
                     onClick = {
                         val launcher = notificationPermissionLauncher
                         // Turning a reminder off needs no permission
@@ -298,7 +303,6 @@ fun MediaDetailsTopAppBar(
                             launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
                         }
                     },
-                    shapes = IconButtonDefaults.shapes(),
                 ) {
                     Icon(
                         imageVector = if (savedForNotification != null) Icons.Rounded.Notifications
@@ -311,7 +315,7 @@ fun MediaDetailsTopAppBar(
             // At most 3 icons in the bar (M3): View on MAL and Share live in the overflow menu.
             // Both need the loaded details
             if (details != null) Box {
-                IconButton(onClick = { showOverflowMenu = true }, shapes = IconButtonDefaults.shapes(),) {
+                TonalBarButton(onClick = { showOverflowMenu = true }) {
                     Icon(
                         imageVector = Icons.Rounded.MoreVert,
                         contentDescription = stringResource(R.string.more_options)

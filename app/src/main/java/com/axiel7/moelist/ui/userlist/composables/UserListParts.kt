@@ -1,5 +1,9 @@
 package com.axiel7.moelist.ui.userlist.composables
 
+import com.axiel7.moelist.ui.theme.ButtonHeightMedium
+import com.axiel7.moelist.ui.theme.ShapeLargeIncreased
+import com.axiel7.moelist.ui.theme.ShapeMedium
+import com.axiel7.moelist.ui.theme.connectedGridShape
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,7 +33,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.axiel7.moelist.R
-import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Motion
 
@@ -45,14 +48,13 @@ import com.axiel7.moelist.ui.theme.Motion
 val ListSegmentHorizontalPadding: Dp = Spacing12
 
 /** Visible height of the +1 button, mirrored by the loading placeholder. */
-internal val PlusOneButtonHeight = 40.dp
+internal val PlusOneButtonHeight = ButtonHeightMedium
 internal val PlusOneButtonMinWidth = 64.dp
 
 /**
  * One row of the user list: an M3 Expressive [SegmentedListItem] with the list's own margins and
  * colour. Rows sit [ListItemDefaults.SegmentedGap] (2dp) apart and read as one grouped surface:
- * large corners at the two ends of the list, small ones in between, all of them large while
- * pressed.
+ * 24dp corners at the two ends of the list, 8dp ones in between, all of them large while pressed.
  *
  * Use `index = 0, count = 1` for a standalone, fully rounded card (e.g. the tablet grid).
  *
@@ -76,6 +78,7 @@ fun ListSegment(
         .padding(horizontal = ListSegmentHorizontalPadding)
         .padding(top = if (index <= 0) 0.dp else ListItemDefaults.SegmentedGap)
     val shapes = ListItemDefaults.segmentedShapes(index = index, count = count)
+        .copy(shape = connectedGridShape(row = index, column = 0, rows = count, columns = 1))
     val colors = ListItemDefaults.segmentedColors(containerColor = containerColor)
     val contentPadding = PaddingValues(Spacing12)
 
@@ -149,7 +152,7 @@ fun ListProgressBar(
 // ---------------------------------------------------------------------------------------------
 
 /**
- * "+1" tonal button. Morphs to a rounded square while pressed (M3 Expressive pressed shape).
+ * "+1" tonal button, a tall rounded square whose corners tighten while pressed (M3 Expressive).
  *
  * @param description what it adds and to which title, read by screen readers instead of "+1"
  */
@@ -161,16 +164,16 @@ fun PlusOneButton(
 ) {
     FilledTonalButton(
         onClick = onClick,
-        shapes = ButtonDefaults.shapes(),
+        shapes = ButtonDefaults.shapes(shape = ShapeLargeIncreased, pressedShape = ShapeMedium),
         // A minimum, not a fixed height, so large fonts aren't clipped
         modifier = modifier
             .heightIn(min = PlusOneButtonHeight)
             .widthIn(min = PlusOneButtonMinWidth),
-        contentPadding = PaddingValues(horizontal = Spacing16),
+        contentPadding = PaddingValues(horizontal = Spacing12),
     ) {
         Text(
             text = stringResource(R.string.plus_one),
-            style = MaterialTheme.typography.titleSmallEmphasized,
+            style = MaterialTheme.typography.titleMediumEmphasized,
             modifier = Modifier.clearAndSetSemantics { contentDescription = description },
         )
     }

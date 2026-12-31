@@ -39,49 +39,48 @@ fun DetailsRecommendations(
 
     Column(modifier = modifier) {
         DetailsSectionTitle(text = stringResource(R.string.recommendations))
-        DetailsSectionCard(contentPadding = PaddingValues(vertical = Spacing12)) {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = Spacing12),
-                horizontalArrangement = Arrangement.spacedBy(Spacing12)
-            ) {
-                items(
-                    items = picks,
-                    key = { "${it.node.mediaType}-${it.node.id}" }
-                ) { recommendation ->
-                    val node = recommendation.node
-                    val posterKey = posterSharedKey(section, node.mediaType, node.id)
-                    val imageUrl = node.mainPicture?.large ?: node.mainPicture?.medium
-                    MediaItemVertical(
-                        imageUrl = imageUrl,
-                        posterKey = posterKey,
-                        title = node.userPreferredTitle(),
-                        score = node.mean.takeUnless { hideScore },
-                        subtitle = if (recommendation.numRecommendations > 0) {
-                            {
-                                Text(
-                                    text = pluralStringResource(
-                                        R.plurals.num_recommended_by,
-                                        recommendation.numRecommendations,
-                                        recommendation.numRecommendations
-                                    ),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        } else null,
-                        minLines = 2,
-                        onClick = dropUnlessResumed {
-                            navActionManager.toMediaDetails(
-                                node.mediaType,
-                                node.id,
-                                posterUrl = imageUrl,
-                                posterKey = posterKey,
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = DetailsHorizontalPadding),
+            horizontalArrangement = Arrangement.spacedBy(Spacing12)
+        ) {
+            items(
+                items = picks,
+                key = { "${it.node.mediaType}-${it.node.id}" }
+            ) { recommendation ->
+                val node = recommendation.node
+                val posterKey = posterSharedKey(section, node.mediaType, node.id)
+                val imageUrl = node.mainPicture?.large ?: node.mainPicture?.medium
+                MediaItemVertical(
+                    imageUrl = imageUrl,
+                    posterKey = posterKey,
+                    title = node.userPreferredTitle(),
+                    score = node.mean.takeUnless { hideScore },
+                    subtitle = if (recommendation.numRecommendations > 0) {
+                        {
+                            Text(
+                                text = pluralStringResource(
+                                    R.plurals.num_recommended_by,
+                                    recommendation.numRecommendations,
+                                    recommendation.numRecommendations
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
-                    )
-                }
+                    } else null,
+                    minLines = 2,
+                    posterWidth = DetailsRowPosterWidth,
+                    onClick = dropUnlessResumed {
+                        navActionManager.toMediaDetails(
+                            node.mediaType,
+                            node.id,
+                            posterUrl = imageUrl,
+                            posterKey = posterKey,
+                        )
+                    }
+                )
             }
         }
     }

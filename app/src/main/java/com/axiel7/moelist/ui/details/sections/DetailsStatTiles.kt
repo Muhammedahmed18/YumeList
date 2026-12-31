@@ -1,5 +1,12 @@
 package com.axiel7.moelist.ui.details.sections
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.ui.unit.dp
+import com.axiel7.moelist.ui.composables.ShapedIcon
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.connectedGridShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,9 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -43,13 +48,20 @@ import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.tabular
 import com.axiel7.moelist.ui.theme.MinAutoSizeFontSize
 
+private val ScoreIconSize = 48.dp
+private val StatTileMinHeight = 52.dp
+
+/** Width of the score tile, compared to the tiles beside it. */
+private const val SCORE_TILE_WEIGHT = 0.8f
+
 /**
- * Score, rank, popularity and members as four **connected tiles**: they sit 2dp apart, with
- * large corners on the outside of the row and small corners between tiles, so they read as
- * one group (the M3 Expressive connected style).
+ * The community score as the headline tile, with rank, popularity and members stacked beside it.
+ * The four are **connected tiles**: 2dp apart, with large corners on the outside of the group and
+ * small ones between tiles, so they read as one.
  *
  * Values shrink to fit (auto-size), so a long number like "1,234,567" never wraps or clips.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DetailsStatTiles(
     details: BaseMediaDetails?,
@@ -58,14 +70,6 @@ fun DetailsStatTiles(
     modifier: Modifier = Modifier,
 ) {
     val tiles = listOf(
-        StatTile(
-            value = details?.mean?.takeUnless { hideScore }.toStringOrNull()
-                ?: UNKNOWN_CHAR,
-            label = stringResource(R.string.score),
-            icon = Icons.Rounded.Star,
-            // Same star colour as every other score in the app (PosterScoreChip)
-            iconTint = MaterialTheme.colorScheme.tertiary,
-        ),
         StatTile(
             value = details?.rank?.let { "#$it" } ?: UNKNOWN_CHAR,
             label = stringResource(R.string.top_ranked),
@@ -83,55 +87,100 @@ fun DetailsStatTiles(
         ),
     )
 
-    // 2 x 2 at large font sizes, where four across would cut the labels off
-    val columns = if (LocalDensity.current.fontScale > LargeFontScale) 2 else tiles.size
-    val rows = tiles.chunked(columns)
-
-    Column(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = DetailsHorizontalPadding, vertical = Spacing4),
-        verticalArrangement = Arrangement.spacedBy(DetailsTileGap)
+            .padding(horizontal = DetailsHorizontalPadding)
+            // The score is as tall as the three tiles beside it
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(DetailsTileGap)
     ) {
-        rows.forEachIndexed { rowIndex, rowTiles ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    // Equal tile heights even if one label wraps differently
-                    .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(DetailsTileGap)
-            ) {
-                rowTiles.forEachIndexed { columnIndex, tile ->
-                    StatTileView(
-                        tile = tile,
-                        isLoading = isLoading,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clip(
-                                connectedGridShape(
-                                    row = rowIndex,
-                                    column = columnIndex,
-                                    rows = rows.size,
-                                    columns = columns
-                                )
+        ScoreTile(
+            value = details?.mean?.takeUnless { hideScore }.toStringOrNull() ?: UNKNOWN_CHAR,
+            isLoading = isLoading,
+            modifier = Modifier
+                .weight(SCORE_TILE_WEIGHT)
+                .fillMaxHeight()
+                .clip(connectedGridShape(row = 0, column = 0, rows = 1, columns = 2)),
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(DetailsTileGap)
+        ) {
+            tiles.forEachIndexed { index, tile ->
+                StatTileView(
+                    tile = tile,
+                    isLoading = isLoading,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(
+                            connectedGridShape(
+                                row = index,
+                                column = 1,
+                                rows = tiles.size,
+                                columns = 2
                             )
-                    )
-                }
+                        )
+                )
             }
         }
     }
 }
 
-/** Font scale above which the tiles move to two columns. */
-private const val LargeFontScale = 1.3f
-
 private data class StatTile(
     val value: String,
     val label: String,
     val icon: ImageVector,
-    val iconTint: Color? = null,
 )
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ScoreTile(
+    value: String,
+    isLoading: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val label = stringResource(R.string.score)
+    val valueStyle = MaterialTheme.typography.displaySmallEmphasized
+    Column(
+        modifier = modifier
+            .background(colors.tertiaryContainer)
+            .defaultPlaceholder(visible = isLoading)
+            // Read as one item by TalkBack: "Score, 8.61"
+            .clearAndSetSemantics { if (!isLoading) contentDescription = "$label, $value" }
+            .padding(Spacing12),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        // Same star colour as every other score in the app (PosterScoreChip)
+        ShapedIcon(
+            icon = Icons.Rounded.Star,
+            shape = MaterialShapes.Sunny,
+            size = ScoreIconSize,
+            containerColor = colors.tertiary,
+            contentColor = colors.onTertiary,
+        )
+        Text(
+            text = value,
+            style = valueStyle.tabular(),
+            color = colors.onTertiaryContainer,
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(
+                minFontSize = MinAutoSizeFontSize,
+                maxFontSize = valueStyle.fontSize
+            ),
+            modifier = Modifier.padding(top = Spacing4),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.onTertiaryContainer,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
 
 @Composable
 private fun StatTileView(
@@ -139,39 +188,44 @@ private fun StatTileView(
     isLoading: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Column(
+    val valueStyle = MaterialTheme.typography.titleMediumEmphasized
+    Row(
         modifier = modifier
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .defaultPlaceholder(visible = isLoading)
-            // Read as one item by TalkBack: "Score, 8.61"
+            // Read as one item by TalkBack: "Popularity, #12"
             .clearAndSetSemantics {
                 if (!isLoading) contentDescription = "${tile.label}, ${tile.value}"
             }
-            .padding(horizontal = Spacing8, vertical = Spacing16),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing4)
+            .heightIn(min = StatTileMinHeight)
+            .padding(horizontal = Spacing16, vertical = Spacing8),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing12)
     ) {
         Icon(
             imageVector = tile.icon,
             contentDescription = null,
-            tint = tile.iconTint ?: MaterialTheme.colorScheme.primary,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(IconSizeEmphasized)
         )
-        Text(
-            text = tile.value,
-            style = MaterialTheme.typography.titleMediumEmphasized.tabular(),
-            maxLines = 1,
-            autoSize = TextAutoSize.StepBased(
-                minFontSize = MinAutoSizeFontSize,
-                maxFontSize = MaterialTheme.typography.titleMedium.fontSize
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = tile.value,
+                style = valueStyle.tabular(),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = MinAutoSizeFontSize,
+                    maxFontSize = valueStyle.fontSize
+                )
             )
-        )
-        Text(
-            text = tile.label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+            Text(
+                text = tile.label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }

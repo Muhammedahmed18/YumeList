@@ -1,5 +1,9 @@
 package com.axiel7.moelist.ui.season
 
+import androidx.compose.foundation.layout.Row
+import com.axiel7.moelist.ui.theme.ScreenPadding
+import com.axiel7.moelist.ui.theme.ShapeMedium
+import com.axiel7.moelist.ui.theme.ShapeSmall
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
@@ -18,7 +22,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
@@ -27,15 +30,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Badge
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.FloatingToolbarExitDirection
 import androidx.compose.material3.FloatingToolbarScrollBehavior
@@ -49,7 +53,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberFloatingToolbarState
@@ -86,7 +91,7 @@ import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
-import com.axiel7.moelist.ui.composables.BackIconButton
+import com.axiel7.moelist.ui.composables.TonalBackButton
 import com.axiel7.moelist.ui.composables.EmptyState
 import com.axiel7.moelist.ui.composables.ErrorState
 import com.axiel7.moelist.ui.composables.LoadingState
@@ -284,12 +289,21 @@ private fun SeasonChartViewContent(
         onRetry = { event?.onApplyFilters() },
     )
 
+    val topAppBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     Scaffold(
+        modifier = Modifier.nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
+            MediumFlexibleTopAppBar(
                 title = {
+                    // The same lambda draws the large (expanded) and the small (collapsed) title
+                    val typography = MaterialTheme.typography
+                    val isExpandedTitle =
+                        LocalTextStyle.current.fontSize >= typography.headlineSmall.fontSize
                     Text(
                         text = stringResource(R.string.seasonal_chart),
+                        style = if (isExpandedTitle) typography.headlineLargeEmphasized
+                        else LocalTextStyle.current,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -310,8 +324,9 @@ private fun SeasonChartViewContent(
                     )
                 },
                 navigationIcon = {
-                    BackIconButton(onClick = { navActionManager?.goBack() })
+                    TonalBackButton(onClick = { navActionManager?.goBack() })
                 },
+                scrollBehavior = topAppBarScrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -390,16 +405,16 @@ private fun SeasonChartViewContent(
                     SeasonChartContentKind.GRID -> {
                         // New and continuing are different titles: each starts at the top
                         key(uiState.isNew) {
-                            LazyVerticalStaggeredGrid(
-                                columns = StaggeredGridCells.Adaptive(minSize = MEDIA_POSTER_SMALL_WIDTH.dp),
+                            LazyVerticalGrid(
+                                columns = GridCells.Adaptive(minSize = MEDIA_POSTER_SMALL_WIDTH.dp),
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(
-                                    start = Spacing12,
+                                    start = ScreenPadding,
                                     top = Spacing8,
-                                    end = Spacing12,
+                                    end = ScreenPadding,
                                     bottom = bottomBarPadding + ToolbarClearance
                                 ),
-                                verticalItemSpacing = Spacing16,
+                                verticalArrangement = Arrangement.spacedBy(Spacing16),
                                 horizontalArrangement = Arrangement.spacedBy(Spacing12)
                             ) {
                                 items(
@@ -411,49 +426,45 @@ private fun SeasonChartViewContent(
                                     val listStatus = item.node.myListStatus?.status
                                     val quickAddState = uiState.quickAdd[item.node.id]
                                     val posterKey = posterSharedKey(PosterSection.SEASON_CHART, MediaType.ANIME, item.node.id)
-                                    // Centred in its cell, which is wider than the poster
-                                    Box(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        contentAlignment = Alignment.TopCenter
-                                    ) {
-                                        MediaItemVertical(
-                                            imageUrl = item.node.mainPicture?.large,
-                                            posterKey = posterKey,
-                                            title = item.node.userPreferredTitle(),
-                                            // The status badge is drawn by QuickAddCorner below, so the
-                                            // quick-add button can turn into it
-                                            status = null,
-                                            // Respects the "hide scores" setting like every other screen
-                                            score = score.takeUnless { uiState.hideScore },
-                                            minLines = 2,
-                                            posterOverlay = {
-                                                QuickAddCorner(
-                                                    state = quickAddState,
-                                                    status = listStatus,
-                                                    onClick = {
-                                                        if (isLoggedIn) {
-                                                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                                            event?.onQuickAddPlanToWatch(item.node.id)
-                                                        } else showSignInSheet = true
-                                                    },
-                                                    modifier = Modifier.align(Alignment.TopEnd)
-                                                )
-                                            },
-                                            onClick = dropUnlessResumed {
-                                                navActionManager?.toMediaDetails(
-                                                    MediaType.ANIME,
-                                                    item.node.id,
-                                                    posterUrl = item.node.mainPicture?.large,
-                                                    posterKey = posterKey,
-                                                )
-                                            },
-                                            onLongClick = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                if (isLoggedIn) animeIdForEdit = item.node.id
-                                                else showSignInSheet = true
-                                            }
-                                        )
-                                    }
+                                    MediaItemVertical(
+                                        imageUrl = item.node.mainPicture?.large,
+                                        posterKey = posterKey,
+                                        title = item.node.userPreferredTitle(),
+                                        // The status badge is drawn by QuickAddCorner below, so the
+                                        // quick-add button can turn into it
+                                        status = null,
+                                        // Respects the "hide scores" setting like every other screen
+                                        score = score.takeUnless { uiState.hideScore },
+                                        minLines = 2,
+                                        // Fills its column
+                                        posterWidth = null,
+                                        posterOverlay = {
+                                            QuickAddCorner(
+                                                state = quickAddState,
+                                                status = listStatus,
+                                                onClick = {
+                                                    if (isLoggedIn) {
+                                                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                                        event?.onQuickAddPlanToWatch(item.node.id)
+                                                    } else showSignInSheet = true
+                                                },
+                                                modifier = Modifier.align(Alignment.TopEnd)
+                                            )
+                                        },
+                                        onClick = dropUnlessResumed {
+                                            navActionManager?.toMediaDetails(
+                                                MediaType.ANIME,
+                                                item.node.id,
+                                                posterUrl = item.node.mainPicture?.large,
+                                                posterKey = posterKey,
+                                            )
+                                        },
+                                        onLongClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            if (isLoggedIn) animeIdForEdit = item.node.id
+                                            else showSignInSheet = true
+                                        }
+                                    )
                                 }
                             }
                         }
@@ -534,7 +545,8 @@ private fun QuickAddCorner(
         when (current) {
             is CornerState.Status -> PosterStatusBadge(
                 status = current.status,
-                modifier = Modifier.padding(Spacing8)
+                modifier = Modifier.padding(Spacing8),
+                size = QuickAddSize,
             )
             else -> QuickAddButton(
                 state = if (current == CornerState.Adding) QuickAddState.ADDING else null,
@@ -566,8 +578,8 @@ private fun QuickAddButton(
     FilledIconButton(
         onClick = onClick,
         shapes = IconButtonDefaults.shapes(
-            shape = IconButtonDefaults.extraSmallRoundShape,
-            pressedShape = IconButtonDefaults.extraSmallPressedShape,
+            shape = ShapeMedium,
+            pressedShape = ShapeSmall,
         ),
         modifier = modifier
             .semantics {
@@ -575,7 +587,7 @@ private fun QuickAddButton(
                 if (state == QuickAddState.ADDING) stateDescription = busyLabel
             }
             .minimumInteractiveComponentSize()
-            .size(IconButtonDefaults.extraSmallContainerSize()),
+            .size(QuickAddSize),
         enabled = state == null,
         // Same colours while it adds: it's busy, not unavailable
         colors = IconButtonDefaults.filledIconButtonColors(
@@ -649,12 +661,21 @@ private class StillContent<S>(var state: S) {
     var hasChanged = false
 }
 
+/** Size of the "+" on a poster, and of the status badge that takes its place. */
+private val QuickAddSize = 32.dp
+
 /** The spinner shown in the quick-add button while adding. */
 private val QuickAddSpinnerSize = 24.dp
 
 // Toolbar labels are capped so long names don't push the other controls off screen
-private val SeasonLabelMaxWidth = 120.dp
+private val SeasonLabelMaxWidth = 136.dp
 private val FormatLabelMaxWidth = 72.dp
+
+/**
+ * What the toolbar's controls share the screen width with: the screen margins and the toolbar's
+ * own padding (8dp a side each), and the filters button (56dp) with its 8dp gap.
+ */
+private val ToolbarSurroundings = 96.dp
 
 /** Screens narrower than this hide the title count in the toolbar. */
 private val ToolbarCountMinScreenWidth = 400.dp
@@ -664,7 +685,8 @@ private val ToolbarClearance = 96.dp
 
 /**
  * M3 Expressive floating toolbar for the season chart: step to the previous / next season,
- * jump to any season from the season label, pick a format, or open the filters (show / sort).
+ * jump to any season from the season label or pick a format, with the filters (show / sort) as a
+ * button of their own beside it.
  * It slides away while scrolling down and returns on scroll up.
  */
 @Composable
@@ -680,84 +702,90 @@ private fun SeasonChartToolbar(
 ) {
     val formatText = uiState.selectedFormat?.localized() ?: stringResource(R.string.all)
     val count = uiState.formatCounts[uiState.selectedFormat] ?: 0
+    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
     // Small phones have no room for it; the top bar's subtitle shows the same number
-    val showCount = LocalConfiguration.current.screenWidthDp.dp >= ToolbarCountMinScreenWidth
+    val showCount = screenWidth >= ToolbarCountMinScreenWidth
+    val contentMaxWidth = screenWidth - ToolbarSurroundings
 
     HorizontalFloatingToolbar(
         expanded = true,
+        floatingActionButton = {
+            FloatingToolbarDefaults.VibrantFloatingActionButton(onClick = onFiltersClick) {
+                Icon(
+                    imageVector = Icons.Rounded.Tune,
+                    contentDescription = stringResource(R.string.filters)
+                )
+            }
+        },
         modifier = modifier,
+        colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
         scrollBehavior = scrollBehavior,
     ) {
-        IconButton(
-            onClick = onPreviousSeason,
-            enabled = !uiState.isLoading,
-            shapes = IconButtonDefaults.shapes(),
+        // Bounded here, as the toolbar itself lets its content grow past the screen
+        Row(
+            modifier = Modifier.widthIn(max = contentMaxWidth),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = Icons.Rounded.ChevronLeft,
-                contentDescription = stringResource(R.string.previous_season)
-            )
-        }
-        TextButton(
-            onClick = onSeasonClick,
-            shapes = ButtonDefaults.shapes(),
-            contentPadding = PaddingValues(horizontal = Spacing8),
-            // Shortens first when the toolbar doesn't fit, so every control stays on screen
-            modifier = Modifier.weight(1f, fill = false),
-        ) {
-            Text(
-                text = uiState.season.seasonYearText(),
-                style = MaterialTheme.typography.labelLargeEmphasized,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = SeasonLabelMaxWidth)
-            )
-        }
-        IconButton(
-            onClick = onNextSeason,
-            enabled = !uiState.isLoading,
-            shapes = IconButtonDefaults.shapes(),
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.ChevronRight,
-                contentDescription = stringResource(R.string.next_season)
-            )
-        }
+            IconButton(
+                onClick = onPreviousSeason,
+                enabled = !uiState.isLoading,
+                shapes = IconButtonDefaults.shapes(),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.ChevronLeft,
+                    contentDescription = stringResource(R.string.previous_season)
+                )
+            }
+            TextButton(
+                onClick = onSeasonClick,
+                shapes = ButtonDefaults.shapes(),
+                colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
+                contentPadding = PaddingValues(horizontal = Spacing4),
+                // Shortens first when the toolbar doesn't fit, so every control stays on screen
+                modifier = Modifier.weight(1f, fill = false),
+            ) {
+                Text(
+                    text = uiState.season.seasonYearText(),
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = SeasonLabelMaxWidth)
+                )
+            }
+            IconButton(
+                onClick = onNextSeason,
+                enabled = !uiState.isLoading,
+                shapes = IconButtonDefaults.shapes(),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = stringResource(R.string.next_season)
+                )
+            }
 
-        Spacer(Modifier.width(Spacing4))
+            Spacer(Modifier.width(Spacing4))
 
-        FilledTonalButton(
-            onClick = onFormatClick,
-            shapes = ButtonDefaults.shapes(),
-            contentPadding = PaddingValues(horizontal = Spacing12),
-        ) {
-            Text(
-                text = formatText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = FormatLabelMaxWidth)
-            )
-            if (showCount) {
-                Spacer(Modifier.width(Spacing8))
-                Badge(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ) {
-                    Text(text = count.toString())
+            Button(
+                onClick = onFormatClick,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = PaddingValues(horizontal = Spacing12),
+            ) {
+                Text(
+                    text = formatText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = FormatLabelMaxWidth)
+                )
+                if (showCount) {
+                    Spacer(Modifier.width(Spacing8))
+                    Badge(
+                        containerColor = MaterialTheme.colorScheme.onPrimary,
+                        contentColor = MaterialTheme.colorScheme.primary,
+                    ) {
+                        Text(text = count.toString())
+                    }
                 }
             }
-        }
-
-        Spacer(Modifier.width(Spacing4))
-
-        FilledIconButton(
-            onClick = onFiltersClick,
-            shapes = IconButtonDefaults.shapes(),
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Tune,
-                contentDescription = stringResource(R.string.filters)
-            )
         }
     }
 }

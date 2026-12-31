@@ -1,5 +1,16 @@
 package com.axiel7.moelist.ui.details.sections
 
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import com.axiel7.moelist.ui.composables.ShapedIcon
+import com.axiel7.moelist.ui.icons.Icons
+import com.axiel7.moelist.ui.icons.automirrored.rounded.MenuBook
+import com.axiel7.moelist.ui.icons.rounded.LiveTv
+import com.axiel7.moelist.ui.theme.AlphaOverArtwork
+import com.axiel7.moelist.ui.theme.ButtonHeightMedium
+import com.axiel7.moelist.ui.theme.ConnectedLargeOuterCorner
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,10 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,8 +36,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import com.axiel7.moelist.ui.theme.AlphaTint
-import com.axiel7.moelist.ui.theme.MinTouchTarget
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.anime.AnimeDetails
@@ -45,7 +51,6 @@ import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing12
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.theme.Spacing4
-import com.axiel7.moelist.ui.theme.Spacing2
 import com.axiel7.moelist.ui.theme.ShapePoster
 
 // Skeleton sizes, close to the elements they stand in for
@@ -53,13 +58,18 @@ private val HeroFactsPlaceholderWidth = 120.dp
 private val HeroCountPlaceholderWidth = 100.dp
 private val HeroCreatorPlaceholderWidth = 80.dp
 private val HeroPillPlaceholderHeight = 32.dp
-private val HeroStatusCardPlaceholderHeight = 40.dp
+/** The 56dp status button's own round ends, plus the panel's 8dp padding. */
+private val EntryPanelShape = RoundedCornerShape(36.dp)
+
+private val AiringIconSize = 44.dp
+
+private val HeroStatusCardPlaceholderHeight = 68.dp
 
 /**
  * Header of the details screen, drawn over [DetailsBackdrop]: the poster (the landing spot of
  * the shared poster transition) and, next to it, quick facts, studios / authors and the airing
- * status, followed by the list-status split button and the user's progress. The title lives in
- * the top app bar, which collapses into it.
+ * status. Under them, across the full width, the user's own entry: the list-status split button
+ * with their progress and score. The title lives in the top app bar, which collapses into it.
  */
 @Composable
 fun DetailsHero(
@@ -84,7 +94,7 @@ fun DetailsHero(
             top = Spacing4,
             bottom = Spacing16
         ),
-        verticalArrangement = Arrangement.spacedBy(Spacing12)
+        verticalArrangement = Arrangement.spacedBy(Spacing16)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing16)) {
             val posterDescription = stringResource(R.string.poster)
@@ -157,7 +167,7 @@ fun DetailsHero(
                         )
                         Text(
                             text = creators,
-                            style = MaterialTheme.typography.bodyMediumEmphasized,
+                            style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             // No line limit: this is the only place that lists them
                             modifier = Modifier.semantics {
@@ -177,34 +187,68 @@ fun DetailsHero(
                 details?.status?.let { status ->
                     AiringStatusCard(
                         status = status,
+                        isAnime = isAnime,
                         scheduleText = if (status == MediaStatus.AIRING) {
                             (details as? AnimeDetails)?.broadcast?.localDayAndTimeText()
                         } else null
                     )
                 }
-
-                if (details == null) {
-                    // Where the list button will be
-                    HeroPlaceholder(height = MinTouchTarget)
-                } else {
-                    DetailsStatusButton(
-                        currentStatus = details.myListStatus?.status,
-                        statuses = if (isAnime) ListStatus.listStatusAnimeValues
-                        else ListStatus.listStatusMangaValues,
-                        onEditClick = onEditClick,
-                        onStatusSelected = onStatusSelected,
-                        modifier = Modifier.fillMaxWidth(),
-                        isUpdating = isUpdatingStatus,
-                        pendingStatus = pendingStatus,
-                        isNotYetAired = isAnime && details.status == MediaStatus.NOT_AIRED,
-                    )
-                    DetailsProgress(
-                        details = details,
-                        isUpdatingStatus = isUpdatingStatus,
-                        onClick = onEditClick,
-                    )
-                }
             }
+        }
+
+        if (details == null) {
+            // Where the list button will be
+            HeroPlaceholder(height = ButtonHeightMedium)
+        } else {
+            ListEntry(
+                details = details,
+                isAnime = isAnime,
+                isUpdatingStatus = isUpdatingStatus,
+                pendingStatus = pendingStatus,
+                onEditClick = onEditClick,
+                onStatusSelected = onStatusSelected,
+            )
+        }
+    }
+}
+
+/**
+ * The user's entry: the status button on a panel with their progress and score, or just the
+ * button while the title isn't in their list.
+ */
+@Composable
+private fun ListEntry(
+    details: BaseMediaDetails,
+    isAnime: Boolean,
+    isUpdatingStatus: Boolean,
+    pendingStatus: ListStatus?,
+    onEditClick: () -> Unit,
+    onStatusSelected: (ListStatus) -> Unit,
+) {
+    val isInList = details.myListStatus != null
+    Surface(
+        shape = EntryPanelShape,
+        color = if (isInList) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(if (isInList) Spacing8 else 0.dp)) {
+            DetailsStatusButton(
+                currentStatus = details.myListStatus?.status,
+                statuses = if (isAnime) ListStatus.listStatusAnimeValues
+                else ListStatus.listStatusMangaValues,
+                onEditClick = onEditClick,
+                onStatusSelected = onStatusSelected,
+                modifier = Modifier.fillMaxWidth(),
+                isUpdating = isUpdatingStatus,
+                pendingStatus = pendingStatus,
+                isNotYetAired = isAnime && details.status == MediaStatus.NOT_AIRED,
+            )
+            DetailsProgress(
+                details = details,
+                isUpdatingStatus = isUpdatingStatus,
+                onClick = onEditClick,
+            )
         }
     }
 }
@@ -223,45 +267,62 @@ private fun HeroPlaceholder(
     )
 }
 
-/** Airing / publishing status with its color dot and, while airing, the local schedule. */
+/** Airing / publishing status with its icon and, while airing, the local schedule. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AiringStatusCard(
     status: MediaStatus,
+    isAnime: Boolean,
     scheduleText: String?,
 ) {
-    val statusColor = status.statusColor()
-    Card(
-        shape = RoundedCornerShape(DetailsCardCorner),
-        colors = CardDefaults.cardColors(
-            containerColor = statusColor.copy(alpha = AlphaTint),
-        ),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = Spacing16, vertical = Spacing12),
-            verticalArrangement = Arrangement.spacedBy(Spacing2)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing8)
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = statusColor,
-                    modifier = Modifier.size(DetailsStatusDotSize)
-                ) {}
-                Text(
-                    text = status.localized(),
-                    style = MaterialTheme.typography.titleSmallEmphasized,
-                    color = statusColor
-                )
-            }
+    val (iconContainer, iconContent) = status.statusColors()
+    val icon: @Composable () -> Unit = {
+        ShapedIcon(
+            icon = if (isAnime) Icons.Rounded.LiveTv else Icons.AutoMirrored.Rounded.MenuBook,
+            shape = MaterialShapes.Cookie9Sided,
+            size = AiringIconSize,
+            containerColor = iconContainer,
+            contentColor = iconContent,
+        )
+    }
+    val texts: @Composable () -> Unit = {
+        Column {
+            Text(
+                text = status.localized(),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
             if (!scheduleText.isNullOrEmpty()) {
                 Text(
                     text = scheduleText,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+    }
+    Surface(
+        shape = RoundedCornerShape(ConnectedLargeOuterCorner),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = AlphaOverArtwork),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        // With a large font the text needs the whole width beside the poster
+        if (LocalDensity.current.fontScale > DETAILS_LARGE_FONT_SCALE) {
+            Column(
+                modifier = Modifier.padding(Spacing12),
+                verticalArrangement = Arrangement.spacedBy(Spacing8),
+            ) {
+                icon()
+                texts()
+            }
+        } else {
+            Row(
+                modifier = Modifier.padding(Spacing12),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing12),
+            ) {
+                icon()
+                texts()
             }
         }
     }

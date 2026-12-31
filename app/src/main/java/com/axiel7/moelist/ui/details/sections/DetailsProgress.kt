@@ -1,5 +1,7 @@
 package com.axiel7.moelist.ui.details.sections
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,15 +20,16 @@ import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.anime.AnimeDetails
 import com.axiel7.moelist.data.model.manga.MangaDetails
 import com.axiel7.moelist.data.model.manga.MyMangaListStatus
-import com.axiel7.moelist.ui.composables.score.MyScoreBadge
+import com.axiel7.moelist.ui.composables.score.MyScoreShape
 import com.axiel7.moelist.data.model.media.BaseMediaDetails
-import com.axiel7.moelist.ui.theme.ShapeSmall
-import com.axiel7.moelist.ui.theme.Spacing4
+import com.axiel7.moelist.ui.theme.ShapeExtraLarge
+import com.axiel7.moelist.ui.theme.Spacing12
+import com.axiel7.moelist.ui.theme.Spacing16
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.userlist.composables.ListProgressBar
 
 /**
- * The user's progress bar, with the count and their score under it. Shown only for titles on
+ * The user's progress as a count over a bar, with their score beside both. Shown only for titles on
  * their list. Anime counts episodes; manga counts chapters (or volumes, when that is what the
  * user tracks), with the volumes on a second line. Tapping it opens the edit sheet.
  */
@@ -76,42 +79,50 @@ fun DetailsProgress(
             )
         }
 
-    Column(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(ShapeSmall)
+            .clip(ShapeExtraLarge)
             .clickable(
                 onClickLabel = stringResource(R.string.edit),
                 role = Role.Button,
                 onClick = { if (!isUpdatingStatus) onClick() }
-            ),
-        verticalArrangement = Arrangement.spacedBy(Spacing4)
+            )
+            .padding(horizontal = Spacing12, vertical = Spacing12),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing16)
     ) {
-        // No bar without a known total: there is nothing to measure against
-        if (total > 0) {
-            ListProgressBar(progress = progress.toFloat() / total)
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing8)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(Spacing8)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column {
                 Text(
                     text = progressText,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                 )
                 if (volumesText != null) {
                     Text(
                         text = volumesText,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-            MyScoreBadge(score = entry.score)
+            // No bar without a known total: there is nothing to measure against
+            if (total > 0) {
+                ListProgressBar(progress = progress.toFloat() / total)
+            }
         }
+        MyScoreShape(
+            score = entry.score,
+            size = EntryScoreSize,
+            style = MaterialTheme.typography.titleLargeEmphasized,
+        )
     }
 }
+
+private val EntryScoreSize = 52.dp
 
 /** "5 of 12 episodes", or "5 episodes, total unknown". */
 @Composable

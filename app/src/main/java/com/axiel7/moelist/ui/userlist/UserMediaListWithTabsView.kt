@@ -39,7 +39,6 @@ import com.axiel7.moelist.ui.base.TabRowItem
 import com.axiel7.moelist.ui.base.navigation.NavActionManager
 import com.axiel7.moelist.ui.composables.ProvideSnackbarOffset
 import com.axiel7.moelist.ui.editmedia.EditMediaSheet
-import com.axiel7.moelist.ui.theme.Spacing4
 import com.axiel7.moelist.ui.theme.Spacing8
 import com.axiel7.moelist.ui.userlist.composables.MediaListFormatSheet
 import com.axiel7.moelist.ui.userlist.composables.MediaListSortDialog
@@ -167,7 +166,7 @@ fun UserMediaListWithTabsView(
                             pagerState = pagerState,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = Spacing8, bottom = Spacing4),
+                                .padding(top = Spacing8),
                         )
                     }
 

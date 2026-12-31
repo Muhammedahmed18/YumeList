@@ -1,5 +1,6 @@
 package com.axiel7.moelist.ui.userlist
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -63,11 +64,13 @@ import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.userlist.composables.SetScoreDialog
 import com.axiel7.moelist.ui.userlist.composables.StandardUserMediaListItem
 import com.axiel7.moelist.ui.userlist.composables.StandardUserMediaListItemPlaceholder
-import com.axiel7.moelist.ui.theme.MediaGridMinCellWidth
 import kotlinx.coroutines.launch
 
 /** Placeholder rows shown below the list while more items load. */
 private const val LOAD_MORE_PLACEHOLDERS = 5
+
+/** Narrowest a card of the large-screen grid gets: the count, its bar and +1 sit side by side. */
+private val ListGridMinCellWidth = 340.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -283,8 +286,8 @@ fun UserMediaListView(
                         // Two columns can't form one segmented group, so each card stands alone
                         // (fully rounded) with a gap between rows
                         LazyVerticalGrid(
-                            // As many columns as fit: 2 on small tablets, more on large screens
-                            columns = GridCells.Adaptive(minSize = MediaGridMinCellWidth),
+                            // As many columns as fit: 2 on small tablets and in landscape, more on large screens
+                            columns = GridCells.Adaptive(minSize = ListGridMinCellWidth),
                             state = tabletGridState,
                             modifier = Modifier
                                 .fillMaxWidth(),
@@ -390,7 +393,7 @@ fun LoadingPlaceholder(
     } else {
         // Same grid as the loaded tablet list
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = MediaGridMinCellWidth),
+            columns = GridCells.Adaptive(minSize = ListGridMinCellWidth),
             modifier = modifier,
             contentPadding = padding,
             verticalArrangement = Arrangement.spacedBy(Spacing8),
