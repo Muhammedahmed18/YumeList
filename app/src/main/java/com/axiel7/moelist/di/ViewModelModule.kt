@@ -9,6 +9,7 @@ import com.axiel7.moelist.ui.more.notifications.NotificationsViewModel
 import com.axiel7.moelist.ui.more.settings.appearance.AppearanceViewModel
 import com.axiel7.moelist.ui.more.settings.content.ContentSettingsViewModel
 import com.axiel7.moelist.ui.more.settings.navigation.NavigationSettingsViewModel
+import com.axiel7.moelist.ui.news.NewsViewModel
 import com.axiel7.moelist.ui.onboarding.OnboardingViewModel
 import com.axiel7.moelist.ui.profile.ProfileViewModel
 import com.axiel7.moelist.ui.ranking.MediaRankingViewModel
@@ -46,6 +47,7 @@ val viewModelModule = module {
     }
     viewModelOf(::HomeViewModel)
     viewModelOf(::MainViewModel)
+    viewModelOf(::NewsViewModel)
     viewModelOf(::OnboardingViewModel)
     viewModel {
         NotificationsViewModel(

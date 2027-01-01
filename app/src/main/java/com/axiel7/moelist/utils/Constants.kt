@@ -6,6 +6,8 @@ const val MAL_API_URL = "https://api.myanimelist.net/v2/"
 const val MOELIST_PAGELINK = "yume://callback"
 const val ANIME_URL = "https://myanimelist.net/anime/"
 const val MANGA_URL = "https://myanimelist.net/manga/"
+/** Where MAL's news feed is (see NewsService). */
+const val MAL_SITE_URL = "https://myanimelist.net/"
 const val MAL_NEWS_URL = "https://myanimelist.net/news"
 const val MAL_ANNOUNCEMENTS_URL = "https://myanimelist.net/forum/?board=5"
 const val MAL_PROFILE_URL = "https://myanimelist.net/profile/"

@@ -52,6 +52,10 @@ class NavActionManager(
         navigator.navigate(Route.SeasonChart)
     }
 
+    fun toNews() {
+        navigator.navigate(Route.News)
+    }
+
     fun toUserList(mediaType: MediaType, status: ListStatus? = null) {
         navigator.navigate(Route.UserList(mediaType, status))
     }

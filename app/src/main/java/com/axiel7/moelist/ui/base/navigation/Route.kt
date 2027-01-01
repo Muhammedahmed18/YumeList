@@ -42,6 +42,9 @@ sealed interface Route : NavKey {
     data object SeasonChart : Route
 
     @Serializable
+    data object News : Route
+
+    @Serializable
     data object Profile : Route
 
     @Serializable

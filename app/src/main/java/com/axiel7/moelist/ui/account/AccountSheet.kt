@@ -62,7 +62,6 @@ import com.axiel7.moelist.ui.main.MainViewModel
 import com.axiel7.moelist.ui.theme.Spacing20
 import com.axiel7.moelist.utils.ContextExtensions.openCustomTab
 import com.axiel7.moelist.utils.MAL_ANNOUNCEMENTS_URL
-import com.axiel7.moelist.utils.MAL_NEWS_URL
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import com.axiel7.moelist.ui.theme.MinTouchTarget
@@ -82,7 +81,7 @@ private val GuestAvatarSize = 56.dp
  *   available, a button to the update screen sits before it
  * - Profile card (avatar, name, "View profile") that opens the Profile screen. A guest gets a
  *   sign-in card here instead, and no logout button
- * - Discover: MAL news and announcements
+ * - Discover: MAL news (in the app) and announcements (MAL's site)
  * - App: Notifications, Settings, About
  *
  * Tapping an item closes the sheet with its own animation first, then navigates, so the new
@@ -187,7 +186,7 @@ fun AccountSheet(
             )
         }
 
-        // Discover: external MAL pages
+        // Discover
         GroupLabel(text = stringResource(R.string.discover))
         SheetGroup {
             SettingsNavItem(
@@ -201,8 +200,7 @@ fun AccountSheet(
                 inSheet = true,
                 index = 0,
                 count = 2,
-                opensExternally = true,
-                onClick = { closeThen { context.openCustomTab(MAL_NEWS_URL) } }
+                onClick = { closeThen { navActionManager.toNews() } }
             )
             SettingsNavItem(
                 title = stringResource(R.string.mal_announcements),

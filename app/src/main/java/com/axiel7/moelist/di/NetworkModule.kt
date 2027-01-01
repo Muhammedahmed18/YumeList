@@ -6,6 +6,7 @@ import com.axiel7.moelist.data.network.TenraiApi
 import com.axiel7.moelist.data.network.TenraiService
 import com.axiel7.moelist.data.network.MalAuthService
 import com.axiel7.moelist.data.network.MalService
+import com.axiel7.moelist.data.network.NewsService
 import com.axiel7.moelist.data.network.TokenStore
 import com.axiel7.moelist.data.network.createAuthOkHttpClient
 import com.axiel7.moelist.data.network.createBaseOkHttpClient
@@ -17,6 +18,7 @@ import com.axiel7.moelist.utils.GITHUB_API_URL
 import com.axiel7.moelist.utils.TENRAI_API_URL
 import com.axiel7.moelist.utils.MAL_API_URL
 import com.axiel7.moelist.utils.MAL_OAUTH2_URL
+import com.axiel7.moelist.utils.MAL_SITE_URL
 import okhttp3.OkHttpClient
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.singleOf
@@ -60,6 +62,10 @@ val networkModule = module {
     single<GitHubService> {
         // Tenrai's client suits it too: no MAL headers, and a short limit for a call that can wait
         createRetrofit(get(named(TENRAI_CLIENT)), GITHUB_API_URL).create(GitHubService::class.java)
+    }
+    single<NewsService> {
+        // As above: a public feed, so no MAL headers
+        createRetrofit(get(named(TENRAI_CLIENT)), MAL_SITE_URL).create(NewsService::class.java)
     }
 
     singleOf(::Api)

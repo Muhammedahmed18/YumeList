@@ -5,6 +5,7 @@ import com.axiel7.moelist.data.repository.AnimeRepository
 import com.axiel7.moelist.data.repository.DefaultPreferencesRepository
 import com.axiel7.moelist.data.repository.LoginRepository
 import com.axiel7.moelist.data.repository.MangaRepository
+import com.axiel7.moelist.data.repository.NewsRepository
 import com.axiel7.moelist.data.repository.RecommendationRepository
 import com.axiel7.moelist.data.repository.SessionCleaner
 import com.axiel7.moelist.data.repository.UpdateRepository
@@ -29,6 +30,12 @@ val repositoryModule = module {
     singleOf(::UserRepository)
     singleOf(::RecommendationRepository)
     singleOf(::UpdateRepository)
+    single {
+        NewsRepository(
+            newsService = get(),
+            cacheFile = androidContext().cacheDir.resolve("news.json"),
+        )
+    }
     single {
         val context = androidContext()
         SessionCleaner(

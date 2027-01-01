@@ -75,6 +75,7 @@ import com.axiel7.moelist.ui.more.settings.SettingsView
 import com.axiel7.moelist.ui.more.settings.appearance.AppearanceView
 import com.axiel7.moelist.ui.more.settings.content.ContentSettingsView
 import com.axiel7.moelist.ui.more.settings.navigation.NavigationSettingsView
+import com.axiel7.moelist.ui.news.NewsView
 import com.axiel7.moelist.ui.profile.ProfileView
 import com.axiel7.moelist.ui.ranking.MediaRankingView
 import com.axiel7.moelist.ui.recommendations.RecommendationsView
@@ -240,6 +241,14 @@ fun MainNavigation(
                     NavScreen {
                         SeasonChartView(
                             isLoggedIn = loggedIn,
+                            navActionManager = navActionManager
+                        )
+                    }
+                }
+
+                entry<Route.News> {
+                    NavScreen {
+                        NewsView(
                             navActionManager = navActionManager
                         )
                     }
