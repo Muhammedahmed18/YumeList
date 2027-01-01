@@ -5,10 +5,22 @@
         <exclude
             domain="file"
             path="datastore/account.preferences_pb" />
+        <exclude
+            domain="file"
+            path="datastore/account.enc" />
+        <exclude
+            domain="sharedpref"
+            path="account_key.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude
             domain="file"
             path="datastore/account.preferences_pb" />
+        <exclude
+            domain="file"
+            path="datastore/account.enc" />
+        <exclude
+            domain="sharedpref"
+            path="account_key.xml" />
     </device-transfer>
 </data-extraction-rules>

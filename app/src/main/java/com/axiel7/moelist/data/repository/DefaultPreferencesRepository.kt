@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -51,7 +52,8 @@ class MalSession(
 
 /**
  * App preferences, kept in two files:
- * - [accountStore]: the sign-in and what was fetched for that account. It's left out of Android
+ * - [accountStore]: the sign-in and what was fetched for that account. It's encrypted (see
+ *   [com.axiel7.moelist.data.local.AccountDataStore]) and left out of Android
  *   backup and device transfer (see res/xml/backup_rules.xml and data_extraction_rules.xml).
  * - [dataStore]: everything else, which is backed up.
  */
@@ -638,6 +640,32 @@ class DefaultPreferencesRepository(
                     settings.edit { prefs -> ACCOUNT_KEYS.forEach { prefs.remove(it) } }
                 }
             }
+
+        /**
+         * Moves the account data out of the unencrypted [plain] file into the encrypted one. The
+         * old copy is only removed once the new one is on disk.
+         */
+        fun accountEncryptionMigration(plain: DataStore<Preferences>) =
+            object : DataMigration<Preferences> {
+                override suspend fun shouldMigrate(currentData: Preferences): Boolean =
+                    plain.data.first().asMap().isNotEmpty()
+
+                override suspend fun migrate(currentData: Preferences): Preferences {
+                    val old = plain.data.first()
+                    // A sign-in there is the newer one: it's from an older version, or from a
+                    // start that couldn't read the key
+                    return if (old[ACCESS_TOKEN_KEY] == null && currentData[ACCESS_TOKEN_KEY] != null) {
+                        currentData
+                    } else old
+                }
+
+                override suspend fun cleanUp() {
+                    plain.edit { it.clear() }
+                }
+            }
+
+        /** What's left when the encrypted account file can't be read anymore: asks to sign in again. */
+        val lostAccountData: Preferences get() = preferencesOf(SESSION_EXPIRED_KEY to true)
 
         private fun <T> MutablePreferences.copyFrom(source: Preferences, key: Preferences.Key<T>) {
             source[key]?.let { this[key] = it }

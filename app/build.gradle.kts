@@ -109,6 +109,10 @@ dependencies {
 
     implementation("androidx.browser:browser:1.10.0")
     implementation("androidx.datastore:datastore-preferences:1.3.0")
+    // Encrypts the account file (see AccountDataStore); tink-android is the newer version of the
+    // Tink it comes with
+    implementation("androidx.datastore:datastore-tink:1.3.0")
+    implementation("com.google.crypto.tink:tink-android:1.24.0")
     implementation("androidx.work:work-runtime:2.12.0")
     implementation("androidx.core:core-splashscreen:1.2.0")
 
