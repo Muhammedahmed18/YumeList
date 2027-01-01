@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,12 +24,15 @@ import androidx.compose.ui.unit.Dp
 import com.axiel7.moelist.ui.composables.LocalNavMotion
 import com.axiel7.moelist.ui.composables.NavMotionKind
 import com.axiel7.moelist.ui.composables.NavMotionState
+import com.axiel7.moelist.ui.composables.PredictiveBackNavDisplay
 import com.axiel7.moelist.ui.composables.cardGesturePopEnter
 import com.axiel7.moelist.ui.composables.cardGesturePopExit
 import com.axiel7.moelist.ui.composables.cardPopEnter
 import com.axiel7.moelist.ui.composables.cardPopExit
 import com.axiel7.moelist.ui.composables.cardPushEnter
 import com.axiel7.moelist.ui.composables.cardPushExit
+import com.axiel7.moelist.ui.composables.rememberPredictiveBackDecorator
+import com.axiel7.moelist.ui.composables.rememberPredictiveBackState
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -48,7 +52,6 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
-import androidx.navigation3.ui.NavDisplay
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.media.ListStatus
 import com.axiel7.moelist.data.model.media.MediaType
@@ -115,6 +118,12 @@ fun MainNavigation(
     val screenFade = Motion.effects<Float>()
     val tabFade = Motion.fastEffects<Float>()
     val navMotion = remember { NavMotionState() }
+
+    val predictiveBack = rememberPredictiveBackState()
+    DisposableEffect(navigator, predictiveBack) {
+        navigator.onNavigate = predictiveBack::onNavigate
+        onDispose { navigator.onNavigate = {} }
+    }
 
     // NavDisplay keeps each entry's content lambda until the back stack changes, so anything
     // the screens read has to come through state
@@ -385,12 +394,18 @@ fun MainNavigation(
                 }
             }
 
-            NavDisplay(
-                entries = navigationState.toEntries(entries),
+            PredictiveBackNavDisplay(
+                state = predictiveBack,
+                entries = navigationState.toEntries(
+                    pageDecorator = rememberPredictiveBackDecorator(predictiveBack),
+                    entryProvider = entries,
+                ),
                 onBack = navigator::goBack,
+                // Back swipes: every screen shrinks and follows the finger (see PredictiveBack.kt)
+                onGesture = { navMotion.kind = NavMotionKind.Gesture },
                 // A page sliding out must not draw over the navigation rail
                 modifier = modifier.clipToBounds(),
-                // Stacked cards for every screen (see NavMotion.kt). Switching tabs and the
+                // Otherwise: stacked cards for every screen (see NavMotion.kt). Switching tabs and the
                 // full-screen poster viewer crossfade instead, in both directions; on back the
                 // screen underneath stays opaque.
                 transitionSpec = {
@@ -412,13 +427,13 @@ fun MainNavigation(
                         cardPopEnter() togetherWith cardPopExit()
                     }
                 },
-                predictivePopTransitionSpec = { swipeEdge ->
+                buttonPopTransitionSpec = {
                     if (isFadeTransition()) {
                         navMotion.kind = NavMotionKind.Fade
                         EnterTransition.None togetherWith fadeOut(animationSpec = screenFade)
                     } else {
                         navMotion.kind = NavMotionKind.Pop
-                        cardGesturePopEnter() togetherWith cardGesturePopExit(swipeEdge)
+                        cardGesturePopEnter() togetherWith cardGesturePopExit()
                     }
                 },
             )

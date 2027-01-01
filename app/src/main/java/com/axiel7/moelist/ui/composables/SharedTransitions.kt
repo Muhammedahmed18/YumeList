@@ -99,13 +99,18 @@ fun Modifier.sharedPoster(
     val landed = remember { LandedFlag() }
     if (!flyOnExit) {
         val t = animatedScope.transition
-        if (t.currentState == EnterExitState.Visible && t.targetState == EnterExitState.Visible) {
+        // A back swipe during the flight also lands it, or the poster wouldn't move with its page
+        val isSwipedBack = t.targetState == EnterExitState.PostExit &&
+            LocalNavMotion.current?.kind == NavMotionKind.Gesture
+        if (isSwipedBack ||
+            (t.currentState == EnterExitState.Visible && t.targetState == EnterExitState.Visible)
+        ) {
             landed.value = true
         }
         if (landed.value) return this
     }
     // Opening details (landing on the hero poster) keeps the expressive bounce. Going back uses a
-    // non-overshooting spec, so a predictive-back swipe tracks the finger and lands without a wobble.
+    // non-overshooting spec, so it lands without a wobble.
     val openSpec = Motion.spatial<Rect>()
     val backSpec = Motion.effects<Rect>()
     val heroWidthPx = with(LocalDensity.current) { MEDIA_POSTER_BIG_WIDTH.dp.toPx() }

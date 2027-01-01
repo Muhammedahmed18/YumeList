@@ -9,6 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -36,14 +37,21 @@ class NavigationState(
     /** The screen on top. */
     val currentRoute: NavKey get() = currentStack.last()
 
-    /** The entries NavDisplay shows: Home's stack, then the current tab's. */
+    /**
+     * The entries NavDisplay shows: Home's stack, then the current tab's. [pageDecorator] is
+     * drawn around every screen.
+     */
     @Composable
-    fun toEntries(entryProvider: (NavKey) -> NavEntry<NavKey>): List<NavEntry<NavKey>> {
+    fun toEntries(
+        pageDecorator: NavEntryDecorator<NavKey>,
+        entryProvider: (NavKey) -> NavEntry<NavKey>,
+    ): List<NavEntry<NavKey>> {
         // Every stack is decorated, also the hidden ones, so they keep their state and ViewModels
         val entries = backStacks.mapValues { (_, stack) ->
             rememberDecoratedNavEntries(
                 backStack = stack,
                 entryDecorators = listOf(
+                    pageDecorator,
                     rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
                     rememberViewModelStoreNavEntryDecorator<NavKey>(),
                 ),

@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
-import androidx.navigationevent.NavigationEvent
 import com.axiel7.moelist.ui.theme.ElevationPage
 import com.axiel7.moelist.ui.theme.ShapeLarge
 
@@ -33,10 +32,10 @@ import com.axiel7.moelist.ui.theme.ShapeLarge
  * Stacked-card navigation motion: the new page slides in over the previous one, which stays in
  * place while shrinking and fading. Back plays the same in reverse.
  *
- * These are timed tweens, not theme springs: screen transitions need a fixed length, and a
- * predictive back swipe has to map onto it. Anything else animating with the navigation
- * transition must not run longer than [GestureDurationMillis], or the swipe no longer covers the
- * whole motion.
+ * These are timed tweens, not theme springs: screen transitions need a fixed length.
+ *
+ * Swiping back from an edge has its own motion, see PredictiveBack.kt. The "gesture" specs here are
+ * for the back button being held down, which Android also reports as a gesture (Android 16+).
  */
 private const val CardDurationMillis = 400
 private const val GestureDurationMillis = 300
@@ -76,22 +75,22 @@ fun AnimatedContentTransitionScope<*>.cardPopExit(): ExitTransition =
         animationSpec = cardSpec(),
     )
 
-/** Predictive back: [cardPopEnter], scrubbed by the swipe. */
+/** Held back button: [cardPopEnter], following the press. */
 fun cardGesturePopEnter(): EnterTransition =
     scaleIn(animationSpec = gestureSpec(), initialScale = CoveredScale) +
         fadeIn(animationSpec = gestureSpec(), initialAlpha = CoveredAlpha)
 
-/**
- * Predictive back: the top page moves the way the finger does, so away from the edge the swipe
- * started on (physical left / right, whatever the layout direction).
- */
-fun cardGesturePopExit(swipeEdge: Int): ExitTransition =
-    slideOutHorizontally(animationSpec = gestureSpec<IntOffset>()) { width ->
-        if (swipeEdge == NavigationEvent.EDGE_RIGHT) -width else width
-    }
+/** Held back button: the top page moves out to the right. */
+fun cardGesturePopExit(): ExitTransition =
+    slideOutHorizontally(animationSpec = gestureSpec<IntOffset>()) { width -> width }
 
 /** Which navigation motion is running, set by the NavDisplay transitions in MainNavigation. */
-enum class NavMotionKind { Push, Pop, Fade }
+enum class NavMotionKind {
+    Push, Pop, Fade,
+
+    /** A back swipe, which draws its own motion (see PredictiveBack.kt). */
+    Gesture,
+}
 
 /**
  * A plain field, not snapshot state, on purpose: it's written from inside the NavDisplay transition
@@ -123,7 +122,7 @@ fun AnimatedVisibilityScope.ProvideNavAnimatedScope(content: @Composable () -> U
                 // block, so a navigation doesn't recompose the page.
                 .graphicsLayer {
                     // The top page is the one arriving on push and the one leaving on back.
-                    // Crossfades have none.
+                    // Crossfades have none, and a back swipe shapes its page itself.
                     val isMovingTopPage = transition.currentState != transition.targetState &&
                         when (motion?.kind) {
                             NavMotionKind.Push -> transition.targetState == EnterExitState.Visible
