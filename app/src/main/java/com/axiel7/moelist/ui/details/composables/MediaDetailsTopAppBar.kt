@@ -41,11 +41,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.core.content.ContextCompat
-import com.axiel7.moelist.App
 import com.axiel7.moelist.R
 import com.axiel7.moelist.data.model.anime.AnimeDetails
 import com.axiel7.moelist.data.model.media.MediaStatus
-import com.axiel7.moelist.data.model.media.TitleLanguage
 import com.axiel7.moelist.ui.composables.LocalSnackbarHostState
 import com.axiel7.moelist.ui.composables.SnackbarType
 import com.axiel7.moelist.ui.composables.showAppSnackbar
@@ -97,6 +95,9 @@ private val TitlePlaceholderHeight = 32.dp
 fun MediaDetailsTopAppBar(
     uiState: MediaDetailsUiState,
     event: MediaDetailsEvent?,
+    // Titles of the item tapped on the previous screen, shown until the details have loaded
+    initialTitle: String?,
+    initialSecondaryTitle: String?,
     scrollBehavior: TopAppBarScrollBehavior,
     navigateBack: () -> Unit,
     onOpenClick: () -> Unit,
@@ -189,11 +190,8 @@ fun MediaDetailsTopAppBar(
         } else null
 
     val details = uiState.mediaDetails
-    val title = details?.userPreferredTitle().orEmpty()
-    // Hidden when it would only repeat the title (e.g. English titles with no English name)
-    val altTitle = (if (App.titleLanguage == TitleLanguage.ENGLISH) details?.title
-    else details?.alternativeTitles?.en)
-        ?.takeUnless { it == title }
+    val title = (if (details != null) details.userPreferredTitle() else initialTitle).orEmpty()
+    val altTitle = if (details != null) details.secondaryTitle() else initialSecondaryTitle
     // Only true once the bar has (almost) collapsed; derivedStateOf so scrolling doesn't
     // recompose the bar on every frame
     var showOverflowMenu by remember { mutableStateOf(false) }

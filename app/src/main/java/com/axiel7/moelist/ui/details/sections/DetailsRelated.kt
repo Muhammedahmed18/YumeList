@@ -37,6 +37,7 @@ private data class RelatedRow(
     val id: Int,
     val imageUrl: String?,
     val title: String,
+    val secondaryTitle: String?,
     val relation: String,
     val relationType: RelationType,
     val mediaType: MediaType,
@@ -68,6 +69,7 @@ fun DetailsRelated(
             id = it.node.id,
             imageUrl = it.node.mainPicture?.large,
             title = it.node.userPreferredTitle(),
+            secondaryTitle = it.node.secondaryTitle(),
             relation = it.relationType.localized(),
             relationType = it.relationType,
             mediaType = MediaType.ANIME,
@@ -77,6 +79,7 @@ fun DetailsRelated(
             id = it.node.id,
             imageUrl = it.node.mainPicture?.large,
             title = it.node.userPreferredTitle(),
+            secondaryTitle = it.node.secondaryTitle(),
             relation = it.relationType.localized(),
             relationType = it.relationType,
             mediaType = MediaType.MANGA,
@@ -113,6 +116,8 @@ fun DetailsRelated(
                                 row.id,
                                 posterUrl = row.imageUrl,
                                 posterKey = posterSharedKey(relatedSection, row.mediaType, row.id),
+                                title = row.title,
+                                secondaryTitle = row.secondaryTitle,
                             )
                         }
                     )
@@ -183,6 +188,8 @@ fun DetailsRelated(
                                 row.id,
                                 posterUrl = row.imageUrl,
                                 posterKey = posterSharedKey(relatedSection, row.mediaType, row.id),
+                                title = row.title,
+                                secondaryTitle = row.secondaryTitle,
                             )
                         }
                     )

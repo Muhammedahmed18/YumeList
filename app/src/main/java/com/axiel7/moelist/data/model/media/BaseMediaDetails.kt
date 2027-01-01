@@ -58,6 +58,8 @@ abstract class BaseMediaDetails : BaseResponse {
 
     fun userPreferredTitle() = title(App.titleLanguage)
 
+    fun secondaryTitle() = secondaryTitle(title, alternativeTitles?.en, userPreferredTitle())
+
     fun title(language: TitleLanguage) = when (language) {
         TitleLanguage.ROMAJI -> title
         TitleLanguage.ENGLISH ->

@@ -1,0 +1,13 @@
+# Baseline profile: the app code Android compiles ahead of time instead of on first use, so the
+# first launch and the first scroll of each screen are smooth. The libraries bring their own.
+# Written by hand with wildcards, so new screens are covered without touching it.
+HSPLcom/axiel7/moelist/App;->**(**)**
+HSPLcom/axiel7/moelist/data/**->**(**)**
+HSPLcom/axiel7/moelist/di/**->**(**)**
+HSPLcom/axiel7/moelist/ui/**->**(**)**
+HSPLcom/axiel7/moelist/utils/**->**(**)**
+Lcom/axiel7/moelist/App;
+Lcom/axiel7/moelist/data/**;
+Lcom/axiel7/moelist/di/**;
+Lcom/axiel7/moelist/ui/**;
+Lcom/axiel7/moelist/utils/**;

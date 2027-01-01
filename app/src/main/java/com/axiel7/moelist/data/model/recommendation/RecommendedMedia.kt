@@ -7,6 +7,7 @@ import com.axiel7.moelist.data.model.media.MainPicture
 import com.axiel7.moelist.data.model.media.MediaFormat
 import com.axiel7.moelist.data.model.media.MediaType
 import com.axiel7.moelist.data.model.media.TitleLanguage
+import com.axiel7.moelist.data.model.media.secondaryTitle
 import kotlinx.serialization.Serializable
 
 /**
@@ -36,6 +37,8 @@ data class RecommendedMedia(
     val reasonTitleJa: String? = null,
 ) {
     fun userPreferredTitle() = preferredTitle(title, titleEn, titleJa)
+
+    fun secondaryTitle() = secondaryTitle(title, titleEn, userPreferredTitle())
 
     fun reasonPreferredTitle(): String? =
         reasonTitle?.let { preferredTitle(it, reasonTitleEn, reasonTitleJa) }

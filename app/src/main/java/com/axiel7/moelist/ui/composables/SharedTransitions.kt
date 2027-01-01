@@ -1,14 +1,7 @@
 package com.axiel7.moelist.ui.composables
 
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
-import com.axiel7.moelist.ui.composables.media.MEDIA_POSTER_BIG_WIDTH
-import kotlin.math.abs
-
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -16,10 +9,8 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Shape
 import com.axiel7.moelist.data.model.media.MediaType
-import com.axiel7.moelist.ui.theme.Motion
 import com.axiel7.moelist.ui.theme.ShapePoster
 
 /**
@@ -109,25 +100,21 @@ fun Modifier.sharedPoster(
         }
         if (landed.value) return this
     }
-    // Opening details (landing on the hero poster) keeps the expressive bounce. Going back uses a
-    // non-overshooting spec, so it lands without a wobble.
-    val openSpec = Motion.spatial<Rect>()
-    val backSpec = Motion.effects<Rect>()
-    val heroWidthPx = with(LocalDensity.current) { MEDIA_POSTER_BIG_WIDTH.dp.toPx() }
-
     return with(sharedScope) {
         this@sharedPoster.sharedElement(
             sharedContentState = rememberSharedContentState(key = key),
             animatedVisibilityScope = animatedScope,
-            boundsTransform = BoundsTransform { _, target ->
-                if (abs(target.width - heroWidthPx) < 1f) openSpec else backSpec
-            },
+            // In step with the page it lands on: a spring would arrive at another moment and wobble
+            boundsTransform = PosterBoundsTransform,
             // Same shape as the poster itself, so nothing outside the poster (a list's edge,
             // the top bar) cuts it off while it's flying in the overlay
             clipInOverlayDuringTransition = OverlayClip(shape),
         )
     }
 }
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+private val PosterBoundsTransform = BoundsTransform { _, _ -> cardSpec() }
 
 /** Plain holder (not state): flipping it must not trigger a recomposition by itself. */
 private class LandedFlag {

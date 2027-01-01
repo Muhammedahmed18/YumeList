@@ -151,6 +151,8 @@ private fun MediaRankingListViewContent(
                     item.node.id,
                     posterUrl = item.node.mainPicture?.large,
                     posterKey = posterKey,
+                    title = item.node.userPreferredTitle(),
+                    secondaryTitle = item.node.secondaryTitle(),
                 )
             }
         )

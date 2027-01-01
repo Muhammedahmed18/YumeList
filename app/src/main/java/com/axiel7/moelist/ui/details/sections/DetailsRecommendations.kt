@@ -78,6 +78,8 @@ fun DetailsRecommendations(
                             node.id,
                             posterUrl = imageUrl,
                             posterKey = posterKey,
+                            title = node.userPreferredTitle(),
+                            secondaryTitle = node.secondaryTitle(),
                         )
                     }
                 )

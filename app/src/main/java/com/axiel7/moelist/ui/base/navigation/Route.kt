@@ -30,6 +30,10 @@ sealed interface Route : NavKey {
         // Shared-transition key of the tapped poster (see posterSharedKey), so the details hero
         // flies from exactly that poster. Null = no shared poster transition (e.g. deep links)
         val posterKey: String? = null,
+        // Titles of the tapped item. They set the height of the app bar, so without them the
+        // poster would jump to another spot when the details arrive
+        val title: String? = null,
+        val secondaryTitle: String? = null,
     ) : Route
 
     @Serializable

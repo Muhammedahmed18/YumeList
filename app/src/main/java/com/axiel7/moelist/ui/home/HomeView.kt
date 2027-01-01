@@ -705,6 +705,8 @@ private fun HomeViewContent(
                                     item.node.id,
                                     posterUrl = item.node.mainPicture?.large ?: item.node.mainPicture?.medium,
                                     posterKey = posterKey,
+                                    title = item.node.userPreferredTitle(),
+                                    secondaryTitle = item.node.secondaryTitle(),
                                 )
                             },
                         )
@@ -768,6 +770,8 @@ private fun HomeViewContent(
                                         it.node.id,
                                         posterUrl = posterUrl,
                                         posterKey = posterKey,
+                                        title = it.node.userPreferredTitle(),
+                                        secondaryTitle = it.node.secondaryTitle(),
                                     )
                                 }
                             )
@@ -907,6 +911,8 @@ private fun ForYouSection(
                                 item.id,
                                 posterUrl = item.picture,
                                 posterKey = posterKey,
+                                title = item.userPreferredTitle(),
+                                secondaryTitle = item.secondaryTitle(),
                             )
                         },
                         onAddToPlan = { onAddToPlan(item) },

@@ -20,13 +20,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
 import com.axiel7.moelist.ui.theme.ElevationPage
 import com.axiel7.moelist.ui.theme.ShapeLarge
+import kotlinx.coroutines.flow.first
 
 /**
  * Stacked-card navigation motion: the new page slides in over the previous one, which stays in
@@ -46,7 +52,8 @@ private const val CoveredAlpha = 0.6f
 
 private val CardEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
-private fun <T> cardSpec(): FiniteAnimationSpec<T> = tween(CardDurationMillis, easing = CardEasing)
+/** Timing of the card motion. The flying poster uses it too, so it lands together with its page. */
+fun <T> cardSpec(): FiniteAnimationSpec<T> = tween(CardDurationMillis, easing = CardEasing)
 
 private fun <T> gestureSpec(): FiniteAnimationSpec<T> =
     tween(GestureDurationMillis, easing = LinearEasing)
@@ -104,6 +111,25 @@ class NavMotionState {
 }
 
 val LocalNavMotion = compositionLocalOf<NavMotionState?> { null }
+
+/**
+ * False while this page is opening, then true for good (also after coming back to it). Heavy work
+ * that waits for it can't make the opening animation stutter.
+ */
+@Composable
+fun rememberHasLanded(): State<Boolean> {
+    val transition = LocalNavAnimatedVisibilityScope.current?.transition
+    fun isSettled() = transition == null ||
+        (transition.currentState == EnterExitState.Visible &&
+            transition.targetState == EnterExitState.Visible)
+
+    val hasLanded = rememberSaveable { mutableStateOf(isSettled()) }
+    LaunchedEffect(transition) {
+        snapshotFlow { isSettled() }.first { it }
+        hasLanded.value = true
+    }
+    return hasLanded
+}
 
 /**
  * Wraps a navigation destination:

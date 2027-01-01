@@ -68,6 +68,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import com.axiel7.moelist.ui.theme.ReadingMaxWidth
 import androidx.compose.foundation.layout.padding
 import com.axiel7.moelist.ui.composables.ErrorState
+import com.axiel7.moelist.ui.composables.rememberHasLanded
 import com.axiel7.moelist.ui.composables.rememberLoadErrorState
 import com.axiel7.moelist.ui.icons.Icons
 import com.axiel7.moelist.ui.icons.outlined.CloudOff
@@ -80,17 +81,27 @@ fun MediaDetailsView(
     navActionManager: NavActionManager,
     initialPosterUrl: String? = null,
     initialPosterKey: String? = null,
+    initialTitle: String? = null,
+    initialSecondaryTitle: String? = null,
 ) {
     val viewModel: MediaDetailsViewModel = koinViewModel { parametersOf(mediaType, mediaId) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    // The details load right away, but are only shown once the page has opened: building all the
+    // sections in the middle of the animation would make it stutter
+    val hasLanded by rememberHasLanded()
+    val openingState = remember { MediaDetailsUiState(mediaType = mediaType) }
+
     MediaDetailsContent(
-        uiState = uiState,
+        uiState = if (hasLanded) uiState else openingState,
+        hasLanded = hasLanded,
         event = viewModel,
         isLoggedIn = isLoggedIn,
         navActionManager = navActionManager,
         initialPosterUrl = initialPosterUrl,
         initialPosterKey = initialPosterKey,
+        initialTitle = initialTitle,
+        initialSecondaryTitle = initialSecondaryTitle,
     )
 }
 
@@ -106,11 +117,14 @@ private fun MediaDetailsContent(
     event: MediaDetailsEvent?,
     isLoggedIn: Boolean,
     navActionManager: NavActionManager,
+    hasLanded: Boolean = true,
     // Poster from the screen we came from: shown right away (and used as the landing spot of
     // the shared poster transition) until the full details have loaded
     initialPosterUrl: String? = null,
     // Shared-transition key of that poster, so the hero flies from exactly the poster tapped
     initialPosterKey: String? = null,
+    initialTitle: String? = null,
+    initialSecondaryTitle: String? = null,
 ) {
     val context = LocalContext.current
     val snackbarHostState = LocalSnackbarHostState.current
@@ -282,6 +296,7 @@ private fun MediaDetailsContent(
             // The tapped poster stays: swapping it for another size would load and blur it again
             imageUrl = initialPosterUrl ?: uiState.mediaDetails?.mainPicture?.medium,
             listState = listState,
+            isReady = hasLanded,
         )
 
         Scaffold(
@@ -291,6 +306,8 @@ private fun MediaDetailsContent(
                 MediaDetailsTopAppBar(
                     uiState = uiState,
                     event = event,
+                    initialTitle = initialTitle,
+                    initialSecondaryTitle = initialSecondaryTitle,
                     navigateBack = dropUnlessResumed { navActionManager.goBack() },
                     scrollBehavior = topAppBarScrollBehavior,
                     onOpenClick = { malUrl()?.let { context.openLink(it) } },

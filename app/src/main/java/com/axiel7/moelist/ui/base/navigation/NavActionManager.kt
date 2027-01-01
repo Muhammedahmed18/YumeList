@@ -29,6 +29,8 @@ class NavActionManager(
         id: Int,
         posterUrl: String? = null,
         posterKey: String? = null,
+        title: String? = null,
+        secondaryTitle: String? = null,
     ) {
         navigator.navigate(
             Route.MediaDetails(
@@ -36,6 +38,8 @@ class NavActionManager(
                 mediaId = id,
                 posterUrl = posterUrl,
                 posterKey = posterKey,
+                title = title,
+                secondaryTitle = secondaryTitle,
             )
         )
     }

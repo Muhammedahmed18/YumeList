@@ -54,6 +54,8 @@ private const val BACKDROP_ALPHA = 0.6f
 fun DetailsBackdrop(
     imageUrl: String?,
     listState: LazyListState,
+    // False while the page is opening: the first blur is slow enough to make that stutter
+    isReady: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val surface = MaterialTheme.colorScheme.surface
@@ -73,7 +75,9 @@ fun DetailsBackdrop(
                 alpha = (1f - scrolled / size.height).coerceIn(0f, 1f)
             }
     ) {
-        if (canBlur && imageUrl != null) {
+        if (canBlur && !isReady) {
+            // Nothing yet: the picture fades in once the page has opened
+        } else if (canBlur && imageUrl != null) {
             val context = LocalContext.current
             val request = remember(context, imageUrl) {
                 ImageRequest.Builder(context)

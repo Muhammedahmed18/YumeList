@@ -338,6 +338,8 @@ fun MainNavigation(
                             // The poster tapped on the previous screen (shared poster transition)
                             initialPosterUrl = args.posterUrl,
                             initialPosterKey = args.posterKey,
+                            initialTitle = args.title,
+                            initialSecondaryTitle = args.secondaryTitle,
                         )
                     }
                 }

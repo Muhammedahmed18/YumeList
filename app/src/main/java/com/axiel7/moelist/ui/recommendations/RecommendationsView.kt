@@ -258,6 +258,8 @@ private fun RecommendationsList(
             item.id,
             posterUrl = item.picture,
             posterKey = posterKey,
+            title = item.userPreferredTitle(),
+            secondaryTitle = item.secondaryTitle(),
         )
     }
 
