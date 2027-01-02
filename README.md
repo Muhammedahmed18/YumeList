@@ -12,7 +12,7 @@
 ![Android](https://img.shields.io/badge/Android-7.0%2B-B0C6FF?style=flat-square&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-B0C6FF?style=flat-square&logo=kotlin&logoColor=white)
 
-[**Download**](https://github.com/Muhammedahmed18/YumeList/releases/latest) · [**What's new in 3.0.0**](https://github.com/Muhammedahmed18/YumeList/releases/tag/v3.0.0) · [**Report a bug**](https://github.com/Muhammedahmed18/YumeList/issues)
+[**Download**](https://github.com/Muhammedahmed18/YumeList/releases/latest) · [**What's new**](https://github.com/Muhammedahmed18/YumeList/releases/latest) · [**Report a bug**](https://github.com/Muhammedahmed18/YumeList/issues)
 
 </div>
 
@@ -76,10 +76,10 @@ YumeList is an unofficial Android client for [MyAnimeList](https://myanimelist.n
 - Score, rank, popularity and member stat tiles
 - Airing status with the next broadcast time
 - Genres, synopsis, studios, source, characters, related titles and opening/ending themes
-- Status distribution and manga statistics (via Jikan)
+- Status distribution and manga statistics (via Tenrai)
 
 **Make it yours**
-- Set everything up in one screen on first launch: theme, colors, start tab, title language and more
+- Set everything up on first launch: theme, colors, start tab, title language and more
 - Light, dark or follow-system themes, plus **pure black mode** for OLED screens
 - **Color palettes**: Dynamic (your wallpaper), Yume Blue, Lavender, Sakura, Sunset, Matcha and Ocean
 - Material 3 Expressive design with smooth shared-element transitions
@@ -100,12 +100,12 @@ YumeList is an unofficial Android client for [MyAnimeList](https://myanimelist.n
 
 Get it from **[Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=yumelist)** for automatic updates, or download the APK directly from **[GitHub Releases](https://github.com/Muhammedahmed18/YumeList/releases/latest)**.
 
-| File | Choose it if… |
+| APK name contains | Choose it if… |
 |---|---|
-| `yumelist-v3.0.0-arm64-v8a-release.apk` | You have a modern phone (most devices from 2017 onward) |
-| `yumelist-v3.0.0-armeabi-v7a-release.apk` | You have an older 32-bit phone |
-| `yumelist-v3.0.0-x86_64-release.apk` / `x86` | You use an emulator or a Chromebook |
-| `yumelist-v3.0.0-universal-release.apk` | You're not sure. It works everywhere, but it's bigger |
+| `arm64-v8a` | You have a modern phone (most devices from 2017 onward) |
+| `armeabi-v7a` | You have an older 32-bit phone |
+| `x86_64` / `x86` | You use an emulator or a Chromebook |
+| `universal` | You're not sure. It works everywhere, but it's bigger |
 
 Requires **Android 7.0 (API 24)** or newer.
 
@@ -120,8 +120,9 @@ Requires **Android 7.0 (API 24)** or newer.
    - **Redirect URL:** `yume://callback`
 3. Create a `private.properties` file in the project root:
    ```properties
-   CLIENT_ID="your_mal_api_client_id"
+   CLIENT_ID=your_mal_api_client_id
    ```
+   Don't put quotes around the ID. The build adds them.
 4. Open the project in Android Studio and run it, or build from the command line:
    ```bash
    ./gradlew assembleRelease
@@ -133,7 +134,7 @@ Requires **Android 7.0 (API 24)** or newer.
 |---|---|
 | **UI** | Jetpack Compose, Material 3 Expressive (1.5) |
 | **Networking** | Retrofit 3, OkHttp 5, kotlinx.serialization |
-| **APIs** | [MyAnimeList API v2](https://myanimelist.net/apiconfig/references/api/v2), [Jikan v4](https://jikan.moe) |
+| **APIs** | [MyAnimeList API v2](https://myanimelist.net/apiconfig/references/api/v2), [Tenrai](https://tenrai.org) |
 | **Images** | Coil 3 |
 | **DI** | Koin |
 | **Storage** | Room, DataStore |
@@ -145,7 +146,7 @@ Requires **Android 7.0 (API 24)** or newer.
 - **[MoeList](https://github.com/axiel7/MoeList)** by [axiel7](https://github.com/axiel7), the original app YumeList is built on. If you like this app, consider [supporting axiel7](https://ko-fi.com/axiel7).
 - Original MoeList contributors: [danielvd_art](https://instagram.com/danielvd_art) and [WSTxda](https://github.com/WSTxda) (MoeList logo design), [MaximilianGT500](https://github.com/MaximilianGT500), [Jeluchu](https://github.com/Jeluchu), [Glodanif](https://github.com/glodanif)
 - [MyAnimeList](https://myanimelist.net) for the official API
-- [Jikan](https://jikan.moe) for the unofficial MyAnimeList API
+- [Tenrai](https://tenrai.org) for voice actors and manga statistics
 
 ## License
 

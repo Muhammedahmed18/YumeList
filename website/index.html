@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="dark">
 <meta property="og:title" content="YumeList: every story you dream of, in one list">
 <meta property="og:description" content="Free, open-source MyAnimeList app for Android with airing countdowns, one-tap progress, guest mode and a Material 3 Expressive design.">
-<meta property="og:image" content="images/welcome.webp">
+<meta property="og:image" content="https://yume-list.netlify.app/images/welcome.webp">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="favicon.png">
@@ -134,7 +134,7 @@
   .col { display: flex; flex-direction: column; gap: 18px; animation: drift 70s linear infinite; }
   .col:nth-child(2) { animation-direction: reverse; animation-duration: 82s; margin-top: -120px; }
   .col:nth-child(3) { animation-duration: 76s; margin-top: -60px; }
-  .col img { border-radius: 26px; border: 1px solid var(--line); background: var(--surface); aspect-ratio: 540 / 1149; object-fit: cover; object-position: top; }
+  .col img { border-radius: 26px; border: 1px solid var(--line); background: var(--surface); aspect-ratio: 540 / 1171; object-fit: cover; object-position: top; }
   @keyframes drift { to { transform: translateY(-50%); } }
   /* Clip the tilted columns and fade every edge into the page */
   .collage { overflow: hidden;
@@ -155,7 +155,7 @@
     html { scroll-behavior: auto; }
   }
 
-  /* ── What's new in 3.1.7 ── */
+  /* ── What's new ── */
   .new { background: var(--surface); border-radius: clamp(32px, 4vw, 48px); padding: clamp(32px, 6vw, 72px); transition: background-color .5s; }
   .new-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(32px, 6vw, 80px); align-items: center; margin-top: 48px; }
   .phones { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
@@ -284,7 +284,7 @@
   <header class="hero">
     <div class="wrap">
       <div>
-        <a class="release" href="https://github.com/Muhammedahmed18/YumeList/releases/tag/v3.1.7"><b>3.1.7</b> New onboarding, guest mode and color palettes</a>
+        <a class="release" href="https://github.com/Muhammedahmed18/YumeList/releases/latest"><b>New</b> Every screen, redesigned</a>
         <h1>Every story you dream of, in one list.</h1>
         <p class="lede">A free, open-source MyAnimeList app for Android. See what's airing today, update your progress in one tap and explore every season.</p>
         <div class="cta">
@@ -332,29 +332,29 @@
   <section id="whats-new" style="padding-top:0">
     <div class="wrap">
       <div class="new">
-        <h2>New in 3.1.7: a fresh start.</h2>
-        <p class="lede">The first time you open YumeList now feels like the rest of the app. Sign in or look around first, then set it up your way on one screen.</p>
+        <h2>A new look, everywhere.</h2>
+        <p class="lede">Every screen, bottom sheet and dialog now shares the same Material 3 Expressive design, with larger titles and lighter scrolling.</p>
         <div class="new-grid">
           <div class="phones">
-            <img src="images/welcome.webp" alt="The new login screen with a collage of this season's covers" width="540" height="1147" loading="lazy">
-            <img src="images/your-stats.webp" alt="Your stats screen showing a list being imported from MyAnimeList" width="540" height="1200" loading="lazy">
+            <img src="images/home.webp" alt="Home screen with shortcuts, airing today and this season" width="540" height="1171" loading="lazy">
+            <img src="images/details.webp" alt="Details screen with status, progress and score" width="540" height="1171" loading="lazy">
           </div>
           <div class="changes">
             <div class="change">
               <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg></span>
-              <div><h3>A new welcome</h3><p>This season's covers drift behind the login screen. After signing in, watch your anime and manga lists come over row by row, with your days watched and mean score at the end.</p></div>
+              <div><h3>Redesigned screens</h3><p>Home, My List, details, Ranking, Calendar and Profile have bigger posters, connected cards and scores that stand out.</p></div>
             </div>
             <div class="change">
               <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-person"/></svg></span>
-              <div><h3>Guest mode</h3><p>Browse Home, seasons, rankings and details without an account. Sign in whenever you want to start tracking.</p></div>
+              <div><h3>Voice actors</h3><p>See who voices each character, and open the full cast in one tap.</p></div>
             </div>
             <div class="change">
-              <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-palette"/></svg></span>
-              <div><h3>Seven color palettes</h3><p>Use your wallpaper's colors or pick Yume Blue, Lavender, Sakura, Sunset, Matcha or Ocean. Pure black is one tap away in dark mode.</p></div>
+              <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></span>
+              <div><h3>Undo for +1</h3><p>When +1 moves a title to another status, a message tells you where it went and lets you undo it.</p></div>
             </div>
             <div class="change">
-              <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-tab"/></svg></span>
-              <div><h3>Your lists, your way</h3><p>Switch between Watching, Completed and more with a floating button or tabs along the top. Anime and Manga tabs get new TV and book icons.</p></div>
+              <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></span>
+              <div><h3>Update notices</h3><p>YumeList tells you when a new version is out, shows what changed and points to the right APK for your phone.</p></div>
             </div>
           </div>
         </div>
@@ -386,17 +386,17 @@
       </div>
     </div>
     <div class="gallery" id="gallery" tabindex="0" aria-label="App screenshots">
-      <figure><img src="images/welcome.webp" alt="Login screen" width="540" height="1147" loading="lazy"><figcaption>Sign in or continue as guest</figcaption></figure>
-      <figure><img src="images/your-stats.webp" alt="Your stats screen" width="540" height="1200" loading="lazy"><figcaption>Your stats<small>Shown after signing in</small></figcaption></figure>
-      <figure><img src="images/make-it-yours.webp" alt="Make it yours setup screen" width="540" height="1149" loading="lazy" onerror="this.closest('figure').remove()"><figcaption>Make it yours</figcaption></figure>
-      <figure><img src="images/home.webp" alt="Home screen" width="540" height="1149" loading="lazy"><figcaption>Home</figcaption></figure>
-      <figure><img src="images/anime-list.webp" alt="Anime list" width="540" height="1149" loading="lazy"><figcaption>Anime list</figcaption></figure>
-      <figure><img src="images/manga-list.webp" alt="Manga list" width="540" height="1149" loading="lazy"><figcaption>Manga list</figcaption></figure>
-      <figure><img src="images/details.webp" alt="Details screen" width="540" height="1149" loading="lazy"><figcaption>Details</figcaption></figure>
-      <figure><img src="images/seasonal.webp" alt="Seasonal chart" width="540" height="1149" loading="lazy"><figcaption>Seasonal chart</figcaption></figure>
-      <figure><img src="images/calendar.webp" alt="Calendar" width="540" height="1149" loading="lazy"><figcaption>Calendar</figcaption></figure>
-      <figure><img src="images/anime-ranking.webp" alt="Anime ranking" width="540" height="1149" loading="lazy"><figcaption>Anime ranking</figcaption></figure>
-      <figure><img src="images/manga-ranking.webp" alt="Manga ranking" width="540" height="1149" loading="lazy"><figcaption>Manga ranking</figcaption></figure>
+      <figure><img src="images/welcome.webp" alt="Login screen" width="540" height="1171" loading="lazy"><figcaption>Sign in or continue as guest</figcaption></figure>
+      <figure><img src="images/your-stats.webp" alt="Your stats screen" width="540" height="1171" loading="lazy"><figcaption>Your stats<small>Shown after signing in</small></figcaption></figure>
+      <figure><img src="images/make-it-yours.webp" alt="Your look setup screen with themes and color palettes" width="540" height="1171" loading="lazy"><figcaption>Pick your look</figcaption></figure>
+      <figure><img src="images/home.webp" alt="Home screen" width="540" height="1171" loading="lazy"><figcaption>Home</figcaption></figure>
+      <figure><img src="images/anime-list.webp" alt="Anime list" width="540" height="1171" loading="lazy"><figcaption>Anime list</figcaption></figure>
+      <figure><img src="images/manga-list.webp" alt="Manga list" width="540" height="1171" loading="lazy"><figcaption>Manga list</figcaption></figure>
+      <figure><img src="images/details.webp" alt="Details screen" width="540" height="1171" loading="lazy"><figcaption>Details</figcaption></figure>
+      <figure><img src="images/seasonal.webp" alt="Seasonal chart" width="540" height="1171" loading="lazy"><figcaption>Seasonal chart</figcaption></figure>
+      <figure><img src="images/calendar.webp" alt="Calendar" width="540" height="1171" loading="lazy"><figcaption>Calendar</figcaption></figure>
+      <figure><img src="images/anime-ranking.webp" alt="Anime ranking" width="540" height="1171" loading="lazy"><figcaption>Anime ranking</figcaption></figure>
+      <figure><img src="images/manga-ranking.webp" alt="Manga ranking" width="540" height="1171" loading="lazy"><figcaption>Manga ranking</figcaption></figure>
     </div>
   </section>
 
@@ -406,7 +406,7 @@
       <div class="steps">
         <div class="step"><h3>Download</h3><p>Grab the APK from GitHub (arm64 for most phones) and install it.</p></div>
         <div class="step"><h3>Sign in or look around</h3><p>Log in through MyAnimeList's official page, or continue as a guest and sign in later.</p></div>
-        <div class="step"><h3>Make it yours</h3><p>Pick your theme, colors, start tab and title language on one screen.</p></div>
+        <div class="step"><h3>Make it yours</h3><p>Pick your theme, colors, start tab and title language.</p></div>
       </div>
     </div>
   </section>
@@ -418,7 +418,7 @@
         <p class="lede">Download the APK, sign in with MyAnimeList, and your whole list is right there.</p>
         <div class="cta">
           <a class="btn btn-primary" href="https://github.com/Muhammedahmed18/YumeList/releases/latest"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download latest release</a>
-          <a class="btn btn-tonal" href="https://github.com/Muhammedahmed18/YumeList/releases/tag/v3.1.7">What's new in 3.1.7</a>
+          <a class="btn btn-tonal" href="https://github.com/Muhammedahmed18/YumeList/releases/latest">Release notes</a>
         </div>
         <p class="orion">Want automatic updates? Get YumeList on <a href="https://rookieenough.github.io/Orion-Data/app/?id=yumelist">Orion Store</a>.</p>
       </div>

@@ -3,7 +3,7 @@ name: Bug Report
 about: Template for reporting bugs
 title: ''
 labels: bug
-assignees: axiel7
+assignees: Muhammedahmed18
 
 ---
 
@@ -23,7 +23,7 @@ A clear and concise description of what you expected to happen.
 **Screenshots**
 If applicable, add screenshots to help explain your problem.
 
-**Enviroment (required)**
+**Environment (required)**
  - Device model: 
  - Android version: 
  - App version: 
