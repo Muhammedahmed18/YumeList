@@ -73,13 +73,13 @@
   /* ── Buttons ── */
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-    min-height: 56px; padding: 0 28px; border-radius: 999px;
+    min-height: 56px; padding: 0 28px; border-radius: 28px;
     font: 700 1rem/1 var(--body); cursor: pointer; border: 0;
     transition: border-radius .35s var(--spring), background-color .3s, color .3s, transform .35s var(--spring);
   }
   .btn:active { border-radius: 16px; transform: scale(.98); }
   .btn-primary { background: var(--primary); color: var(--on-primary); }
-  .btn-primary:hover { border-radius: 18px; }
+  .btn-primary:hover { background: color-mix(in srgb, var(--primary) 88%, var(--on-primary)); }
   .btn-tonal { background: var(--surface-hi); color: var(--text); }
   .btn-tonal:hover { background: var(--line); }
   .btn svg.i { width: 20px; height: 20px; }
